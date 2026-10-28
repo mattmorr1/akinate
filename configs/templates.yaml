@@ -1,0 +1,54 @@
+# Question templates (planning/01 §6.1). Defaults are full-bank scale; pilot.yaml overrides selection knobs.
+# {a} / {the} render the indefinite / definite article for {value_label}.
+- id: occupation_is
+  pid: P106
+  kind: categorical
+  applies_to: [person]
+  text: "Is your person {a} {value_label}?"
+  value_selection: {min_support: 15, max_support_frac: 0.5, max_values: 60}
+- id: citizen_of
+  pid: P27
+  kind: categorical
+  applies_to: [person]
+  text: "Is your person a citizen of {the}{value_label}?"
+  value_selection: {min_support: 15, max_support_frac: 0.5, max_values: 30}
+- id: place_type_is
+  pid: P31
+  kind: categorical
+  applies_to: [place]
+  text: "Is it {a} {value_label}?"
+  value_selection: {min_support: 15, max_support_frac: 0.5, max_values: 30}
+- id: on_continent
+  pid: P30
+  kind: categorical
+  applies_to: [place]
+  text: "Is it in {value_label}?"
+  value_selection: {min_support: 15, max_support_frac: 0.5, max_values: 7}
+- id: born_before
+  pid: P569
+  kind: numeric
+  applies_to: [person]
+  text: "Was your person born before {threshold_label}?"
+  thresholds: {quantiles: 10, transform: identity, round: year}
+- id: population_over
+  pid: P1082
+  kind: numeric
+  applies_to: [place]
+  text: "Does it have a population over {threshold_label}?"
+  thresholds: {quantiles: 10, transform: log10, round: count}
+# Derived booleans (01 §6.3); truth logic lives with labels_gold (02 §3).
+- id: alive
+  pid: P570
+  kind: boolean
+  applies_to: [person]
+  text: "Is your person alive?"
+- id: capital_city
+  pid: P1376
+  kind: boolean
+  applies_to: [place]
+  text: "Is it a capital city?"
+- id: northern_hemisphere
+  pid: P625
+  kind: boolean
+  applies_to: [place]
+  text: "Is it in the Northern Hemisphere?"

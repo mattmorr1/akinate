@@ -1,0 +1,32 @@
+# Manual boolean questions (planning/01 §6.2). group = template family for Dawid-Skene grouping (02 §4).
+# manual_feature stands in for the 15 McRae feature questions until D-03 ingests the norms.
+- {slug: is_alive_thing, group: manual_physical, applies_to: [thing], text: "Is it alive?"}
+- {slug: hold_one_hand, group: manual_physical, applies_to: [thing], text: "Can you hold it in one hand?"}
+- {slug: bigger_than_car, group: manual_physical, applies_to: [thing, place], text: "Is it bigger than a car?"}
+- {slug: found_in_kitchen, group: manual_physical, applies_to: [thing], text: "Is it found in a kitchen?"}
+- {slug: man_made, group: manual_physical, applies_to: [thing, place], text: "Is it man-made?"}
+- {slug: uses_electricity, group: manual_physical, applies_to: [thing], text: "Does it use electricity?"}
+- {slug: can_eat, group: manual_physical, applies_to: [thing], text: "Can you eat it?"}
+- {slug: tourist_destination, group: manual_place, applies_to: [place], text: "Is it a popular tourist destination?"}
+- {slug: near_ocean, group: manual_place, applies_to: [place], text: "Is it on or near an ocean?"}
+- {slug: english_speaking, group: manual_place, applies_to: [place], text: "Do most people there speak English?"}
+- {slug: known_for_comedy, group: manual_person, applies_to: [person], text: "Is your person known for comedy?"}
+- {slug: fictional_work_creator, group: manual_person, applies_to: [person], text: "Is your person known for creating stories or fiction?"}
+- {slug: on_tv, group: manual_person, applies_to: [person], text: "Has your person regularly appeared on television?"}
+- {slug: billionaire, group: manual_person, applies_to: [person], text: "Is your person a billionaire?"}
+- {slug: led_country, group: manual_person, applies_to: [person], text: "Did your person lead a country?"}
+- {slug: has_legs, group: manual_feature, applies_to: [thing], text: "Does it have legs?"}
+- {slug: is_animal, group: manual_feature, applies_to: [thing], text: "Is it an animal?"}
+- {slug: has_fur, group: manual_feature, applies_to: [thing], text: "Does it have fur?"}
+- {slug: can_fly, group: manual_feature, applies_to: [thing], text: "Can it fly?"}
+- {slug: lives_in_water, group: manual_feature, applies_to: [thing], text: "Does it live in water?"}
+- {slug: is_fruit, group: manual_feature, applies_to: [thing], text: "Is it a fruit?"}
+- {slug: is_vegetable, group: manual_feature, applies_to: [thing], text: "Is it a vegetable?"}
+- {slug: is_tool, group: manual_feature, applies_to: [thing], text: "Is it a tool?"}
+- {slug: used_for_cutting, group: manual_feature, applies_to: [thing], text: "Is it used for cutting?"}
+- {slug: is_furniture, group: manual_feature, applies_to: [thing], text: "Is it furniture?"}
+- {slug: musical_instrument, group: manual_feature, applies_to: [thing], text: "Is it a musical instrument?"}
+- {slug: has_wheels, group: manual_feature, applies_to: [thing], text: "Does it have wheels?"}
+- {slug: made_of_metal, group: manual_feature, applies_to: [thing], text: "Is it made of metal?"}
+- {slug: is_vehicle, group: manual_feature, applies_to: [thing], text: "Is it a vehicle?"}
+- {slug: is_worn, group: manual_feature, applies_to: [thing], text: "Do you wear it?"}

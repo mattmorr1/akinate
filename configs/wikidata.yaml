@@ -1,0 +1,17 @@
+# Wikidata access + fact whitelist (planning/01 §4). Responses cache to cache_dir keyed by sha256(query).
+endpoint: wdqs            # wdqs | qlever (fallback for full scans that hit the 60 s WDQS timeout)
+user_agent: "akinate/0.1 (https://github.com/mattmorr1/akinate; DS340 course project)"
+cache_dir: data/raw/wikidata
+max_workers: 4            # WDQS etiquette: <= 4 concurrent requests
+max_retries: 6
+timeout_s: 65
+batch_size: 200           # QIDs per VALUES block
+
+properties:               # grouped by how the value is read (01 §4.1)
+  item: [P31, P279, P106, P27, P21, P641, P136, P1303, P39, P166, P17, P30, P1376, P463, P186, P366]
+  quantity: [P2048, P1082, P2044, P2046]    # SI-normalized amounts
+  time: [P569, P570, P571]                  # fractional year, astronomical numbering
+  coord: [P625]                             # stored as P625_lat / P625_lon rows
+
+# Never turned into questions (01 §2). Enforced when templates load.
+sensitive: [P140, P172, P91, P1196, P509, P1050]

@@ -1,0 +1,124 @@
+# Pilot subset (planning/01 §8): 40 people, 30 places, 30 things; ~60 questions.
+# An entry is a search label, or {label, qid} to pin an ambiguous search. Review
+# data/interim/pilot/resolution.csv after every build.
+seed: 0
+out_dir: data/processed/pilot
+interim_dir: data/interim/pilot
+report: reports/pilot_data_card.md
+search_candidates: 7
+
+prior: {gamma: 0.7, epsilon: 0.05}     # planning/03 §2
+
+# Pilot has ~30 entities per category, so full-bank support floors are scaled down.
+selection_overrides:
+  occupation_is: {min_support: 3, max_values: 8}
+  citizen_of: {min_support: 3, max_values: 4}
+  place_type_is: {min_support: 3, max_values: 4}
+  on_continent: {min_support: 3, max_values: 5}
+  born_before: {quantiles: 4}
+  population_over: {quantiles: 4}
+
+entities:
+  person:   # 5 sci, 5 writers, 6 politicians, 4 rulers, 5 athletes, 6 musicians, 5 film, 4 business
+    - Albert Einstein
+    - Isaac Newton
+    - Marie Curie
+    - Charles Darwin
+    - Nikola Tesla
+    - William Shakespeare
+    - Jane Austen
+    - Mark Twain
+    - J. K. Rowling
+    - Ernest Hemingway
+    - Barack Obama
+    - Abraham Lincoln
+    - Winston Churchill
+    - Nelson Mandela
+    - Mahatma Gandhi
+    - Angela Merkel
+    - Napoleon
+    - Julius Caesar
+    - Cleopatra
+    - Genghis Khan
+    - Michael Jordan
+    - Lionel Messi
+    - Serena Williams
+    - Usain Bolt
+    - Muhammad Ali
+    - Wolfgang Amadeus Mozart
+    - Ludwig van Beethoven
+    - Michael Jackson
+    - Taylor Swift
+    - Beyoncé
+    - Elvis Presley
+    - Leonardo DiCaprio
+    - Meryl Streep
+    - Charlie Chaplin
+    - Steven Spielberg
+    - Marilyn Monroe
+    - Steve Jobs
+    - Bill Gates
+    - Oprah Winfrey
+    - Elon Musk
+  place:    # 10 countries, 10 cities, 10 landmarks/natural features
+    - France
+    - Japan
+    - Brazil
+    - Egypt
+    - Canada
+    - Australia
+    - India
+    - Mexico
+    - Italy
+    - Kenya
+    - Paris
+    - Tokyo
+    - New York City
+    - London
+    - Rio de Janeiro
+    - Cairo
+    - {label: Sydney, qid: Q3130}         # search picks Sydney, Nova Scotia
+    - Mumbai
+    - Rome
+    - Toronto
+    - Eiffel Tower
+    - Great Wall of China
+    - Statue of Liberty
+    - Taj Mahal
+    - Colosseum
+    - Mount Everest
+    - Amazon River
+    - {label: Grand Canyon, qid: Q118841}  # search picks Grand Canyon University
+    - Sahara
+    - Niagara Falls
+  thing:    # McRae concept names, so D-03 can join on them later
+    - dog
+    - {label: cat, qid: Q146}             # search picks the "Wikimedia category" item
+    - horse
+    - {label: elephant, qid: Q7378}       # search picks family Elephantidae
+    - eagle
+    - shark
+    - ant
+    - apple
+    - banana
+    - carrot
+    - potato
+    - hammer
+    - scissors
+    - knife
+    - spoon
+    - {label: chair, qid: Q15026}         # search picks chairperson
+    - table
+    - bed
+    - guitar
+    - piano
+    - car
+    - bicycle
+    - airplane
+    - boat
+    - umbrella
+    - shirt
+    - telephone
+    - bottle
+    - candle
+    - book

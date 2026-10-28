@@ -1,0 +1,11 @@
+.claude/
+.env
+.venv/
+__pycache__/
+
+# data: artifacts are rebuilt from configs; only the layout docs are tracked
+data/*
+!data/README.md
+
+# train: run outputs are regenerable; notes and configs are tracked
+train/runs/*/artifacts/
