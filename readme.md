@@ -1,0 +1,1 @@
+akinator for ds340
