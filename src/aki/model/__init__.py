@@ -1,1 +1,1 @@
-"""Statistical core: prior, belief, answer model, selection (planning/03)."""
+"""Statistical core: prior, belief, answer model, selection (planning/02)."""

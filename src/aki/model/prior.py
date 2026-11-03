@@ -1,4 +1,4 @@
-"""Entity popularity prior (planning/03 §2)."""
+"""Entity popularity prior (planning/02 §3)."""
 
 import numpy as np
 import numpy.typing as npt

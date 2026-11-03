@@ -1,9 +1,9 @@
-# 01 — PRD: Corpus (Entities, Facts, Question Bank, Gold Sources)
+# 01 — PRD: Corpus (Entities, Facts, Question Bank)
 
-**Workstream:** A (data & labeling) · **Priority:** P0 · **Depends on:** — · **Feeds:** 02, 03, 04, 05
+**Priority:** P0 · **Depends on:** — · **Feeds:** 02
 
 ## 1. Goal
-Produce the four offline tables everything else is built on: `entities`, `facts`, `questions`, and the gold-source inputs to `labels_gold`. These must be reproducible from raw downloads and must document their missingness, because missingness drives the prior model in 02/03.
+Produce the three offline tables everything else is built on: `entities`, `facts` and `questions`. They must be reproducible from the cached Wikidata responses and must document their missingness, because missing facts fall back to LLM labels in 02.
 
 ## 2. Scope
 
@@ -11,15 +11,15 @@ Produce the four offline tables everything else is built on: `entities`, `facts`
 - ~1,500–2,000 entities across three categories:
   - **People**: ~700, real and notable
   - **Places**: ~500 (countries, major cities, landmarks, natural features)
-  - **Things**: ~400–500, anchored on the McRae concept set
+  - **Things**: ~400–500 everyday concepts (animals, objects, foods)
 - Wikidata facts for a whitelisted property set.
 - A static question bank of ~400–600 questions from templates plus ~100 manual questions.
-- Ingestion of McRae feature norms and the AllenAI Twenty Questions data.
 
 **Out of scope (v1)**
 - Fictional characters.
 - Non-English labels.
-- Entities without a Wikidata QID, except McRae things that don't map.
+- Entities without a Wikidata QID.
+- McRae feature norms and AllenAI Twenty Questions (cut in v2; see §7).
 - Sensitive properties. The following are **never** turned into questions: religion (P140), ethnic group (P172), sexual orientation (P91), manner/cause of death (P1196, P509), medical conditions (P1050). Exclude people born after 2008 (minors).
 
 ## 3. Entity selection
@@ -35,13 +35,12 @@ Produce the four offline tables everything else is built on: `entities`, `facts`
 - Landmarks and natural features: tourist attractions (Q570116), mountains (Q8502), rivers (Q4022), lakes (Q23397), buildings/structures with sitelinks ≥ 60: ~180.
 
 ### 3.3 Things
-- Start from the McRae concept list (541 concepts).
-- Map each concept to a Wikidata QID with `wbsearchentities` plus P31/P279 sanity checks. McRae disambiguates homonyms (e.g. `bat_(animal)` vs `bat_(baseball)`); carry that into the query.
-- Write the mapping to `data/interim/mcrae_qid_map.csv` with a `confidence` column. A human reviews every row below 0.8 confidence (~30 min of work).
-- Concepts that don't map stay in the set with `qid = mcrae:<concept>`. They get no Wikidata facts and rely on McRae plus LLM labels.
+- A hand-written concept list in config (the McRae concept names are a good starting list).
+- Resolve each to a QID with `wbsearchentities`, requiring a class (has P279) or a taxon. Pin ambiguous labels with `{label, qid}`.
+- Every pick goes to `data/interim/<build>/resolution.csv` for review. Concepts that don't resolve are dropped.
 
 ### 3.4 Popularity
-Store `sitelinks` for all entities and optionally `pageviews_365d` from the Wikimedia pageviews REST API, for the enwiki article. 03 §2 turns these into `log_prior`.
+Store `sitelinks` for all entities and optionally `pageviews_365d` from the Wikimedia pageviews REST API, for the enwiki article. 02 §3 turns these into `log_prior`.
 
 ## 4. Wikidata access
 
@@ -75,7 +74,7 @@ Use truthy `wdt:` for item-valued properties, which returns best-rank values onl
 | places | P625 coordinates | numeric (lat, lon) | → hemisphere questions |
 | places | P1376 capital of | categorical | → "is it a capital city?" |
 | places | P463 member of | categorical | whitelist: EU, NATO, UN, G7 … |
-| things | P186 made from material, P366 has use | categorical | sparse; LLM and McRae carry most of this |
+| things | P186 made from material, P366 has use | categorical | sparse; LLM labels carry most of this |
 
 Store everything in `facts.parquet` (long format, see 00 §5).
 
@@ -123,10 +122,9 @@ The renderer handles articles, pluralization, and threshold labels, rounding to 
 |---|---|
 | Wikidata categorical | 250–400 |
 | Wikidata numeric (static deciles) | 60–100 |
-| McRae features (top features by number of concepts listing them) | ~120 |
-| Manual boolean questions | ~100 |
+| Manual boolean questions (incl. thing features such as "Does it have legs?") | ~150 |
 
-Manual questions cover what Wikidata can't, e.g. "Is it alive?" (things), "Can you hold it in one hand?", "Is it found in a kitchen?", "Is your person known for comedy?". They are labeled by the LLM plus gold sources (02).
+Manual questions cover what Wikidata can't, e.g. "Is it alive?" (things), "Can you hold it in one hand?", "Is it found in a kitchen?", "Is your person known for comedy?". They are labeled by the LLM only (02).
 
 ### 6.3 Derived questions
 - **"Is your person alive?":** yes if no P570 **and** birth year > 1910. Unknown if no P570 and born ≤ 1910. No if P570 exists.
@@ -134,24 +132,11 @@ Manual questions cover what Wikidata can't, e.g. "Is it alive?" (things), "Can y
 - **"Is it a capital city?":** P1376 exists.
 
 ### 6.4 Question applicability
-`applies_to` restricts which categories a question is meaningful for. For a non-applicable pair (e.g. "born before 1950?" for the Eiffel Tower), 02 sets the prior to the player's expected behavior, a high P("no") or P("don't know"). Never exclude the entity. Players do sometimes get the category wrong in their head.
+`applies_to` restricts which categories a question is meaningful for. For a non-applicable pair (e.g. "born before 1950?" for the Eiffel Tower), 02 sets θ to a fixed low value `theta_na`. Never exclude the entity. Players do sometimes get the category wrong in their head.
 
-## 7. Gold sources
-
-### 7.1 McRae feature norms
-- **Input:** the concept–feature file distributed with McRae et al. (2005). Columns include concept, feature, and production frequency (number of 30 participants who listed it).
-- **Map features to questions:** normalize the feature string, e.g. `has_legs` → "Does it have legs?" and `used_for_cutting` → "Is it used for cutting?". Keep features listed for ≥ 5 concepts.
-- **Gold labels:** a listed feature becomes `answer = 0 (yes)`, `weight = prod_freq / 30`.
-- ⚠️ **Do not emit negative labels for unlisted features.** Feature norms are free recall. Participants rarely list obvious features (e.g. "has a heart" for a dog), so absence is weak evidence at best. 02 handles absence as missing.
-
-### 7.2 AllenAI Twenty Questions
-- **Input:** github.com/allenai/twentyquestions. Inspect the schema first. Expected contents: a subject, a yes/no question, the original asker's answer, and crowd annotations on a five-point frequency scale (always / usually / sometimes / rarely / never).
-- **Map to codes:** always → 0, usually → 1, sometimes → 2, rarely → 3, never → 4.
-- **Uses:**
-  1. **Emission matrix C:** the spread of human annotations for the same (subject, question) pair estimates answer noise (03 §4).
-  2. **LLM calibration set:** run the labeling LLM on a sample of these pairs as asked, out of our bank, and compare to the human distribution (05 §2).
-  3. **Gold labels** where the subject maps to one of our things and the question matches a bank question (fuzzy text match ≥ 0.9 cosine on embeddings, manually confirmed).
-- Check the license and cite it in the write-up.
+## 7. Things without gold sources
+v1 planned McRae feature norms and AllenAI 20Q as extra gold labels for things. They are cut: the pilot showed things have almost no Wikidata facts, so LLM labels carry them either way, and calibrating the LLM against Wikidata on people and places (02 §2) is the honest check we can afford.
+Add AllenAI back only if we want a human-noise estimate for C (02 §7).
 
 ## 8. Tickets
 
@@ -160,14 +145,10 @@ Manual questions cover what Wikidata can't, e.g. "Is it alive?" (things), "Can y
 - **Outputs:** `aki/data/wikidata.py` with `sparql(query) -> list[dict]`, `search_entities(label) -> list[dict]`, and response caching plus retry/backoff.
 - **Acceptance:** cached rerun makes zero network calls; recorded-response tests; QLever fallback switch in config.
 
-### D-02 Entity selection (people, places)
-- **Inputs:** `configs/entities.yaml` (quotas, thresholds).
-- **Outputs:** `data/interim/entities_people.parquet`, `entities_places.parquet`.
+### D-02 Entity selection (people, places, things)
+- **Inputs:** `configs/entities.yaml` (quotas, thresholds, thing list).
+- **Outputs:** `data/interim/entities_{people,places,things}.parquet`.
 - **Acceptance:** quotas respected; report of the bucket distribution; the bottom-decile spot-check list exported to CSV for review.
-
-### D-03 McRae ingestion + QID mapping
-- **Outputs:** `data/interim/mcrae_concepts.parquet`, `mcrae_features.parquet`, `mcrae_qid_map.csv`.
-- **Acceptance:** ≥ 85% of concepts mapped at confidence ≥ 0.8; homonyms resolved; unmapped concepts listed.
 
 ### D-04 Facts extraction
 - **Inputs:** entity QIDs, property whitelist.
@@ -179,26 +160,22 @@ Manual questions cover what Wikidata can't, e.g. "Is it alive?" (things), "Can y
 - **Acceptance:** depth ≤ 3; > 40% ancestors pruned; unit test where "singer" reaches "musician".
 
 ### D-06 Template engine + static question bank
-- **Inputs:** `configs/templates.yaml`, facts, ancestors, McRae features, `configs/manual_questions.yaml`.
+- **Inputs:** `configs/templates.yaml`, facts, ancestors, `configs/manual_questions.yaml`.
 - **Outputs:** `questions.parquet`.
 - **Acceptance:** support filters applied; no duplicate texts; every question has non-empty `applies_to`; renderer tests for articles and threshold rounding.
-
-### D-07 AllenAI ingestion
-- **Outputs:** `data/interim/allenai_20q.parquet` (subject, question, answer codes from annotators, n_annotators), plus a subject → entity mapping for things.
-- **Acceptance:** code mapping tested; inter-annotator spread summary in the data card.
 
 ### D-08 Corpus build + data card
 - **Outputs:** `entities.parquet` (dense `entity_id`), `make corpus`, `reports/data_card.md` (counts per category, per-property coverage, question counts per source, missingness heatmap).
 - **Acceptance:** a full rebuild from cache takes under 2 minutes; IDs are stable across reruns given the same config.
 
 ### Pilot subset (do first, this week)
-40 people, 30 places, and 30 things, with 60 questions (30 Wikidata-derived, 15 McRae, 15 manual). This is the input for L-01 to L-03 and the 05 pilot calibration.
+40 people, 30 places, and 30 things, with ~60 questions (~30 Wikidata-derived, ~30 manual). Done (`make pilot`). This is the input for L-02 and the pilot calibration (02 §2).
 
 ## 9. Risks
 | Risk | Mitigation |
 |---|---|
 | WDQS timeouts on large scans | QLever fallback; bucket slicing |
-| Thing mapping ambiguity | Confidence score + manual review; keep unmapped things |
-| Wikidata incompleteness (open world) | Never emit "false" from absence; per-property missingness feeds the prior |
+| Thing mapping ambiguity | Class-or-taxon rule, pins, review of `resolution.csv` |
+| Wikidata incompleteness (open world) | Never emit "false" from absence; the LLM label fills the cell |
 | Temporal facts (citizenship changes, population over time) | Truthy best-rank values; accept the noise; the LLM and human answers correct it |
 | Popularity skew toward US/Europe | Diversity quotas; report geographic distribution in the data card |

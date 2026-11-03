@@ -7,9 +7,9 @@ Akinator-style Bayesian guesser over ~2k Wikidata entities (DS340). The design d
 
 | Path | What lives there | Tracked? |
 |---|---|---|
-| `planning/` | PRDs 00 to 06. Tickets are `D-`/`L-`/`S-`/`Q-`/`E-`/`A-` | yes |
+| `planning/` | 00 overview, 01 corpus, 02 core (labels, θ, engine, eval, app). Tickets are `D-`/`L-`/`S-`/`E-`/`A-` | yes |
 | `configs/` | All knobs and seeds (YAML). Code holds no tunable constants | yes |
-| `src/aki/` | Library code, one subpackage per PRD (`data`, `labeling`, `model`, ...) | yes |
+| `src/aki/` | Library code, one subpackage per stage (`data`, `labeling`, `model`, `eval`, `app`) | yes |
 | `tests/` | pytest, one `test_<module>.py` per module | yes |
 | `data/` | **All** data artifacts: `raw/` (immutable downloads), `interim/`, `processed/`. See `data/README.md` | README only |
 | `train/` | Model fitting runs (`train/runs/<date>-<slug>/`). See `train/README.md` | notes + configs |
@@ -20,6 +20,11 @@ Akinator-style Bayesian guesser over ~2k Wikidata entities (DS340). The design d
 
 ```
 make pilot   # 01 §8 pilot corpus -> data/processed/pilot/ + reports/pilot_data_card.md
+make corpus  # 01 §3 full corpus -> data/processed/full/ + reports/data_card.md
+make label   # LLM labels via Ollama on matt-pc (tunnel: ssh -N -L 11435:127.0.0.1:11434 matt-pc); label-b = simulator LLM
+make theta   # calibration + theta.npy + reports/calibration.md
+make eval    # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>/
+make app     # Streamlit game
 make test    # pytest
 make lint    # ruff check + pyright --strict
 ```
