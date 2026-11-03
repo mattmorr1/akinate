@@ -1,0 +1,15 @@
+# Upload set for `gcloud run deploy --source`; anchored so /data never shadows src/aki/data.
+.gcloudignore
+.git
+/.venv
+/data
+/train
+/reports
+/experiments
+/planning
+/tests
+__pycache__/
+/.vscode
+/.claude
+/.pytest_cache
+/.ruff_cache
