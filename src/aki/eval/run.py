@@ -120,20 +120,23 @@ def _md(rows: list[dict[str, Any]]) -> str:
 def main() -> None:
     mcfg, ecfg = config.load("model.yaml"), config.load("eval.yaml")
     corpus, tc, seed, n = config.ROOT / mcfg["corpus_dir"], mcfg["theta"], ecfg["seed"], ecfg["n_games"]
+    n = ecfg["player"]["n_games"] if ecfg["sim"] == "player" else n   # LLM-player games cost ~1 s per answer
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     wd, llm = pl.read_parquet(corpus / "labels_wikidata.parquet"), pl.read_parquet(corpus / "labels_llm.parquet")
     C, C_sim = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"]), np.asarray(ecfg["C_sim"], np.float64)
     full = np.load(corpus / "theta.npy").astype(np.float64)
     raw = assemble(ents, qs, wd, llm, tc["raw_map"], tc).astype(np.float64)
     pc = ecfg["player"]
+    ans: Answer
     if pl_sim := player.load(ents, qs, pc) if ecfg["sim"] == "player" else None:
         ans = pl_sim.answer
         sim_desc, workers = f"player:{pc['model']} (enwiki article, {pc['article_chars']} chars)", pc["workers"]
     else:
         th_sim = sim.theta_sim(ents, qs, wd, pl.read_parquet(corpus / "labels_llm_b.parquet"), llm["source"][0], tc)
 
-        def ans(rng: np.random.Generator, t: int, j: int, rho: float) -> int:  # pyright: ignore[reportRedeclaration]
+        def llm_b(rng: np.random.Generator, t: int, j: int, rho: float) -> int:
             return sim.answer(rng, float(th_sim[t, j]), C_sim, rho)
+        ans = llm_b
         sim_desc, workers = "wikidata + labels_llm_b (raw map)", 1
     h_full, h_raw = en.h_theta(full, C), en.h_theta(raw, C)
     sl = ents["sitelinks"].to_numpy().astype(np.float64)

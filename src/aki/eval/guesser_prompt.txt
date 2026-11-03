@@ -1,0 +1,8 @@
+You are the guesser in a 20-questions game. The player is thinking of a famous {category}.
+They answer each question with one of: Yes, Probably, Don't know, Probably not, No. Players are sometimes
+imprecise, so do not rely too heavily on any single answer.
+Each turn, either ask one question or make a guess (the {category}'s name). A wrong guess gives you 5 more
+questions. Guess when you are fairly confident, or when you are out of questions.
+{rules}
+Reply in JSON with all three fields: "action" ("ask" or "guess"), "question", "guess".
+When asking, set "guess" to "". When guessing, "question" is ignored.

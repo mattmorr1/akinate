@@ -1,0 +1,83 @@
+{
+ "provenance": {
+  "config_hash": "62c9519a495a10b3",
+  "git_sha": "139f7c4-dirty",
+  "guesser": "qwen3:8b",
+  "guesser_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "guesser_parse_failures": 0,
+  "player": "llama3.1:8b",
+  "player_digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "player_parse_failures": 0,
+  "tuned_from": "train/runs/2026-11-03-eval-full-player"
+ },
+ "test": [
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "LLM guesser (bank)",
+   "n": 100,
+   "success": 0.04,
+   "success_ci": [
+    0.015663050551848016,
+    0.09837217232607373
+   ],
+   "questions": 14.75,
+   "questions_ci": [
+    8.75,
+    19.0
+   ],
+   "p_vs_full": 4.656612873077393e-10
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full",
+   "n": 100,
+   "success": 0.36,
+   "success_ci": [
+    0.2727107459049014,
+    0.45764780018837914
+   ],
+   "questions": 22.555555555555557,
+   "questions_ci": [
+    20.749305555555555,
+    24.38888888888889
+   ],
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "LLM guesser (bank)",
+   "n": 100,
+   "success": 0.01,
+   "success_ci": [
+    0.0017673865655472645,
+    0.0544875247609346
+   ],
+   "questions": 17.0,
+   "questions_ci": [
+    17.0,
+    17.0
+   ],
+   "p_vs_full": 3.725290298461914e-09
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full",
+   "n": 100,
+   "success": 0.3,
+   "success_ci": [
+    0.21894753866228117,
+    0.39585038432811953
+   ],
+   "questions": 22.933333333333334,
+   "questions_ci": [
+    20.633333333333333,
+    25.234166666666667
+   ],
+   "p_vs_full": NaN
+  }
+ ]
+}

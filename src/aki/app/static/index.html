@@ -6,36 +6,37 @@
 <title>akinate</title>
 <link rel="icon" type="image/svg+xml" href="https://mattmorr.com/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap">
 <style>
-  :root { --ink: #000; --paper: #fff; --b: 3px solid var(--ink); --sh: 6px 6px 0 var(--ink); }
+  :root { --ink: #000; --paper: #fff; --b: 1.5px solid var(--ink); --sh: 4px 4px 0 var(--ink);
+    --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace; --serif: Georgia, 'Times New Roman', serif; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; color: var(--ink); font: 500 17px/1.4 'Space Grotesk', system-ui, sans-serif;
-    background: var(--paper) radial-gradient(var(--ink) 1.1px, transparent 1.6px) 0 0 / 18px 18px;
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 400 15px/1.5 var(--mono);
+    background: var(--paper) radial-gradient(circle, var(--ink) 0.6px, transparent 0.8px) 0 0 / 22px 22px;
     display: grid; place-items: start center; padding: 48px 16px; }
-  main { width: min(680px, 100%); background: var(--paper); border: var(--b); box-shadow: 10px 10px 0 var(--ink);
+  main { width: min(680px, 100%); background: var(--paper); border: var(--b); box-shadow: 8px 8px 0 var(--ink);
     padding: 28px; }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
     border-bottom: var(--b); padding-bottom: 12px; margin-bottom: 20px; }
-  h1 { margin: 0; font-size: 28px; letter-spacing: -.03em; text-transform: uppercase; }
-  .tag { font: 700 12px 'Space Mono', monospace; border: 2px solid var(--ink); padding: 2px 8px; text-transform: uppercase; }
-  .dots { font: 700 18px 'Space Mono', monospace; letter-spacing: .18em; word-break: break-all; margin-bottom: 18px; }
-  .prompt { font-size: 26px; font-weight: 700; line-height: 1.2; min-height: 2.4em; margin: 0 0 8px; }
-  .desc { font-family: 'Space Mono', monospace; font-size: 14px; margin: 0 0 18px; }
+  h1 { margin: 0; font: 700 2rem var(--serif); }
+  .tag { font: 400 12px var(--mono); border: 1.5px solid var(--ink); padding: 2px 8px; text-transform: uppercase; }
+  .dots { font: 400 13px var(--mono); letter-spacing: .12em; color: #333; word-break: break-all; margin-bottom: 18px; }
+  .prompt { font: 700 26px/1.2 var(--serif); min-height: 2.4em; margin: 0 0 8px; }
+  .desc { font-family: var(--mono); font-size: 14px; margin: 0 0 18px; }
   .row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin-top: 18px; }
   button, input { font: inherit; color: var(--ink); border: var(--b); border-radius: 0; background: var(--paper); }
   button { font-weight: 700; text-transform: uppercase; padding: 12px 10px; box-shadow: var(--sh); cursor: pointer;
     transition: transform 60ms, box-shadow 60ms; }
   button:hover { background: var(--ink); color: var(--paper); }
-  button:active { transform: translate(6px, 6px); box-shadow: none; }
-  button:focus-visible, input:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; }
+  button:active { transform: translate(4px, 4px); box-shadow: none; }
+  button:focus-visible, input:focus-visible { outline: 1.5px dashed var(--ink); outline-offset: 4px; }
   .cats button { font-size: 22px; padding: 26px 10px; }
   button.ghost { box-shadow: none; border-style: dashed; }
   input { width: 100%; padding: 12px; box-shadow: var(--sh); }
-  kbd { font: 700 11px 'Space Mono', monospace; opacity: .6; margin-left: 4px; }
-  .err { border: var(--b); padding: 10px; margin-top: 18px; font-family: 'Space Mono', monospace; background:
+  kbd { font: 700 11px var(--mono); opacity: .6; margin-left: 4px; }
+  .err { border: var(--b); padding: 10px; margin-top: 18px; font-family: var(--mono); background:
     repeating-linear-gradient(45deg, var(--paper) 0 8px, #eee 8px 16px); }
-  footer { margin-top: 22px; display: flex; justify-content: space-between; font: 12px 'Space Mono', monospace; }
+  footer { margin-top: 22px; display: flex; justify-content: space-between; font: 12px var(--mono); }
   [hidden] { display: none !important; }
 </style>
 </head>

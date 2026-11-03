@@ -10,4 +10,13 @@ C_sim: [[0.08, 0.07, 0.10, 0.20, 0.55], [0.55, 0.20, 0.10, 0.07, 0.08]]   # nois
 grid: {gamma: [0.0, 0.35, 0.7, 1.0], tau_guess: [0.7, 0.8, 0.85, 0.9, 0.95]}
 bootstrap: 1000
 sim: llm_b                # llm_b: Wikidata + LLM-B raw map x C_sim | player: LLM reads the target's article (E-04)
-player: {model: "llama3.1:8b", article_chars: 8000, workers: 2, cache_dir: data/raw/wikipedia}
+player: {model: "llama3.1:8b", n_games: 200, article_chars: 8000, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10}
+guesser:                  # LLM guesser baselines (E-05) vs the player; qwen3 on matt-pc CPU so the 8 GB GPU keeps the player
+  model: "qwen3:8b"       # the labeler's family: same knowledge as theta, different search
+  host: http://localhost:11434
+  options: {temperature: 0, num_ctx: 8192, num_gpu: 0}
+  n_games: 100            # first 100 test targets of each set, paired with Full on the same games
+  rho: [0.0]
+  workers: 2
+  max_retries: 10        # jittered backoff capped at 60 s: rides out a few minutes of tunnel or WSL restarts
+  run: train/runs/2026-11-03-eval-full-player   # tuned gamma/tau for the paired Full games

@@ -61,12 +61,12 @@ class Ollama:
             time.sleep(backoff_s(resp, attempt))
         raise AssertionError("unreachable")
 
-    def chat(self, system: str, user: str, keys: list[str]) -> str:
-        """Raw JSON content of the reply; cached so a rerun makes zero LLM calls."""
+    def chat(self, system: str, user: str, keys: list[str], fmt: dict[str, Any] | None = None) -> str:
+        """Raw JSON content of the reply; cached so a rerun makes zero LLM calls. fmt overrides the answer schema."""
         body = {"model": self.cfg.model, "stream": False, "think": False, "options": self.cfg.options,
-                "format": schema(keys), "messages": [{"role": "system", "content": system},
-                                                     {"role": "user", "content": user}]}
-        key = json.dumps([self.digest, self.cfg.options, system, user, keys])
+                "format": fmt or schema(keys), "messages": [{"role": "system", "content": system},
+                                                            {"role": "user", "content": user}]}
+        key = json.dumps([self.digest, self.cfg.options, system, user, keys, *([fmt] if fmt else [])])
         fetch = lambda: self._post_retry("POST", "/api/chat", json=body)["message"]["content"]  # noqa: E731
         return disk_cache(self.cfg.cache_dir, key, fetch)
 

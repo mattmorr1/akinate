@@ -44,6 +44,6 @@ def test_player_answers_per_cell_cached_with_rho(tmp_path: Path) -> None:
     p = Player(llm, ENTS, QS, {"Q1": "x" * 100}, chars=10)
     assert p(0, 0) == 3 and p(0, 0) == 3 and len(seen) == 1  # second ask is a cache hit
     assert "x" * 10 + "\n" in seen[0]["messages"][0]["content"] and "x" * 11 not in seen[0]["messages"][0]["content"]
-    assert p(1, 1) == UNKNOWN and p.failed == {(1, 1)} and "(no article)" in p.system[1]
+    assert p(1, 1) == UNKNOWN and p.failed == {(1, "Is your person a scientist?")} and "(no article)" in p.system[1]
     rng = np.random.default_rng(0)
     assert {p.answer(rng, 0, 0, 1.0) for _ in range(200)} == set(range(5))

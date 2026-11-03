@@ -119,3 +119,44 @@ more discriminative thing questions, and a per-source theta rule.
   +13 to +18 points over hard elimination, even at rho 0, because the simulated player hedges and the labels disagree.
   EIG beats a 50/50 split by +7 to +10 points: soft answers make "balanced" the wrong criterion.
 - **Decision:** keep all three in `make eval`. Still pending: the LLM player sim and the LLM guesser baselines.
+
+## LLM player sim (2026-11-03)
+- **Setup:** `train/runs/2026-11-03-eval-full-player/`, `sim: player`. llama3.1:8b on matt-pc reads the first 8000
+  chars of the target's enwiki article and answers each question (temperature 0, cached per cell); rho slip on top,
+  no C_sim. 200 games per condition (1000 was ~60k games at ~1.6 answers/s), so CIs are about +-0.07.
+  Retuned gamma 0.7, tau 0.8 (tuning success 0.29).
+
+  | system | pop 0 | pop 0.1 | pop 0.2 | uni 0 | uni 0.1 | uni 0.2 |
+  |---|---|---|---|---|---|---|
+  | B2 prior only | 0.005 | 0.005 | 0.005 | 0 | 0 | 0 |
+  | B3 hard elimination | 0.175 | 0.175 | 0.090 | 0.150 | 0.140 | 0.115 |
+  | B4 half-split | 0.265 | 0.270 | 0.205 | 0.275 | 0.205 | 0.155 |
+  | Full | 0.305 | 0.230 | 0.195 | 0.285 | 0.240 | 0.215 |
+  | **B1 raw LLM map** | **0.370** | **0.300** | **0.265** | **0.355** | **0.280** | **0.255** |
+
+  B1 beats Full in all 6 conditions, McNemar p < 0.05 in 4 (all pop, uni 0). Under llm_b Full won every one.
+- **Reading:** llm_b was built from the same Wikidata + LLM sources the calibration fits, so it rewarded calibration
+  by construction. An article-reading player answers like the raw LLM map, and calibrating toward Wikidata moves
+  theta away from it. Caveat: player and labeler are both LLMs, so shared LLM bias inflates B1; only human games
+  (A-03) settle it.
+- **Decision:** treat `sim: player` as the headline eval. Next: a v2 theta that keeps more raw-LLM signal (calibrate
+  template questions only, or blend raw and calibrated), measured with the player sim.
+
+## LLM guesser baselines (2026-11-03)
+- **Setup:** `train/runs/2026-11-03-guesser-{free,bank}/`. qwen3:8b (matt-pc CPU) plays guesser against the same
+  player sim, same rules (20 questions, 3 guesses, +5 per miss), on the first 100 test targets of each set, rho 0,
+  paired with Full on the same games. bank = picks from the unasked bank questions of the named category; free =
+  writes its own questions.
+
+  | targets | free | bank | Full (same 100) |
+  |---|---|---|---|
+  | popularity | 0.05 | 0.04 | 0.36 |
+  | uniform | 0.05 | 0.01 | 0.30 |
+
+  McNemar p < 1e-5 everywhere. Free mode asks ~13 questions, bank ~22; both spend all 3 guesses in 97%+ of games.
+- **Reading:** the 8B guesser asks one-attribute questions ("Is it a book? A movie? A theory?") instead of splitting
+  the space, then guesses the most famous member of a coarse class (Einstein, Gauss, Turing for Bill Gates). The
+  bank does not help: it picks bank questions without tracking which candidates remain. Transcripts also show player
+  noise ("Bill Gates a scientist? Yes", "a car has a screen? Yes") that every system pays for equally.
+- **Decision:** the Bayesian engine is far ahead of an unaided 8B LLM; keep as a reported baseline. The LLM's value is
+  in labels (B1 above) and possibly as a reranker over the posterior top-k, not as the searcher.
