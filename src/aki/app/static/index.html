@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>akinate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+  :root { --ink: #000; --paper: #fff; --b: 3px solid var(--ink); --sh: 6px 6px 0 var(--ink); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 500 17px/1.4 'Space Grotesk', system-ui, sans-serif;
+    background: var(--paper) radial-gradient(var(--ink) 1.1px, transparent 1.6px) 0 0 / 18px 18px;
+    display: grid; place-items: start center; padding: 48px 16px; }
+  main { width: min(680px, 100%); background: var(--paper); border: var(--b); box-shadow: 10px 10px 0 var(--ink);
+    padding: 28px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    border-bottom: var(--b); padding-bottom: 12px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.03em; text-transform: uppercase; }
+  .tag { font: 700 12px 'Space Mono', monospace; border: 2px solid var(--ink); padding: 2px 8px; text-transform: uppercase; }
+  .dots { font: 700 18px 'Space Mono', monospace; letter-spacing: .18em; word-break: break-all; margin-bottom: 18px; }
+  .prompt { font-size: 26px; font-weight: 700; line-height: 1.2; min-height: 2.4em; margin: 0 0 8px; }
+  .desc { font-family: 'Space Mono', monospace; font-size: 14px; margin: 0 0 18px; }
+  .row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin-top: 18px; }
+  button, input { font: inherit; color: var(--ink); border: var(--b); border-radius: 0; background: var(--paper); }
+  button { font-weight: 700; text-transform: uppercase; padding: 12px 10px; box-shadow: var(--sh); cursor: pointer;
+    transition: transform 60ms, box-shadow 60ms; }
+  button:hover { background: var(--ink); color: var(--paper); }
+  button:active { transform: translate(6px, 6px); box-shadow: none; }
+  button:focus-visible, input:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; }
+  .cats button { font-size: 22px; padding: 26px 10px; }
+  button.ghost { box-shadow: none; border-style: dashed; }
+  input { width: 100%; padding: 12px; box-shadow: var(--sh); }
+  kbd { font: 700 11px 'Space Mono', monospace; opacity: .6; margin-left: 4px; }
+  .err { border: var(--b); padding: 10px; margin-top: 18px; font-family: 'Space Mono', monospace; background:
+    repeating-linear-gradient(45deg, var(--paper) 0 8px, #eee 8px 16px); }
+  footer { margin-top: 22px; display: flex; justify-content: space-between; font: 12px 'Space Mono', monospace; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>akinate</h1><span class="tag" id="ver">...</span></header>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <p class="prompt" id="prompt" aria-live="polite">Think of a famous person, place or thing.</p>
+  <p class="desc" id="desc"></p>
+  <div class="row cats" id="cats" hidden></div>
+  <div class="row" id="answers" hidden></div>
+  <div class="row" id="guess" hidden>
+    <button data-guess="1">Yes<kbd>Y</kbd></button><button data-guess="0">No<kbd>N</kbd></button>
+  </div>
+  <form id="lost" hidden>
+    <input id="pick" list="ents" placeholder="Search, or leave blank if not listed" autocomplete="off">
+    <datalist id="ents"></datalist>
+    <div class="row"><button type="submit">Submit</button></div>
+  </form>
+  <div class="row" id="ctl"><button id="start">Start</button><button class="ghost" id="undo" hidden>Undo</button></div>
+  <div class="err" id="err" role="alert" hidden></div>
+  <footer><span id="turn"></span><span id="cohort"></span></footer>
+</main>
+<script>
+const ANSWERS = ["Yes", "Probably", "Don't know", "Probably not", "No"];
+const $ = id => document.getElementById(id);
+let events = [], gameId = null, cur = null, byLabel = new Map();
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"content-type": "application/json"},
+                                      body: JSON.stringify(body)} : {});
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.json();
+}
+const fail = e => { $("err").hidden = false; $("err").textContent = e.message; };
+const show = (...ids) => ["cats", "answers", "guess", "lost", "undo"].forEach(id => $(id).hidden = !ids.includes(id));
+
+function render(s) {
+  cur = s;
+  $("dots").textContent = "●".repeat(s.turn) + "○".repeat(Math.max(s.t_max - s.turn, 0));
+  $("turn").textContent = `Q${s.turn} / ${s.t_max} · guesses left ${s.guesses_left}`;
+  $("desc").textContent = "";
+  const canUndo = events.length && events.at(-1).kind !== "g" ? ["undo"] : [];
+  if (s.kind === "c") {
+    $("prompt").textContent = "Is it a person, a place or a thing?";
+    $("cats").replaceChildren(...s.options.map((t, i) => Object.assign(document.createElement("button"), {
+      innerHTML: `${t}<kbd>${i + 1}</kbd>`, onclick: act(() => (events.push({kind: "c", i}), step()))})));
+    show("cats");
+  } else if (s.kind === "q") { $("prompt").textContent = s.text; show("answers", ...canUndo); }
+  else if (s.kind === "g") { $("prompt").textContent = `Is it ${s.label}?`; $("desc").textContent = s.description;
+    show("guess", ...canUndo); }
+  else { $("prompt").textContent = "You win. Who was it?"; show("lost"); $("pick").focus(); }
+}
+async function step() { $("err").hidden = true; render(await api("/api/step", {events})); }
+async function finish(won, target_qid = null) {
+  await api("/api/finish", {game_id: gameId, events, won, target_qid});
+  show(); $("prompt").textContent = won ? "Got it." : "Logged. Thanks.";
+  $("desc").textContent = ""; $("start").hidden = false; $("start").textContent = "Play again";
+}
+const act = f => () => f().catch(fail);
+
+$("answers").append(...ANSWERS.map((t, a) => Object.assign(document.createElement("button"), {
+  innerHTML: `${t}<kbd>${a + 1}</kbd>`, onclick: act(() => (events.push({kind: "q", i: cur.i, a}), step()))})));
+document.querySelectorAll("[data-guess]").forEach(b => b.onclick = act(() => b.dataset.guess === "1" ? finish(true)
+  : (events.push({kind: "g", i: cur.i}), step())));
+$("undo").onclick = act(() => (events.pop(), step()));
+$("start").onclick = act(() => { events = []; gameId = crypto.randomUUID(); $("start").hidden = true; return step(); });
+$("lost").onsubmit = e => { e.preventDefault(); act(() => finish(false, byLabel.get($("pick").value) ?? null))(); };
+document.onkeydown = e => {
+  if (e.target.tagName === "INPUT" || !cur) return;
+  const k = e.key.toLowerCase(), btn = !$("cats").hidden && "123".includes(k) ? $("cats").children[+k - 1]
+    : !$("answers").hidden && "12345".includes(k) ? $("answers").children[+k - 1]
+    : !$("guess").hidden && (k === "y" || k === "n") ? $("guess").children[k === "y" ? 0 : 1] : null;
+  btn?.click();
+};
+api("/api/meta").then(m => {
+  $("ver").textContent = m.version; $("cohort").textContent = m.cohort;
+  const key = (l, d) => d ? `${l} — ${d}` : l;  // labels are not unique; the description disambiguates
+  byLabel = new Map(m.entities.map(([l, d, q]) => [key(l, d), q]));
+  $("ents").append(...[...byLabel.keys()].map(value => Object.assign(document.createElement("option"), {value})));
+}).catch(fail);
+</script>
+</body>
+</html>

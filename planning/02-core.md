@@ -154,6 +154,19 @@ Every eval run writes `train/runs/<date>-<slug>/` (config, metrics, notes) and g
 - **Outputs:** `aki/app/streamlit_app.py`, `make app`.
 - **Acceptance:** a full game is playable including guess, rejection and reveal; a log file is written per game.
 
+### A-02 Serving on GCP
+- **Outputs:** `aki/app/{bundle,server}.py`, `aki/app/static/index.html`, `Dockerfile`, `make bundle serve upload deploy`.
+- **Design:** the client holds the transcript; each request replays it strictly (every event must be the engine's
+  own choice), so logged games are real. Bundles are immutable `gs://<bucket>/<version>/`, mounted read-only;
+  a redeploy only changes `AKI_BUNDLE`. One Firestore doc per finished game, keyed by a client `game_id`.
+- **Cohorts:** `aki-study` (E-03) stays pinned to v1; `aki` (open) gets retrained bundles. Each doc records both.
+
+### A-03 Retrain
+- **Outputs:** `make retrain`. Fit C_human from finished games with a known target, then
+  `theta' = (k theta + sum r) / (k + n)`, with `r = P(x=1 | a, theta, C_human)`.
+- **Gate:** promote only if held-out human log-likelihood improves (20% of open games, split by game) and sim
+  success does not regress.
+
 ### E-03 Human study
 - **Outputs:** `reports/human_study.md`.
 

@@ -8,7 +8,7 @@ calibrated against Wikidata.
 uv sync
 make pilot   # build the 100-entity pilot corpus (first run queries Wikidata, reruns are offline)
 make corpus label label-b theta eval   # full pipeline; labeling needs Ollama (see CLAUDE.md)
-make app
+make bundle serve   # play locally on :8080
 make test
 ```
 

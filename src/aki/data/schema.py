@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import numpy as np
+import numpy.typing as npt
 import polars as pl
 import pyarrow.parquet as pq
 
@@ -24,6 +26,11 @@ QUESTIONS = pl.Schema({
 LABELS = pl.Schema({"entity_id": pl.Int32, "question_key": pl.String, "source": pl.String, "answer": pl.Int8})
 ANCESTORS = pl.Schema({"qid": pl.String, "ancestor_qid": pl.String, "depth": pl.Int32})
 CATEGORIES = ("person", "place", "thing")
+
+
+def category_codes(ents: pl.DataFrame) -> npt.NDArray[np.int64]:
+    """Index into CATEGORIES per entity row (engine.observe_category)."""
+    return ents["category"].replace_strict({c: i for i, c in enumerate(CATEGORIES)}).to_numpy().astype(np.int64)
 
 
 def conform(df: pl.DataFrame, schema: pl.Schema) -> pl.DataFrame:

@@ -109,7 +109,7 @@ Matt owns all workstreams (corpus, labels, engine, eval, app). Tickets are order
 - All randomness flows from `configs/*.yaml` seeds through `numpy.random.Generator`. No global `np.random`.
 - Every processed Parquet records `schema_version`, `config_hash` and `git_sha` in its metadata (`schema.write`).
 - LLM and Wikidata calls are cached by content hash, so a rerun makes no network or LLM calls.
-- Entry points: `make pilot`, `make corpus`, `make label`, `make theta`, `make eval`, `make app`.
+- Entry points: `make pilot`, `make corpus`, `make label`, `make theta`, `make eval`, `make bundle`, `make serve`, `make deploy`.
 
 ---
 
@@ -131,5 +131,7 @@ One ticket = one branch = one PR. Each ticket's inputs, outputs and acceptance a
 | S-01 | Engine: update, EIG, guess policy | 02 | done |
 | E-01 | Simulated player | 02 | done |
 | E-02 | Eval runner: baselines, CIs, tuning | 02 | done |
-| A-01 | Streamlit app + game logs | 02 | done |
+| A-01 | Streamlit app + game logs | 02 | superseded by A-02 |
+| A-02 | Stateless API + static UI on Cloud Run, Firestore logs, versioned bundles | 02 | done |
+| A-03 | `make retrain`: C_human + pseudo-count theta from games, gated promote | 02 | |
 | E-03 | Human study | 02 | |

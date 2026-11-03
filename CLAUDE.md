@@ -24,7 +24,8 @@ make corpus  # 01 §3 full corpus -> data/processed/full/ + reports/data_card.md
 make label   # LLM labels via Ollama on matt-pc (tunnel: ssh -N -L 11435:127.0.0.1:11434 matt-pc); label-b = simulator LLM
 make theta   # calibration + theta.npy + reports/calibration.md
 make eval    # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>/
-make app     # Streamlit game
+make bundle  # frozen serving bundle (theta + tuned knobs of one eval run) -> data/bundles/$(VERSION)/
+make serve   # local game on :8080; make upload/deploy BUCKET=... ships it to Cloud Run
 make test    # pytest
 make lint    # ruff check + pyright --strict
 ```
