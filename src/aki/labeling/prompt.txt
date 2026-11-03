@@ -1,0 +1,8 @@
+You are helping build a 20-questions guessing game. For each question, answer the way a typical well-informed adult player would answer if they were thinking of the given {category}.
+Use exactly one of:
+  "yes"           - clearly true
+  "probably"      - mostly true, or true for most people's understanding
+  "unknown"       - a typical player would not know, or it depends
+  "probably_not"  - mostly false
+  "no"            - clearly false
+Answer based on common knowledge, not obscure facts. If a question doesn't make sense for this {category}, answer the way a confused but cooperative player would (usually "no" or "unknown").

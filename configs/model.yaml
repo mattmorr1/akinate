@@ -1,0 +1,15 @@
+# Theta table, emission matrix and engine knobs (planning/02 §2-3).
+corpus_dir: data/processed/full
+seed: 0
+theta:
+  wd_yes: 0.97            # Wikidata says yes
+  wd_no: 0.03             # Wikidata says no (numeric / derived boolean only)
+  na: 0.05                # question does not apply to the entity's category
+  unlabeled: 0.5
+  holdout_frac: 0.3       # overlap cells held out to score the calibration
+  raw_map: [0.95, 0.75, 0.5, 0.25, 0.05]   # uncalibrated LLM answer -> theta (baseline B1, simulator)
+emission:                 # C[z, a] over (yes, probably, don't know, probably not, no); floored then renormalized
+  floor: 1.0e-3
+  C: [[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]]
+prior: {gamma: 0.7, epsilon: 0.05}
+engine: {tau_guess: 0.85, t_max: 20, max_guesses: 3, extend: 5, eig_min: 1.0e-3}
