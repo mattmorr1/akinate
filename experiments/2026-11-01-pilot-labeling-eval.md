@@ -1,0 +1,63 @@
+# Pilot labeling, calibration and simulated eval
+**Date:** 2026-11-01 · **Tickets:** L-01..L-03, S-01, E-01, E-02 · **Data:** config_hash `0a4f1abb3e6628ab` / `db0bcae-dirty`
+
+## Question
+Does the minimal core (02) work end to end on the pilot: can an 8B local model label cleanly, does calibration
+against Wikidata help, and does EIG beat random questions?
+
+## Setup
+Pilot corpus (100 entities x 57 questions). Ollama on matt-pc (tunnel to `localhost:11435`), `configs/labeling.yaml`.
+LLM = qwen3:8b; simulator LLM-B = llama3.1:8b. `make theta`, `make eval` with `configs/model.yaml` and `configs/eval.yaml`
+(1000 paired games per condition). Run dir: `train/runs/2026-11-01-eval-pilot/`.
+
+## Result
+- **Labeling:** 100 calls per model, 1960/1960 cells, 0% parse failures, about 3.4 min per model.
+- **Calibration:** c = [0.823, 0.375, 0.5, 0.192, 0.04]. Held-out log-loss: calibrated 0.223, raw map 0.228,
+  base rate 0.638. LLM agrees with Wikidata on about 90% of overlap cells.
+- **Eval** (test split, success = correct guess within the game; Wilson CIs):
+
+  | targets | rho | B0 random | B1 raw map | Full | Full, gamma=0 |
+  |---|---|---|---|---|---|
+  | popularity | 0 | 0.398 | 0.594 | **0.610** [0.579, 0.640] | 0.584 |
+  | popularity | 0.1 | 0.298 | 0.503 | **0.536** [0.505, 0.567] | 0.516 |
+  | uniform | 0 | 0.360 | 0.562 | 0.568 [0.537, 0.598] | 0.585 |
+  | uniform | 0.1 | 0.314 | 0.494 | 0.500 [0.469, 0.531] | 0.508 |
+
+  EIG beats random by about 20 points (McNemar p < 1e-3). Calibration vs raw map and the prior are not
+  significant at n=1000 (p 0.07–0.79). Tuned gamma 0.7, tau_guess 0.8.
+- **Ceiling diagnosis:** an oracle simulator (answers straight from theta) reaches only 77%, and qwen/llama
+  agree 92%. About 30% of pilot entities are indistinguishable under the 57-question bank (dog/cat/horse/elephant
+  share every answer; so do France/Italy/Japan). The limit is the bank, not the engine.
+
+## Decision
+- Grow the bank: 90+ manual questions for things/places/people (`configs/manual_questions.yaml`, now 123) and new
+  templates (sport, genre, instrument, award, position, country, membership, height/elevation/area/founding).
+- Full corpus (`make corpus`): 1585 entities (700 people, 500 places, 385 things) x 335 questions. Fixes found on
+  the way: Wikidata's `mul` labels (34 people had no `en` label), closure kept only for ancestors held directly
+  by >= 5 entities (dropped "profession", "agent-driven role", "geolocatable entity"), things resolved via their
+  English Wikipedia article before search (110 -> 64 renamed picks, all checked; 9 pins for the rest).
+
+## Full corpus (2026-11-02)
+- **Labeling:** both models, 5455 calls each, 190,440/190,440 cells, 0% parse failures (about 5 h + 4 h on matt-pc).
+  Binary agreement between qwen3:8b and llama3.1:8b: 0.906.
+- **Calibration:** c = [0.601, 0.248, 0.05, 0.146, 0.046]; held-out log-loss 0.308 vs raw map 0.432 vs base 0.448.
+- **Eval** (`train/runs/2026-11-02-eval-full/`, `reports/eval.md`): tuned gamma 0.35, tau 0.7. Full at rho 0 is
+  0.33 (uniform targets); at rho 0.1 it is 0.23-0.26; B0 random is about 0.03. Things: about 0.08-0.13.
+- **Ceiling** (400 popularity games, scratch diagnostics, CIs about +-4.5 pts):
+
+  | condition | success |
+  |---|---|
+  | oracle (sim answers from theta, hard C) | 1.000; only 44 entities share a binarized row |
+  | oracle (sim answers from theta, model C) | 0.743 (things 0.227) |
+  | realistic sim (llm_b, C_sim), rho 0 | 0.347 (things 0.133) |
+
+  The bank is separable. The loss is soft theta plus 10% labeler/player disagreement, over a 20-question budget.
+- **Variants at rho 0.1** (current calibration = 0.265, things 0.08):
+  - calibrate without `wikidata_absent`: 0.207. Hard Wikidata cells are mostly 'yes', so c[no] = 0.41 is biased.
+  - absent counts as 'no' only for single-valued templates: 0.233.
+  - raw map on manual questions: 0.26 overall, things 0.08 -> 0.17. The template-fitted c does not transfer.
+  - t_max 30: 0.335 (+7.5 pts); softer C: no gain.
+
+## Decision (open)
+Success is about 1 in 4 at N=1585 with 20 questions. Pending a choice between a bigger question budget,
+more discriminative thing questions, and a per-source theta rule.
