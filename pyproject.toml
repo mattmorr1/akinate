@@ -9,6 +9,7 @@ dependencies = [
     "polars>=1.0",
     "pyarrow>=16",
     "pyyaml>=6",
+    "streamlit>=1.66.1",
 ]
 
 [dependency-groups]
