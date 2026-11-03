@@ -1,24 +1,30 @@
 """Stateless game API (A-02): the client holds the transcript and every request replays it under the engine.
 
 Replay is strict: each event must be exactly what the engine would have asked or guessed under this bundle, so a
-logged game is one the model really played. Env: AKI_BUNDLE (dir), AKI_COHORT, AKI_FIRESTORE (collection; unset =
-local JSON under AKI_GAMES_DIR). Run with `uvicorn --factory aki.app.server:from_env`.
+logged game is one the model really played. Per-IP limits come from configs/serving.yaml. Env: AKI_BUNDLE (dir),
+AKI_COHORT, AKI_FIRESTORE (collection; unset = local JSON under AKI_GAMES_DIR). Run: `make serve` or `make deploy`.
 """
 
+import hashlib
+import hmac
 import json
+import math
 import os
+import secrets
+import threading
+import time
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import numpy as np
 import numpy.typing as npt
 import polars as pl
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -27,7 +33,7 @@ from aki import config
 from aki.data.schema import CATEGORIES, category_codes
 from aki.model import engine as en
 
-type Put = Callable[[str, dict[str, Any]], None]
+type Put = Callable[[str, dict[str, Any], str], bool]  # (game_id, doc, quota key) -> logged
 STATIC = Path(__file__).parent / "static"
 
 
@@ -94,40 +100,89 @@ def replay(b: Bundle, events: list[Ev]) -> tuple[en.Game, tuple[Kind, int]]:
     return g, action(b, g)
 
 
-def local_sink(d: Path) -> Put:
+class Throttle:
+    """Token bucket per key: `per_min` sustained, `burst` peak. Returns 0 if allowed, else seconds until a token."""
+
+    def __init__(self, per_min: float, burst: int) -> None:
+        self.rate, self.burst, self.lock = per_min / 60, burst, threading.Lock()
+        self.b: dict[str, tuple[float, float]] = {}
+
+    def __call__(self, key: str) -> float:
+        now = time.monotonic()
+        with self.lock:
+            tok, t = self.b.get(key, (float(self.burst), now))
+            tok = min(self.burst, tok + (now - t) * self.rate)
+            if len(self.b) > 50_000:  # ponytail: crude bound vs IP-rotating bots (resets everyone); LRU if it matters
+                self.b.clear()
+            self.b[key] = (tok - 1, now) if tok >= 1 else (tok, now)
+            return 0.0 if tok >= 1 else (1 - tok) / self.rate
+
+
+def client_ip(r: Request) -> str:
+    """Google's front end appends the real client to X-Forwarded-For; earlier entries are client-supplied."""
+    xff = r.headers.get("x-forwarded-for", "")
+    return xff.rsplit(",", 1)[-1].strip() or (r.client.host if r.client else "unknown")
+
+
+def local_sink(d: Path, cap: int) -> tuple[str, Put]:
     d.mkdir(parents=True, exist_ok=True)
+    counts, lock = dict[str, int](), threading.Lock()
 
-    def put(gid: str, doc: dict[str, Any]) -> None:
-        with suppress(FileExistsError), (d / f"{gid}.json").open("x") as fh:  # game_id = idempotency key
-            json.dump(doc, fh)
-    return put
+    def put(gid: str, doc: dict[str, Any], key: str) -> bool:
+        with lock:
+            if (p := d / f"{gid}.json").exists():  # game_id = idempotency key: a retried finish is a no-op
+                return True
+            if counts.get(key, 0) >= cap:
+                return False
+            counts[key] = counts.get(key, 0) + 1
+            p.write_text(json.dumps(doc))
+            return True
+    return "local", put
 
 
-def firestore_sink(collection: str) -> Put:
+def firestore_sink(collection: str, cap: int) -> tuple[str, Put]:
+    """Game doc and per-IP-day counter commit in one transaction; the salt lives in Firestore, never in the repo."""
     from google.api_core.exceptions import AlreadyExists
     from google.cloud import firestore
 
-    coll = firestore.Client().collection(collection)
+    db = firestore.Client()
+    games, quota, salt_ref = db.collection(collection), db.collection(f"{collection}_quota"), db.document("config/salt")
+    with suppress(AlreadyExists):  # first instance ever creates it; every later one reads the same salt
+        salt_ref.create({"salt": secrets.token_hex(32)})
+    salt: str = salt_ref.get().get("salt")
 
-    def put(gid: str, doc: dict[str, Any]) -> None:
-        with suppress(AlreadyExists):  # same idempotency contract as local_sink
-            coll.document(gid).create(doc)
-    return put
+    @firestore.transactional
+    def txn(t: Any, gid: str, doc: dict[str, Any], key: str) -> bool:
+        g, q = games.document(gid), quota.document(key)
+        if g.get(transaction=t).exists:
+            return True
+        n = int((s.to_dict() or {}).get("n", 0)) if (s := q.get(transaction=t)).exists else 0
+        if n >= cap:
+            return False
+        t.set(q, {"n": n + 1})
+        t.create(g, doc)
+        return True
+    return salt, lambda gid, doc, key: bool(txn(db.transaction(), gid, doc, key))
 
 
-def create_app(b: Bundle, cohort: str, put: Put) -> FastAPI:
+def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle) -> FastAPI:
     app = FastAPI(title="akinate", docs_url=None, redoc_url=None)
     app.add_middleware(GZipMiddleware)
     qid, label = b.ents["qid"].to_list(), b.ents["label"].to_list()
     qkey, qtext, desc = b.qs["question_key"].to_list(), b.qs["text"].to_list(), b.ents["description"].to_list()
     known = set(qid)
 
-    @app.get("/api/meta")
+    def limit(request: Request) -> str:
+        if (wait := throttle(ip := client_ip(request))) > 0:
+            raise HTTPException(429, "too many requests", headers={"Retry-After": str(math.ceil(wait))})
+        return ip
+
+    @app.get("/api/meta", dependencies=[Depends(limit)])
     def meta() -> dict[str, Any]:
         ents = sorted(zip(label, desc, qid, strict=True))
         return {"version": b.manifest["version"], "cohort": cohort, "entities": ents}
 
-    @app.post("/api/step")
+    @app.post("/api/step", dependencies=[Depends(limit)])
     def step(req: Step) -> dict[str, Any]:
         g, (kind, i) = replay(b, req.events)
         out: dict[str, Any] = {"kind": kind, "i": i, "turn": g.turn, "t_max": g.t_max,
@@ -141,26 +196,30 @@ def create_app(b: Bundle, cohort: str, put: Put) -> FastAPI:
         return out
 
     @app.post("/api/finish")
-    def finish(req: Finish) -> dict[str, bool]:
+    def finish(req: Finish, ip: Annotated[str, Depends(limit)]) -> dict[str, bool]:
         g, (kind, i) = replay(b, req.events)
         if kind != ("g" if req.won else "over"):
             raise HTTPException(422, f"won={req.won} but the engine is at {kind}")
         if not req.won and req.target_qid is not None and req.target_qid not in known:
             raise HTTPException(422, f"unknown target_qid {req.target_qid}")
-        put(str(req.game_id), {
-            "game_id": str(req.game_id), "model_version": b.manifest["version"],
+        h = hmac.new(salt.encode(), ip.encode(), hashlib.sha256).hexdigest()[:32]
+        day = datetime.now(UTC).date().isoformat()
+        logged = put(str(req.game_id), {
+            "game_id": str(req.game_id), "ip_hash": h, "model_version": b.manifest["version"],
             "config_hash": b.manifest["config_hash"], "cohort": cohort, "won": req.won,
             "target_qid": qid[i] if req.won else req.target_qid, "n_questions": g.turn,
             "events": [{"c": CATEGORIES[e.i]} if e.kind == "c" else {"q": qkey[e.i], "a": e.a} if e.kind == "q"
                        else {"g": qid[e.i]} for e in req.events],
-            "created_at": datetime.now(UTC).isoformat()})
-        return {"ok": True}
+            "created_at": datetime.now(UTC).isoformat()}, f"{h}_{day}")
+        return {"ok": True, "logged": logged}
 
     app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
     return app
 
 
 def from_env() -> FastAPI:
-    put = firestore_sink(c) if (c := os.environ.get("AKI_FIRESTORE")) else local_sink(
-        Path(os.environ.get("AKI_GAMES_DIR", config.ROOT / "data/games")))
-    return create_app(Bundle.load(Path(os.environ["AKI_BUNDLE"])), os.environ.get("AKI_COHORT", "dev"), put)
+    s = config.load("serving.yaml")
+    salt, put = firestore_sink(c, s["games_per_day"]) if (c := os.environ.get("AKI_FIRESTORE")) else local_sink(
+        Path(os.environ.get("AKI_GAMES_DIR", config.ROOT / "data/games")), s["games_per_day"])
+    return create_app(Bundle.load(Path(os.environ["AKI_BUNDLE"])), os.environ.get("AKI_COHORT", "dev"), salt, put,
+                      Throttle(s["rate"]["per_min"], s["rate"]["burst"]))
