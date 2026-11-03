@@ -1,0 +1,85 @@
+model:
+  corpus_dir: data/processed/full
+  seed: 0
+  theta:
+    wd_yes: 0.97
+    wd_no: 0.03
+    na: 0.05
+    unlabeled: 0.5
+    holdout_frac: 0.3
+    rule: per_kind
+    raw_map:
+    - 0.95
+    - 0.75
+    - 0.5
+    - 0.25
+    - 0.05
+  emission:
+    floor: 0.001
+    C:
+    - - 0.03
+      - 0.04
+      - 0.08
+      - 0.15
+      - 0.7
+    - - 0.7
+      - 0.15
+      - 0.08
+      - 0.04
+      - 0.03
+  prior:
+    gamma: 0.7
+    epsilon: 0.05
+  engine:
+    tau_guess: 0.85
+    t_max: 20
+    max_guesses: 3
+    extend: 5
+    eig_min: 0.001
+    p_cat: 0.95
+eval:
+  seed: 0
+  n_games: 1000
+  tune_frac: 0.3
+  gamma_sim: 0.7
+  rho:
+  - 0.0
+  - 0.1
+  - 0.2
+  tune_rho: 0.1
+  p_cat_sim: 0.9
+  C_sim:
+  - - 0.08
+    - 0.07
+    - 0.1
+    - 0.2
+    - 0.55
+  - - 0.55
+    - 0.2
+    - 0.1
+    - 0.07
+    - 0.08
+  grid:
+    gamma:
+    - 0.0
+    - 0.35
+    - 0.7
+    - 1.0
+    tau_guess:
+    - 0.7
+    - 0.8
+    - 0.85
+    - 0.9
+    - 0.95
+  bootstrap: 1000
+provenance:
+  config_hash: 9b8d586d86536bf1
+  git_sha: f7b67d5-dirty
+  corpus: data/processed/full
+  llm: llm:qwen3:8b
+  sim: wikidata + labels_llm_b (raw map)
+  theta_rule: per_kind
+  theta_sha256: 6e42e728cd348aa82499717520376b2ba325a441ad815263794dcb6ef642af1d
+tuned:
+  gamma: 0.0
+  tau_guess: 0.85

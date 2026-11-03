@@ -66,26 +66,37 @@ def logloss(p: F64, z: F64) -> float:
     return float(-np.mean(z * np.log(p) + (1 - z) * np.log(1 - p)))
 
 
-def calibrate(wd: pl.DataFrame, llm: pl.DataFrame, holdout: float, rng: np.random.Generator, raw: list[float]
-              ) -> tuple[F64, dict[str, Any]]:
-    """c[a] = P(Wikidata true | LLM said a), add-one smoothed, fit on a random split of overlap cells; the rest
-    scores calibrated vs raw map vs base rate."""
-    j = llm.join(wd.select("entity_id", "question_key", (pl.col("answer") == YES).alias("z")),
-                 on=["entity_id", "question_key"])
-    a, z = j["answer"].to_numpy().astype(np.intp), j["z"].to_numpy().astype(np.float64)
+RULES = {"pooled": None, "per_source": None, "per_kind": "kind"}  # rule -> question column c is grouped by
+
+
+def calibrate(wd: pl.DataFrame, llm: pl.DataFrame, qs: pl.DataFrame, holdout: float, rng: np.random.Generator,
+              raw: list[float], rule: str) -> tuple[F64, dict[str, Any]]:
+    """c[q, a] = P(Wikidata true | LLM said a) per question, add-one smoothed per group, fit on a random split of
+    overlap cells (same split for every rule). Non-pooled rules map manual questions (no Wikidata) through raw."""
+    by = RULES[rule]
+    j = (llm.join(wd.select("entity_id", "question_key", (pl.col("answer") == YES).alias("z")),
+                  on=["entity_id", "question_key"])
+         .join(qs.select("question_key", (pl.col(by) if by else pl.lit("all")).alias("group")), on="question_key"))
+    a, z, grp = j["answer"].to_numpy().astype(np.intp), j["z"].to_numpy().astype(np.float64), j["group"].to_numpy()
     test = rng.random(len(a)) < holdout
-    n_tr = np.bincount(a[~test], minlength=5).astype(np.float64)
-    c = (np.bincount(a[~test], weights=z[~test], minlength=5) + 1) / (n_tr + 2)
+    fit = {k: (np.bincount(a[~test & m], weights=z[~test & m], minlength=5) + 1)
+              / (np.bincount(a[~test & m], minlength=5) + 2) for k in sorted(set(grp)) if (m := grp == k).any()}
+    qgrp = qs[by].to_list() if by else ["all"] * qs.height
+    manual_raw = rule != "pooled"
+    c = np.array([raw if manual_raw and s == "manual" else fit[k] for k, s in zip(qgrp, qs["source"], strict=True)])
+    row = dict(zip(qs["question_key"], range(qs.height), strict=True))  # c rows follow qs order
+    pred = c[j["question_key"].replace_strict(row, return_dtype=pl.Int64).to_numpy(), a]
     base = float(z[~test].mean())
-    n_te = np.bincount(a[test], minlength=5)
-    obs = np.bincount(a[test], weights=z[test], minlength=5) / np.maximum(n_te, 1)
+    rel = [{"group": k, "answer": x, "n_train": int(((grp == k) & ~test & (a == x)).sum()), "c": float(fit[k][x]),
+            "n_test": int(((grp == k) & test & (a == x)).sum()),
+            "observed_test": float(z[(grp == k) & test & (a == x)].mean()) if ((grp == k) & test & (a == x)).any()
+            else float("nan"), "raw_map": raw[x]} for k in fit for x in range(5)]
     return c, {
-        "n_overlap": len(a), "n_train": int((~test).sum()), "n_test": int(test.sum()),
-        "logloss": {"calibrated": logloss(c[a[test]], z[test]), "raw_map": logloss(np.asarray(raw)[a[test]], z[test]),
+        "rule": rule, "n_overlap": len(a), "n_train": int((~test).sum()), "n_test": int(test.sum()),
+        "n_manual_raw": int((qs["source"] == "manual").sum()) if manual_raw else 0,
+        "logloss": {"calibrated": logloss(pred[test], z[test]), "raw_map": logloss(np.asarray(raw)[a[test]], z[test]),
                     "base_rate": logloss(np.full(int(test.sum()), base), z[test])},
-        "reliability": [{"answer": k, "n_train": int(n_tr[k]), "c": float(c[k]), "n_test": int(n_te[k]),
-                         "observed_test": float(obs[k]), "raw_map": raw[k]} for k in range(5)],
-        "joined": j,
+        "reliability": rel, "joined": j,
     }
 
 
@@ -96,14 +107,16 @@ def applicable(ents: pl.DataFrame, qs: pl.DataFrame) -> npt.NDArray[np.bool_]:
 
 def assemble(ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame, llm: pl.DataFrame, c: npt.ArrayLike,
              cfg: dict[str, Any]) -> npt.NDArray[np.float32]:
-    """First rule wins (02 §2): Wikidata yes/no, then c[LLM answer], then theta_na, else unlabeled."""
+    """First rule wins (02 §2): Wikidata yes/no, then c[question, LLM answer] (c is [5] or [M, 5]), then theta_na,
+    else unlabeled."""
     theta = np.where(applicable(ents, qs), float(cfg["unlabeled"]), float(cfg["na"])).astype(np.float32)
     col = dict(zip(qs["question_key"], qs["question_id"], strict=True))
 
     def idx(d: pl.DataFrame) -> tuple[npt.NDArray[np.int32], npt.NDArray[np.int64]]:
         return d["entity_id"].to_numpy(), d["question_key"].replace_strict(col, return_dtype=pl.Int64).to_numpy()
 
-    theta[idx(llm)] = np.asarray(c, np.float32)[llm["answer"].to_numpy()]
+    e, q = idx(llm)
+    theta[e, q] = np.broadcast_to(np.asarray(c, np.float32), (qs.height, 5))[q, llm["answer"].to_numpy()]
     hard = wd.filter(pl.col("source") == "wikidata")
     theta[idx(hard)] = np.where(hard["answer"].to_numpy() == YES, cfg["wd_yes"], cfg["wd_no"])
     return theta
@@ -131,9 +144,9 @@ def report(rep: dict[str, Any], wd: pl.DataFrame, theta: npt.NDArray[np.float32]
     return "\n\n".join([
         "# LLM calibration against Wikidata", "Generated by `make theta`. Do not edit by hand.",
         "\n".join(f"- **{k}**: `{v}`" for k, v in prov.items()),
-        f"Overlap cells: {rep['n_overlap']} ({rep['n_train']} fit, {rep['n_test']} held out). "
-        "`c[a]` = P(Wikidata true | LLM answered a), add-one smoothed. Answer codes: 0 yes, 1 probably, 2 unknown, "
-        "3 probably not, 4 no.",
+        f"Rule `{rep['rule']}`. Overlap cells: {rep['n_overlap']} ({rep['n_train']} fit, {rep['n_test']} held out); "
+        f"{rep['n_manual_raw']} manual questions use the raw map. `c[a]` = P(Wikidata true | LLM answered a) per "
+        "group, add-one smoothed. Answer codes: 0 yes, 1 probably, 2 unknown, 3 probably not, 4 no.",
         "## Held-out log-loss (lower is better)", _md([{k: round(v, 4) for k, v in rep["logloss"].items()}]),
         "## Reliability", _md(rep["reliability"]),
         "## Agreement by question kind", by("kind"), "## Agreement by category", by("category"),
@@ -157,7 +170,7 @@ def main() -> None:
     llm = pl.read_parquet(corpus / "labels_llm.parquet")
     wd = wikidata_labels(ents, facts, qs, tmpl)
     tc = cfg["theta"]
-    c, rep = calibrate(wd, llm, tc["holdout_frac"], np.random.default_rng(cfg["seed"]), tc["raw_map"])
+    c, rep = calibrate(wd, llm, qs, tc["holdout_frac"], np.random.default_rng(cfg["seed"]), tc["raw_map"], tc["rule"])
     theta = assemble(ents, qs, wd, llm, c, tc)
     prov = {"config_hash": config.config_hash(cfg, tmpl), "git_sha": config.git_sha()}
     schema.write(wd, corpus / "labels_wikidata.parquet", schema.LABELS, **prov)
@@ -165,7 +178,7 @@ def main() -> None:
     np.save(corpus / "calibration_c.npy", c)
     out = config.ROOT / "reports/calibration.md"
     out.write_text(report(rep, wd, theta, qs, ents, {**prov, "llm": llm["source"][0], "corpus": cfg["corpus_dir"]}))
-    print(f"theta {theta.shape} -> {corpus / 'theta.npy'}; c = {np.round(c, 3).tolist()}; {rep['logloss']}")
+    print(f"theta {theta.shape} rule={tc['rule']} -> {corpus / 'theta.npy'}; {rep['logloss']}")
 
 
 if __name__ == "__main__":

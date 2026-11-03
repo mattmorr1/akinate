@@ -37,6 +37,8 @@ def build(version: str, run: Path) -> Path:
     corpus = config.ROOT / m["corpus_dir"]
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     theta = np.load(corpus / "theta.npy")
+    if (want := rc.get("provenance", {}).get("theta_sha256")) and want != hashlib.sha256(theta.tobytes()).hexdigest():
+        raise ValueError(f"{corpus / 'theta.npy'} is not the theta {run} evaluated; rerun make theta with its rule")
     lp = log_prior(ents["sitelinks"].to_numpy().astype(np.float64), tuned["gamma"], m["prior"]["epsilon"])
     cfg = replace(en.EngineConfig.from_dict(m["engine"]), tau_guess=tuned["tau_guess"])
     return write(config.ROOT / "data/bundles" / version, ents, qs, theta, lp, {

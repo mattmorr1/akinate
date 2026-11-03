@@ -7,6 +7,7 @@ theta:
   na: 0.05                # question does not apply to the entity's category
   unlabeled: 0.5
   holdout_frac: 0.3       # overlap cells held out to score the calibration
+  rule: pooled            # pooled (one c, v1) | per_source (manual -> raw_map) | per_kind (+ c per question kind)
   raw_map: [0.95, 0.75, 0.5, 0.25, 0.05]   # uncalibrated LLM answer -> theta (baseline B1, simulator)
 emission:                 # C[z, a] over (yes, probably, don't know, probably not, no); floored then renormalized
   floor: 1.0e-3
