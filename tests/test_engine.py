@@ -1,0 +1,70 @@
+"""S-01 acceptance (planning/02 §3): belief invariants, EIG vs brute force, noise-free toy game."""
+
+import numpy as np
+
+from aki.model import engine as en
+
+RNG = np.random.default_rng(0)
+C = en.emission([[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]], 1e-3)
+CFG = en.EngineConfig()
+
+
+def setup(n: int = 50, m: int = 30) -> tuple[en.Game, np.ndarray, np.ndarray]:
+    theta = RNG.random((n, m))
+    return en.new_game(RNG.normal(size=n), m, CFG), theta, en.h_theta(theta, C)
+
+
+def test_update_invariants() -> None:
+    g, theta, _ = setup()
+    en.observe(g, theta, C, 3, 0)
+    assert abs(np.exp(g.log_pi).sum() - 1) < 1e-9 and g.asked[3] and g.turn == 1
+    flat = C.copy()
+    flat[:, 2] = 0.1
+    before = g.log_pi.copy()
+    en.observe(g, theta, flat, 4, 2)
+    assert np.allclose(g.log_pi, before)
+
+
+def test_answer_order_does_not_matter() -> None:
+    g1, theta, _ = setup()
+    g2 = en.new_game(g1.log_pi, theta.shape[1], CFG)
+    for j, a in [(1, 0), (5, 4), (7, 1)]:
+        en.observe(g1, theta, C, j, a)
+    for j, a in [(7, 1), (1, 0), (5, 4)]:
+        en.observe(g2, theta, C, j, a)
+    assert np.allclose(g1.log_pi, g2.log_pi)
+
+
+def test_eig_matches_brute_force() -> None:
+    g, theta, h = setup()
+    pi = np.exp(g.log_pi)
+    p = theta[..., None] * C[1] + (1 - theta[..., None]) * C[0]
+    marg = np.einsum("e,eqa->qa", pi, p)
+    brute = -(marg * np.log(marg)).sum(1) + np.einsum("e,eqa->q", pi, p * np.log(p))
+    fast = en.eig(g, theta, h, C)
+    assert np.allclose(fast, brute, atol=1e-9) and (fast >= 0).all() and (fast <= np.log(5)).all()
+    en.observe(g, theta, C, 0, 0)
+    assert en.eig(g, theta, h, C)[0] == -np.inf
+
+
+def test_reject_removes_entity_and_extends() -> None:
+    g, _, _ = setup()
+    i = int(g.log_pi.argmax())
+    en.reject(g, i, CFG)
+    assert g.log_pi[i] == -np.inf and g.guesses_left == CFG.max_guesses - 1 and g.t_max == CFG.t_max + CFG.extend
+
+
+def test_noise_free_toy_game_is_near_log2n() -> None:
+    n, m = 1024, 60
+    theta = RNG.integers(0, 2, (n, m)).astype(np.float64)
+    hard = en.emission([[0, 0, 0, 0, 1], [1, 0, 0, 0, 0]], 1e-9)
+    h = en.h_theta(theta, hard)
+    turns: list[int] = []
+    for target in RNG.choice(n, 50, replace=False):
+        g = en.new_game(np.zeros(n), m, en.EngineConfig(tau_guess=0.99, t_max=60))
+        while (e := en.eig(g, theta, h, hard)).max() > 1e-3 and g.log_pi.max() < np.log(0.99):
+            j = int(e.argmax())
+            en.observe(g, theta, hard, j, 0 if theta[target, j] else 4)
+        assert g.log_pi.argmax() == target
+        turns.append(g.turn)
+    assert np.mean(turns) <= np.log2(n) + 3
