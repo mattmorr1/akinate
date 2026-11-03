@@ -24,3 +24,10 @@ def answer(rng: np.random.Generator, p_true: float, C_sim: F64, rho: float) -> i
     if rng.random() < rho:
         return int(rng.integers(C_sim.shape[1]))
     return int(rng.choice(C_sim.shape[1], p=C_sim[int(rng.random() < p_true)]))  # pyright: ignore[reportUnknownArgumentType]
+
+
+def category(rng: np.random.Generator, k: int, n_cat: int, p: float, rho: float) -> int:
+    """The target's category with prob. p, else one of the others; with prob. rho uniform noise, as in answer()."""
+    if rng.random() < rho:
+        return int(rng.integers(n_cat))
+    return k if rng.random() < p else int((k + 1 + rng.integers(n_cat - 1)) % n_cat)

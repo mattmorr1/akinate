@@ -19,6 +19,7 @@ class EngineConfig:
     max_guesses: int = 3
     extend: int = 5
     eig_min: float = 1e-3
+    p_cat: float = 0.95  # P(player names the entity's own category); the rest splits over the others
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "EngineConfig":
@@ -32,6 +33,7 @@ class Game:
     turn: int
     t_max: int
     guesses_left: int
+    category: int = -1  # -1 until the category turn
 
 
 def emission(rows: Any, floor: float) -> F64:
@@ -62,6 +64,13 @@ def new_game(log_prior: F64, n_questions: int, cfg: EngineConfig) -> Game:
 def observe(g: Game, theta: F64, C: F64, j: int, a: int) -> None:
     g.log_pi = normalize(g.log_pi + np.log(C[0, a] + theta[:, j] * (C[1, a] - C[0, a])))
     g.asked[j], g.turn = True, g.turn + 1
+
+
+def observe_category(g: Game, cat: npt.NDArray[np.int64], k: int, n_cat: int, p_cat: float) -> None:
+    """Soft evidence, not a filter, and not a turn: a borderline pick (Eiffel Tower, place or thing?) can recover."""
+    lo = float(np.log((1 - p_cat) / (n_cat - 1)))
+    g.log_pi = normalize(g.log_pi + lo + (cat == k) * (float(np.log(p_cat)) - lo))
+    g.category = k
 
 
 def eig(g: Game, theta: F64, h: F64, C: F64) -> F64:

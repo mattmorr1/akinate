@@ -68,3 +68,13 @@ def test_noise_free_toy_game_is_near_log2n() -> None:
         assert g.log_pi.argmax() == target
         turns.append(g.turn)
     assert np.mean(turns) <= np.log2(n) + 3
+
+
+def test_category_is_soft_evidence_and_not_a_turn() -> None:
+    g, _, _ = setup(n=6, m=4)
+    cat = np.array([0, 0, 1, 1, 2, 2])
+    before = np.exp(g.log_pi)
+    en.observe_category(g, cat, 1, 3, 0.95)
+    after = np.exp(g.log_pi)
+    assert g.turn == 0 and g.category == 1 and abs(after.sum() - 1) < 1e-9
+    assert after[cat == 1].sum() > before[cat == 1].sum() and (after[cat != 1] > 0).all()

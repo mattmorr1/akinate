@@ -5,6 +5,7 @@ tune_frac: 0.3            # entities in the tuning split, stratified by category
 gamma_sim: 0.7            # popularity of simulated targets (fixed; the model's gamma is tuned)
 rho: [0.0, 0.1, 0.2]      # prob. an answer is replaced by a uniform random one
 tune_rho: 0.1
+p_cat_sim: 0.9            # sim names its target's category; noisier than the model's p_cat
 C_sim: [[0.08, 0.07, 0.10, 0.20, 0.55], [0.55, 0.20, 0.10, 0.07, 0.08]]   # noisier than the model's C
 grid: {gamma: [0.0, 0.35, 0.7, 1.0], tau_guess: [0.7, 0.8, 0.85, 0.9, 0.95]}
 bootstrap: 1000

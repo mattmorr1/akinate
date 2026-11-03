@@ -41,7 +41,7 @@ LLM = qwen3:8b; simulator LLM-B = llama3.1:8b. `make theta`, `make eval` with `c
 - **Labeling:** both models, 5455 calls each, 190,440/190,440 cells, 0% parse failures (about 5 h + 4 h on matt-pc).
   Binary agreement between qwen3:8b and llama3.1:8b: 0.906.
 - **Calibration:** c = [0.601, 0.248, 0.05, 0.146, 0.046]; held-out log-loss 0.308 vs raw map 0.432 vs base 0.448.
-- **Eval** (`train/runs/2026-11-02-eval-full/`, `reports/eval.md`): tuned gamma 0.35, tau 0.7. Full at rho 0 is
+- **Eval** (`train/runs/2026-11-02-eval-full-nocat/`, `reports/eval.md`): tuned gamma 0.35, tau 0.7. Full at rho 0 is
   0.33 (uniform targets); at rho 0.1 it is 0.23-0.26; B0 random is about 0.03. Things: about 0.08-0.13.
 - **Ceiling** (400 popularity games, scratch diagnostics, CIs about +-4.5 pts):
 
@@ -61,3 +61,19 @@ LLM = qwen3:8b; simulator LLM-B = llama3.1:8b. `make theta`, `make eval` with `c
 ## Decision (open)
 Success is about 1 in 4 at N=1585 with 20 questions. Pending a choice between a bigger question budget,
 more discriminative thing questions, and a per-source theta rule.
+
+## Category turn (2026-11-02)
+- **Change:** the player names person/place/thing before the first question (`engine.observe_category`). It is soft
+  evidence, not a filter (p_cat 0.95; sim answers correctly 90%, plus rho noise), and it does not count toward t_max.
+- **Eval** (`train/runs/2026-11-02-eval-full/`; previous run renamed to `-nocat`): tuned gamma 1.0, tau 0.8.
+
+  | targets | rho | Full, no category | Full, with category |
+  |---|---|---|---|
+  | popularity | 0 | 0.359 | **0.397** [0.367, 0.428] |
+  | popularity | 0.1 | 0.261 | **0.301** [0.273, 0.330] |
+  | uniform | 0 | 0.332 | **0.369** [0.340, 0.399] |
+  | uniform | 0.1 | 0.230 | **0.291** [0.264, 0.320] |
+
+  +3.7 to +6.1 points in every condition, including rho 0.2. The runs are not paired (the category draw shifts the
+  rng stream and the tuned values differ), so no McNemar test; only uniform at rho 0.1 has disjoint CIs.
+- **Decision:** keep it. This run is the source run for serving bundle v1.
