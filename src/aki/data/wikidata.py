@@ -124,6 +124,11 @@ class Wikidata:
         with ThreadPoolExecutor(self.cfg.max_workers) as ex:
             return [r for rows in ex.map(run, chunks) for r in rows]
 
+    def get(self, url: str, params: dict[str, str]) -> Any:
+        """Cached GET on a MediaWiki API (Wikidata, Wikipedia); same retries and error checks as sparql."""
+        return self._cached(f"get:{url}:" + json.dumps(params, sort_keys=True),
+                            lambda: self._request("GET", url, params=params))
+
     def search_entities(self, label: str, limit: int = 7) -> list[dict[str, Any]]:
         params = {"action": "wbsearchentities", "search": label, "language": "en", "uselang": "en",
                   "type": "item", "limit": str(limit), "format": "json"}

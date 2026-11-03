@@ -1,5 +1,5 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
-.PHONY: pilot corpus label label-b theta eval infra bundle serve upload deploy test lint
+.PHONY: pilot corpus label label-b theta articles eval infra bundle serve upload deploy test lint
 
 pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot
@@ -16,8 +16,11 @@ label-b:  ## simulator LLM (02 §5)
 theta:  ## 02 §2 calibration + theta.npy, reports/calibration.md
 	uv run python -m aki.model.theta
 
-eval:  ## 02 §5 simulated players, reports/eval.md
-	uv run python -m aki.eval.run
+articles:  ## E-04 enwiki article text per entity -> data/raw/wikipedia/ (player sim source; free, cached)
+	uv run python -m aki.data.wikipedia
+
+eval:  ## 02 §5 simulated players, reports/eval.md; SLUG=x -> train/runs/<date>-eval-<corpus>-x/
+	uv run python -m aki.eval.run $(SLUG)
 
 VERSION ?= v1
 RUN ?= train/runs/2026-11-02-eval-full

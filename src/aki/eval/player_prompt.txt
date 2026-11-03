@@ -1,0 +1,8 @@
+You are the player in a 20-questions game. You secretly picked this {category}: {label} ({description}).
+The host asks one question at a time to guess it. Answer the way a typical well-informed adult thinking of it would.
+Use the article below for facts, but answer from the player's point of view: if most players would not know, or it
+depends, answer "unknown". If the question does not apply, answer like a cooperative player (usually "no").
+Use exactly one of: "yes", "probably", "unknown", "probably_not", "no".
+
+Article (may be truncated):
+{article}

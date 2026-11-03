@@ -9,3 +9,5 @@ p_cat_sim: 0.9            # sim names its target's category; noisier than the mo
 C_sim: [[0.08, 0.07, 0.10, 0.20, 0.55], [0.55, 0.20, 0.10, 0.07, 0.08]]   # noisier than the model's C
 grid: {gamma: [0.0, 0.35, 0.7, 1.0], tau_guess: [0.7, 0.8, 0.85, 0.9, 0.95]}
 bootstrap: 1000
+sim: llm_b                # llm_b: Wikidata + LLM-B raw map x C_sim | player: LLM reads the target's article (E-04)
+player: {model: "llama3.1:8b", article_chars: 8000, workers: 2, cache_dir: data/raw/wikipedia}

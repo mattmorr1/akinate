@@ -3,8 +3,12 @@
 Games are paired: game k uses rng([seed, k]) in every system, so targets and answer noise draws line up.
 """
 
+import hashlib
 import json
 import math
+import sys
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date
 from typing import Any
@@ -16,7 +20,7 @@ import yaml
 
 from aki import config
 from aki.data.schema import CATEGORIES, category_codes
-from aki.eval import sim
+from aki.eval import player, sim
 from aki.model import engine as en
 from aki.model.prior import log_prior
 from aki.model.theta import assemble
@@ -25,12 +29,15 @@ type F64 = npt.NDArray[np.float64]
 
 
 type I64 = npt.NDArray[np.int64]
+type Answer = Callable[[np.random.Generator, int, int, float], int]  # (rng, target, question, rho) -> code
 N_CAT = len(CATEGORIES)
 
 
-def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, th_sim: F64, C_sim: F64,
-         rho: float, rng: np.random.Generator, cat: I64, p_cat_sim: float, random_q: bool = False) -> tuple[bool, int]:
-    """(success, questions asked). Category turn first, every system. B0 picks random questions, EIG stop rule."""
+def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float,
+         rng: np.random.Generator, cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False
+         ) -> tuple[bool, int]:
+    """(success, questions asked). Category turn first and the EIG stop rule in every system; baselines swap the
+    question policy (random | half split) or the update (hard elimination)."""
     g = en.new_game(lp, theta.shape[1], cfg)
     en.observe_category(g, cat, sim.category(rng, int(cat[target]), N_CAT, p_cat_sim, rho), N_CAT, cfg.p_cat)
     while True:
@@ -42,8 +49,17 @@ def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig,
             if g.guesses_left == 0:
                 return False, g.turn
             continue
-        j = int(rng.choice(np.flatnonzero(~g.asked))) if random_q else int(e.argmax())
-        en.observe(g, theta, C, j, sim.answer(rng, th_sim[target, j], C_sim, rho))
+        j = int(rng.choice(np.flatnonzero(~g.asked))) if policy == "random" else int(e.argmax()) if policy == "eig" \
+            else int(np.where(g.asked, np.inf, np.abs(np.exp(g.log_pi) @ theta - 0.5)).argmin())
+        (eliminate if hard else en.observe)(g, theta, C, j, ans(rng, target, j, rho))
+
+
+def eliminate(g: en.Game, theta: F64, _C: F64, j: int, a: int) -> None:
+    """Hard-filter baseline: yes-ish drops theta < 0.5, no-ish drops theta > 0.5, unknown keeps all. The x1e-9 penalty
+    is effectively hard but keeps log_pi finite; theta = 0.5 (no label, open world) survives both."""
+    bad = theta[:, j] < 0.5 if a < 2 else theta[:, j] > 0.5 if a > 2 else np.zeros(len(theta), np.bool_)
+    g.log_pi = en.normalize(g.log_pi + bad * np.log(1e-9))
+    g.asked[j], g.turn = True, g.turn + 1
 
 
 def split(ents: pl.DataFrame, frac: float, rng: np.random.Generator) -> tuple[npt.NDArray[np.int64], ...]:
@@ -81,11 +97,15 @@ def summarize(ok: npt.NDArray[np.bool_], qn: npt.NDArray[np.int64], boots: int, 
             "questions_ci": [float(np.quantile(bs, 0.025)), float(np.quantile(bs, 0.975))]}
 
 
-def run(tg: I64, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, th_sim: F64, C_sim: F64, rho: float,
-        seed: int, cat: I64, p_cat_sim: float, random_q: bool = False) -> tuple[npt.NDArray[np.bool_], I64]:
-    res = [play(int(t), theta, h, C, lp, cfg, th_sim, C_sim, rho, np.random.default_rng([seed, k]), cat, p_cat_sim,
-                random_q)
-           for k, t in enumerate(tg)]
+def run(tg: I64, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float, seed: int,
+        cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False, workers: int = 1
+        ) -> tuple[npt.NDArray[np.bool_], I64]:
+    """Games in parallel only for the player sim (I/O-bound on Ollama); pairing survives since rng is per game."""
+    def one(k: int) -> tuple[bool, int]:
+        return play(int(tg[k]), theta, h, C, lp, cfg, ans, rho, np.random.default_rng([seed, k]), cat, p_cat_sim,
+                    policy, hard)
+    with ThreadPoolExecutor(workers) as ex:
+        res = list(ex.map(one, range(len(tg))))
     return np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64)
 
 
@@ -105,7 +125,16 @@ def main() -> None:
     C, C_sim = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"]), np.asarray(ecfg["C_sim"], np.float64)
     full = np.load(corpus / "theta.npy").astype(np.float64)
     raw = assemble(ents, qs, wd, llm, tc["raw_map"], tc).astype(np.float64)
-    th_sim = sim.theta_sim(ents, qs, wd, pl.read_parquet(corpus / "labels_llm_b.parquet"), llm["source"][0], tc)
+    pc = ecfg["player"]
+    if pl_sim := player.load(ents, qs, pc) if ecfg["sim"] == "player" else None:
+        ans = pl_sim.answer
+        sim_desc, workers = f"player:{pc['model']} (enwiki article, {pc['article_chars']} chars)", pc["workers"]
+    else:
+        th_sim = sim.theta_sim(ents, qs, wd, pl.read_parquet(corpus / "labels_llm_b.parquet"), llm["source"][0], tc)
+
+        def ans(rng: np.random.Generator, t: int, j: int, rho: float) -> int:  # pyright: ignore[reportRedeclaration]
+            return sim.answer(rng, float(th_sim[t, j]), C_sim, rho)
+        sim_desc, workers = "wikidata + labels_llm_b (raw map)", 1
     h_full, h_raw = en.h_theta(full, C), en.h_theta(raw, C)
     sl = ents["sitelinks"].to_numpy().astype(np.float64)
     tune, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
@@ -115,31 +144,42 @@ def main() -> None:
     tune_tg = targets(tune, sl, ecfg["gamma_sim"], n, seed, popular=True)
     eps = mcfg["prior"]["epsilon"]
     grid = [{"gamma": g, "tau_guess": t, **summarize(*run(tune_tg, full, h_full, C, log_prior(sl, g, eps),
-                                                          replace(base, tau_guess=t), th_sim, C_sim, ecfg["tune_rho"],
-                                                          seed, cat, pcs), ecfg["bootstrap"], seed)}
+                                                          replace(base, tau_guess=t), ans, ecfg["tune_rho"], seed, cat,
+                                                          pcs, workers=workers), ecfg["bootstrap"], seed)}
             for g in ecfg["grid"]["gamma"] for t in ecfg["grid"]["tau_guess"]]
     best = max(grid, key=lambda r: (r["success"], -r["questions"]))
     cfg, lp = replace(base, tau_guess=best["tau_guess"]), log_prior(sl, best["gamma"], mcfg["prior"]["epsilon"])
     lp0 = log_prior(sl, 0.0, mcfg["prior"]["epsilon"])
-    systems = {"B0 random question": (full, h_full, lp, True), "B1 raw LLM map": (raw, h_raw, lp, False),
-               "Full": (full, h_full, lp, False), "Full, gamma=0": (full, h_full, lp0, False)}
+    no_q = replace(cfg, t_max=0, extend=0)  # guesses straight after the category turn
+    systems = {"B0 random question": (full, h_full, lp, cfg, "random", False),
+               "B1 raw LLM map": (raw, h_raw, lp, cfg, "eig", False), "Full": (full, h_full, lp, cfg, "eig", False),
+               "Full, gamma=0": (full, h_full, lp0, cfg, "eig", False),
+               "B2 prior only": (full, h_full, lp, no_q, "eig", False),
+               "B3 hard elimination": (full, h_full, lp, cfg, "eig", True),
+               "B4 half-split question": (full, h_full, lp, cfg, "half", False)}
+    if pl_sim:  # ponytail: random questions hit ~25k uncached cells per condition; B0 is reported under llm_b
+        del systems["B0 random question"]
 
     rows: list[dict[str, Any]] = []
     for popular in (True, False):
         tg = targets(test, sl, ecfg["gamma_sim"], n, seed, popular)
         for rho in ecfg["rho"]:
-            out = {k: run(tg, th, h, C, p, cfg, th_sim, C_sim, rho, seed, cat, pcs, rq)
-                   for k, (th, h, p, rq) in systems.items()}
+            out = {k: run(tg, th, h, C, p, c, ans, rho, seed, cat, pcs, pol, hd, workers)
+                   for k, (th, h, p, c, pol, hd) in systems.items()}
             rows += [{"targets": "popularity" if popular else "uniform", "rho": rho, "system": k,
                       **summarize(*v, ecfg["bootstrap"], seed),
                       "p_vs_full": mcnemar(out["Full"][0], v[0]) if k != "Full" else float("nan")}
                      for k, v in out.items()]
 
-    run_dir = config.ROOT / "train/runs" / f"{date.today()}-eval-{corpus.name}"
+    slug = f"-{sys.argv[1]}" if len(sys.argv) > 1 else ""
+    run_dir = config.ROOT / "train/runs" / f"{date.today()}-eval-{corpus.name}{slug}"
     run_dir.mkdir(parents=True, exist_ok=True)
     prov = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(), "corpus": mcfg["corpus_dir"],
-            "llm": llm["source"][0], "sim": "wikidata + labels_llm_b (raw map)"}
-    (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "tuned": {
+            "llm": llm["source"][0], "sim": sim_desc, "theta_rule": tc["rule"],
+            "theta_sha256": hashlib.sha256(np.load(corpus / "theta.npy").tobytes()).hexdigest()}
+    if pl_sim:
+        prov |= {"player_digest": pl_sim.llm.digest, "player_parse_failures": len(pl_sim.failed)}
+    (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "provenance": prov, "tuned": {
         "gamma": best["gamma"], "tau_guess": best["tau_guess"]}}, sort_keys=False))
     (run_dir / "metrics.json").write_text(json.dumps({"provenance": prov, "tuning": grid, "test": rows}, indent=1))
     cols = ("targets", "rho", "system", "success", "success_ci", "questions", "questions_ci", "p_vs_full")

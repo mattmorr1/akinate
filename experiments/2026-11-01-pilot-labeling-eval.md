@@ -77,3 +77,45 @@ more discriminative thing questions, and a per-source theta rule.
   +3.7 to +6.1 points in every condition, including rho 0.2. The runs are not paired (the category draw shifts the
   rng stream and the tuned values differ), so no McNemar test; only uniform at rho 0.1 has disjoint CIs.
 - **Decision:** keep it. This run is the source run for serving bundle v1.
+
+## Theta rule (2026-11-02)
+- **Change:** `theta.rule` in configs/model.yaml. `per_source` sends the 123 manual questions (no Wikidata) through
+  the raw map; `per_kind` also fits c per template kind. Same holdout split for every rule; pooled = v1 byte-for-byte.
+- **Calibration** (held-out log-loss on template cells): pooled and per_source 0.308, per_kind 0.286, raw map 0.432.
+- **Eval**, Full system (`train/runs/2026-11-02-eval-full{,-per_source,-per_kind}/`):
+
+  | targets | rho | pooled | per_source | per_kind |
+  |---|---|---|---|---|
+  | popularity | 0 | **0.397** | 0.371 | 0.391 |
+  | popularity | 0.1 | 0.301 | 0.303 | 0.301 |
+  | popularity | 0.2 | **0.233** | 0.228 | 0.210 |
+  | uniform | 0 | **0.369** | 0.349 | 0.363 |
+  | uniform | 0.1 | 0.291 | 0.270 | **0.312** |
+  | uniform | 0.2 | **0.211** | 0.191 | 0.203 |
+
+  Every gap is inside the CIs (about ±0.03). per_source is lower in 5 of 6 even though the simulator itself uses the
+  raw map, so pooled c on manual questions is a useful shrinkage against an overconfident LLM. The pre-category
+  "things 0.08 -> 0.17" result does not survive the category turn. per_kind tuned gamma 0 (others 1.0), a confound.
+- **Decision:** keep pooled; no v2 bundle. Better per-kind log-loss does not buy search success. The remaining
+  levers are question coverage for things and human games (A-03).
+
+## Baselines (2026-11-03)
+- **Setup:** `train/runs/2026-11-03-eval-full-baselines/`, same seeds and paired games as v1 (Full is unchanged).
+  B2 = no questions, 3 guesses from the prior after the category turn. B3 = hard elimination (yes-ish drops
+  theta < 0.5, no-ish drops theta > 0.5, unlabeled survives) with EIG questions. B4 = Bayes update, but the
+  question is the one closest to a 50/50 split.
+
+  | system | pop 0 | pop 0.1 | pop 0.2 | uni 0 | uni 0.1 | uni 0.2 |
+  |---|---|---|---|---|---|---|
+  | B2 prior only | 0.004 | 0.004 | 0.004 | 0.002 | 0.002 | 0.002 |
+  | B0 random question | 0.041 | 0.044 | 0.032 | 0.038 | 0.034 | 0.023 |
+  | B3 hard elimination | 0.221 | 0.166 | 0.127 | 0.223 | 0.159 | 0.133 |
+  | B4 half-split | 0.301 | 0.226 | 0.173 | 0.272 | 0.213 | 0.134 |
+  | B1 raw LLM map | 0.347 | 0.273 | 0.209 | 0.326 | 0.251 | 0.186 |
+  | **Full** | **0.397** | **0.301** | **0.233** | **0.369** | **0.291** | **0.211** |
+
+  Every baseline except B1 differs from Full with McNemar p < 1e-3; B1 has p < 0.05 at rho 0 only.
+- **Reading:** the questions carry almost everything (prior alone: 0.4%). The soft Bayesian update is worth
+  +13 to +18 points over hard elimination, even at rho 0, because the simulated player hedges and the labels disagree.
+  EIG beats a 50/50 split by +7 to +10 points: soft answers make "balanced" the wrong criterion.
+- **Decision:** keep all three in `make eval`. Still pending: the LLM player sim and the LLM guesser baselines.
