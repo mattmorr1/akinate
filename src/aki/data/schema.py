@@ -5,7 +5,7 @@ from pathlib import Path
 import polars as pl
 import pyarrow.parquet as pq
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 
 ENTITIES = pl.Schema({
     "entity_id": pl.Int32, "qid": pl.String, "label": pl.String, "description": pl.String,
@@ -20,6 +20,9 @@ QUESTIONS = pl.Schema({
     "template_id": pl.String, "pid": pl.String, "value_qid": pl.String, "threshold": pl.Float64,
     "applies_to": pl.List(pl.String), "source": pl.String, "created_at": pl.Datetime("us", "UTC"),
 })
+# One file per source (labels_wikidata, labels_llm, labels_llm_b); answer is a code in A (planning/00 §2).
+LABELS = pl.Schema({"entity_id": pl.Int32, "question_key": pl.String, "source": pl.String, "answer": pl.Int8})
+ANCESTORS = pl.Schema({"qid": pl.String, "ancestor_qid": pl.String, "depth": pl.Int32})
 CATEGORIES = ("person", "place", "thing")
 
 

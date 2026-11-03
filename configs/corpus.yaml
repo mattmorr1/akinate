@@ -1,0 +1,75 @@
+# Full corpus (planning/01 §3, D-02/D-05/D-08): `make corpus`. Selection scans run on QLever (WDQS times out).
+seed: 0
+out_dir: data/processed/full
+interim_dir: data/interim/full
+report: reports/data_card.md
+search_candidates: 7
+prior: {gamma: 0.7, epsilon: 0.05}     # planning/02 §3
+closure: {depth: 3, max_frac: 0.4, max_fanout: 20, min_direct: 5}   # 01 §5
+
+people:
+  n: 700
+  min_sitelinks: 60
+  max_bucket_frac: 0.15
+  buckets:          # first matching bucket wins (P106 with P279 closure); unmatched -> other
+    politician: [Q82955]
+    ruler_military: [Q116, Q12097, Q2304859, Q47064, Q189290]
+    athlete: [Q2066131]
+    musician: [Q639669, Q177220, Q36834]
+    actor_film: [Q33999, Q2526255, Q3455803]
+    writer: [Q36180, Q49757]
+    scientist_inventor: [Q901, Q205375, Q170790, Q1622272]
+    business: [Q43845, Q131524]
+    artist: [Q483501, Q1028181]
+    religious_philosopher: [Q4964182, Q250867]
+
+places:
+  sovereign: {class: Q3624078, n: 120}
+  cities: {class: Q515, n: 200, min_population: 1000000, min_sitelinks: 80}
+  landmarks:
+    n: 180
+    min_sitelinks: 60
+    classes: [Q570116, Q8502, Q4022, Q23397, Q41176, Q811979, Q12280, Q33837, Q39594, Q8072, Q34763, Q16917, Q2319498]
+
+things: [
+  # animals
+  dog, cat, horse, cow, pig, sheep, goat, chicken, duck, goose, turkey, rabbit, mouse, rat, hamster, squirrel,
+  deer, moose, bear, polar bear, panda, wolf, fox, lion, tiger, leopard, cheetah, elephant, giraffe, zebra,
+  rhinoceros, hippopotamus, camel, kangaroo, koala, monkey, gorilla, chimpanzee, bat, hedgehog, raccoon, skunk,
+  beaver, otter, seal, walrus, whale, dolphin, shark, octopus, squid, jellyfish, crab, lobster, shrimp, starfish,
+  salmon, tuna, goldfish, turtle, tortoise, frog, toad, snake, lizard, crocodile, alligator, chameleon,
+  eagle, hawk, owl, parrot, penguin, ostrich, flamingo, swan, pigeon, crow, {label: robin, qid: Q25334}, sparrow, peacock, hummingbird,
+  bee, butterfly, ant, spider, mosquito, fly, ladybug, grasshopper, cockroach, snail, worm, scorpion, dragonfly,
+  # plants and food
+  tree, flower, rose, tulip, sunflower, cactus, grass, mushroom, oak, pine,
+  apple, banana, {label: orange, qid: Q13191}, lemon, grape, strawberry, cherry, pear, peach, pineapple, watermelon, mango, coconut,
+  blueberry, kiwi, avocado, tomato, potato, carrot, onion, garlic, lettuce, cabbage, broccoli, cucumber, corn,
+  pumpkin, pepper, pea, bean, rice, wheat, bread, cheese, butter, egg, milk, honey, chocolate, pizza, hamburger,
+  sandwich, pasta, soup, cake, cookie, ice cream, sugar, salt, coffee, tea, wine, beer, water,
+  # kitchen and household
+  knife, fork, spoon, plate, bowl, cup, mug, glass, bottle, jar, {label: pot, qid: Q2366864}, frying pan, kettle, toaster, oven,
+  refrigerator, microwave oven, blender, dishwasher, sink, stove, chair, table, bed, sofa, desk, {label: shelf, qid: Q45242859}, cabinet,
+  wardrobe, dresser, bench, {label: stool, qid: Q33163}, lamp, candle, mirror, clock, pillow, blanket, carpet, curtain, door, window,
+  stairs, toilet, bathtub, shower, towel, soap, toothbrush, comb, broom, bucket, basket, box, bag, key, lock,
+  umbrella, wallet, book, newspaper, pencil, pen, crayon, paper, envelope, stamp, scissors, ruler, eraser, glue,
+  # tools and devices
+  hammer, screwdriver, wrench, saw, axe, drill, shovel, rake, ladder, rope, chain, nail, screw, {label: needle, qid: Q142690},
+  telephone, smartphone, computer, laptop, television, radio, camera, headphones, keyboard, {label: printer, qid: Q82}, calculator,
+  battery, light bulb, {label: fan, qid: Q6498398}, air conditioner, washing machine, vacuum cleaner, sewing machine, telescope,
+  microscope, compass, thermometer, magnet, robot,
+  # clothing
+  shirt, trousers, jeans, dress, skirt, coat, jacket, sweater, hat, cap, shoe, boot, sandal, sock, glove,
+  scarf, tie, belt, necklace, ring, bracelet, earring, watch, glasses, crown, helmet, mask, backpack,
+  # vehicles
+  car, bus, truck, train, tram, bicycle, motorcycle, scooter, airplane, helicopter, boat, ship, submarine,
+  canoe, sailboat, rocket, tractor, taxi, ambulance, fire engine, tank, skateboard, sled, wheelchair,
+  # instruments and toys
+  guitar, piano, violin, cello, drum, flute, trumpet, saxophone, harp, accordion, harmonica, xylophone,
+  ball, kite, doll, teddy bear, puzzle, balloon, dice, chess, yo-yo, frisbee,
+  # sports and weapons
+  football, baseball bat, tennis racket, golf club, hockey stick, surfboard, ski, {label: bow, qid: Q46311}, arrow, sword, spear,
+  shield, gun, cannon, bomb,
+  # misc objects and materials
+  coin, banknote, flag, map, globe, trophy, medal, statue, painting, photograph, tent, fence, bridge, tower,
+  wheel, anchor, bell, brick, stone, diamond, gold, iron, wood, plastic, glass bottle, cotton, wool, leather,
+  ]

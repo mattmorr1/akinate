@@ -5,13 +5,14 @@ written to <interim_dir>/resolution.csv for review; pin bad picks with {label, q
 """
 
 import csv
+import json
 from typing import Any
 
 import polars as pl
 
 from aki import config
+from aki.data import closure, schema, templates
 from aki.data import facts as facts_mod
-from aki.data import schema, templates
 from aki.data.wikidata import Wikidata, WikidataConfig, qid
 from aki.model.prior import log_prior
 
@@ -34,12 +35,26 @@ def accepts(category: str, classes: set[str], has_coord: bool, is_class: bool) -
             raise ValueError(category)
 
 
-def resolve(wd: Wikidata, cfg: dict[str, Any]) -> list[dict[str, Any]]:
+def enwiki(wd: Wikidata, names: list[str]) -> dict[str, list[str]]:
+    """name -> item of the English Wikipedia article titled like it ('cat' -> Cat -> Q146), which beats search
+    ranking for common nouns; redirects are not sitelinks, so those fall back to search."""
+    titles = {n[:1].upper() + n[1:]: n for n in names}
+    lits = [json.dumps(t) + "@en" for t in sorted(titles)]
+    rows = [r for i in range(0, len(lits), 200) for r in wd.sparql(f"""SELECT ?item ?t WHERE {{
+        VALUES ?t {{ {" ".join(lits[i : i + 200])} }}
+        ?a schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?t }}""")]
+    return {titles[r["t"]]: [qid(r["item"])] for r in rows}
+
+
+def resolve(wd: Wikidata, cfg: dict[str, Any], strict: bool = True) -> list[dict[str, Any]]:
+    """Search label -> QID per category. strict: raise on any miss/duplicate; else drop and report them."""
     wanted: list[tuple[str, dict[str, str]]] = [(cat, e if isinstance(e, dict) else {"label": e})
                                                 for cat, es in cfg["entities"].items() for e in es]
     to_search = [e["label"] for _, e in wanted if "qid" not in e]
     hits = dict(zip(to_search, wd.search_many(to_search, cfg["search_candidates"]), strict=True))
-    cands = {e["label"]: [e["qid"]] if "qid" in e else [h["id"] for h in hits[e["label"]]] for _, e in wanted}
+    wiki = enwiki(wd, to_search)
+    cands = {e["label"]: [e["qid"]] if "qid" in e else [*wiki.get(e["label"], []), *(h["id"] for h in hits[e["label"]])]
+             for _, e in wanted}
     rows = wd.sparql_batched(lambda v: f"""SELECT ?item ?cls ?coord ?sup WHERE {{ VALUES ?item {{ {v} }}
         OPTIONAL {{ ?item wdt:P31 ?cls }} OPTIONAL {{ ?item wdt:P625 ?coord }} OPTIONAL {{ ?item wdt:P279 ?sup }} }}""",
         sorted({q for qs in cands.values() for q in qs}))
@@ -60,17 +75,23 @@ def resolve(wd: Wikidata, cfg: dict[str, Any]) -> list[dict[str, Any]]:
         else:
             out.append({"category": cat, "search_label": e["label"], "qid": pick[1], "candidate_rank": pick[0],
                         "pinned": "qid" in e})
-    if missing:
+    dups = sorted({q for q in (r["qid"] for r in out) if sum(o["qid"] == q for o in out) > 1})
+    if strict and missing:
         raise ValueError(f"no candidate passed the category check, pin a qid in configs/pilot.yaml: {missing}")
-    if dups := sorted({q for q in (r["qid"] for r in out) if sum(o["qid"] == q for o in out) > 1}):
+    if strict and dups:
         raise ValueError(f"labels resolved to the same QID: {dups}")
-    return out
+    if missing or dups:
+        print(f"dropped {len(missing)} unresolved {missing}; duplicate QIDs kept once: {dups}")
+    seen: set[str] = set()
+    return [r for r in out if not (r["qid"] in seen or seen.add(r["qid"]))]
 
 
 def labels(wd: Wikidata, qids: list[str]) -> pl.DataFrame:
+    # Wikidata moved many language-invariant names (people) from "en" to "mul", so fall back to it.
     rows = wd.sparql_batched(lambda v: f"""SELECT ?item ?label ?desc ?sitelinks WHERE {{ VALUES ?item {{ {v} }}
         OPTIONAL {{ ?item wikibase:sitelinks ?sitelinks }}
-        OPTIONAL {{ ?item rdfs:label ?label FILTER(LANG(?label) = "en") }}
+        OPTIONAL {{ ?item rdfs:label ?en FILTER(LANG(?en) = "en") }}
+        OPTIONAL {{ ?item rdfs:label ?mul FILTER(LANG(?mul) = "mul") }} BIND(COALESCE(?en, ?mul) AS ?label)
         OPTIONAL {{ ?item schema:description ?desc FILTER(LANG(?desc) = "en") }} }}""", qids)
     return pl.DataFrame([{"qid": qid(r["item"]), "label": r.get("label"), "description": r.get("desc") or "",
                           "sitelinks": int(r.get("sitelinks", 0))} for r in rows]).unique("qid", keep="first")
@@ -81,13 +102,14 @@ def _md(df: pl.DataFrame) -> str:
                      + ["| " + " | ".join(map(str, r)) + " |" for r in df.iter_rows()])
 
 
-def data_card(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, provenance: dict[str, str]) -> str:
+def data_card(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, provenance: dict[str, str],
+              title: str = "Pilot data card", cmd: str = "make pilot") -> str:
     cov = (facts.join(ents.select("entity_id", "category"), on="entity_id")
            .group_by("category", "pid").agg(pl.col("entity_id").n_unique().alias("n"))
            .join(ents.group_by("category").len(), on="category")
            .with_columns((pl.col("n") / pl.col("len")).round(2).alias("coverage")).sort("category", "pid"))
     return "\n\n".join([
-        "# Pilot data card", "Generated by `make pilot`. Do not edit by hand.",
+        f"# {title}", f"Generated by `{cmd}`. Do not edit by hand.",
         "\n".join(f"- **{k}**: `{v}`" for k, v in provenance.items()),
         "## Entities per category", _md(ents.group_by("category").len().sort("category")),
         "## Questions per source / template",
@@ -99,19 +121,17 @@ def data_card(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, provena
     ]) + "\n"
 
 
-def main() -> None:
-    cfg, wcfg = config.load("pilot.yaml"), config.load("wikidata.yaml")
-    tmpl, manual_qs = config.load("templates.yaml"), config.load("manual_questions.yaml")
-    templates.check_sensitive(tmpl, wcfg["sensitive"])
-    wd = Wikidata(WikidataConfig.from_dict(wcfg, config.ROOT))
-    prov = {"config_hash": config.config_hash(cfg, wcfg, tmpl, manual_qs), "git_sha": config.git_sha()}
+def build(wd: Wikidata, picked: list[dict[str, Any]], cfg: dict[str, Any], wcfg: dict[str, Any],
+          tmpl: list[dict[str, Any]], manual_qs: list[dict[str, Any]], prov: dict[str, str],
+          title: str = "Pilot data card", cmd: str = "make pilot") -> None:
+    """picked rows (category, search_label, qid, candidate_rank, pinned) -> entities/facts/questions + data card.
+    With cfg['closure'], P31/P106 values gain P279 ancestors (01 §5) for classes and template support."""
     out, interim = config.ROOT / cfg["out_dir"], config.ROOT / cfg["interim_dir"]
-
-    res = resolve(wd, cfg)
     interim.mkdir(parents=True, exist_ok=True)
-    meta = labels(wd, [r["qid"] for r in res])
-    ents = (pl.DataFrame(res).join(meta, on="qid", how="left", maintain_order="left")
-            .with_row_index("entity_id").with_columns(pl.col("label").fill_null(pl.col("search_label"))))
+    meta = labels(wd, [r["qid"] for r in picked])
+    ents = (pl.DataFrame(picked).join(meta, on="qid", how="left", maintain_order="left")
+            .with_row_index("entity_id").with_columns(pl.when(pl.col("category") == "thing").then("search_label")
+                                                      .otherwise(pl.col("label").fill_null(pl.col("search_label"))).alias("label")))
     review = ents.select("category", "search_label", "qid", "label", "description", "candidate_rank", "pinned",
                          "sitelinks")
     with (interim / "resolution.csv").open("w", newline="") as fh:
@@ -124,15 +144,21 @@ def main() -> None:
         minors = ents.filter(pl.col("entity_id").is_in(births["entity_id"].implode()))["label"].to_list()
         raise ValueError(f"minors in entity list (planning/01 §2): {minors}")
 
-    # ponytail: direct P31 only; D-05 adds P279 ancestors (depth <= 3) to classes.
-    classes = facts.filter(pl.col("pid") == "P31").group_by("entity_id").agg(pl.col("value_qid").alias("classes"))
+    closed = facts
+    if cl := cfg.get("closure"):
+        cls = facts.filter(pl.col("pid").is_in(["P31", "P106"]))
+        anc = closure.prune(closure.ancestors(wd, cls["value_qid"].unique().sort().to_list(), cl["depth"]), cls, ents,
+                            cl["max_frac"], cl["max_fanout"], cl["min_direct"])
+        schema.write(anc, out / "class_ancestors.parquet", schema.ANCESTORS, **prov)
+        closed = closure.expand(facts, anc)
+    classes = closed.filter(pl.col("pid") == "P31").group_by("entity_id").agg(pl.col("value_qid").alias("classes"))
     ents = ents.join(classes, on="entity_id", how="left", maintain_order="left").with_columns(
         pl.col("classes").fill_null([]), pl.lit(None, pl.Int64).alias("pageviews_365d"),
         pl.Series("log_prior", log_prior(ents["sitelinks"].to_numpy(), **cfg["prior"])))
 
-    cat_values = facts.filter(pl.col("value_qid").is_not_null())["value_qid"].unique().sort().to_list()
+    cat_values = closed.filter(pl.col("value_qid").is_not_null())["value_qid"].unique().sort().to_list()
     vlab = {r["qid"]: r["label"] for r in labels(wd, cat_values).iter_rows(named=True) if r["label"]}
-    qs = templates.stamp(templates.build(tmpl, ents, facts, vlab, cfg["selection_overrides"])
+    qs = templates.stamp(templates.build(tmpl, ents, closed, vlab, cfg.get("selection_overrides", {}))
                          + templates.manual(manual_qs))
 
     schema.write(ents, out / "entities.parquet", schema.ENTITIES, **prov)
@@ -140,9 +166,18 @@ def main() -> None:
     schema.write(qs, out / "questions.parquet", schema.QUESTIONS, **prov)
     report = config.ROOT / cfg["report"]
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(data_card(ents, facts, qs, prov))
-    print(f"pilot: {ents.height} entities, {facts.height} facts, {qs.height} questions -> {out}")
+    report.write_text(data_card(ents, facts, qs, prov, title, cmd))
+    print(f"{cmd}: {ents.height} entities, {facts.height} facts, {qs.height} questions -> {out}")
     print(qs.group_by("source").len().sort("source"))
+
+
+def main() -> None:
+    cfg, wcfg = config.load("pilot.yaml"), config.load("wikidata.yaml")
+    tmpl, manual_qs = config.load("templates.yaml"), config.load("manual_questions.yaml")
+    templates.check_sensitive(tmpl, wcfg["sensitive"])
+    wd = Wikidata(WikidataConfig.from_dict(wcfg, config.ROOT))
+    prov = {"config_hash": config.config_hash(cfg, wcfg, tmpl, manual_qs), "git_sha": config.git_sha()}
+    build(wd, resolve(wd, cfg), cfg, wcfg, tmpl, manual_qs, prov)
 
 
 if __name__ == "__main__":

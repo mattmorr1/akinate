@@ -13,13 +13,13 @@ from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
 ENDPOINTS = {
     "wdqs": "https://query.wikidata.org/sparql",
-    "qlever": "https://qlever.cs.uni-freiburg.de/api/wikidata",
+    "qlever": "https://qlever.dev/api/wikidata",
 }
 API = "https://www.wikidata.org/w/api.php"
 RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
@@ -55,6 +55,18 @@ def qid(iri: str) -> str:
     return iri.removeprefix(ENTITY)
 
 
+def disk_cache(cache_dir: Path, key: str, fetch: Callable[[], Any]) -> Any:
+    """JSON file at cache_dir/sha256(key).json; fetch() runs only on a miss and failures never cache."""
+    path = cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    data = fetch()
+    tmp = path.with_suffix(f".{threading.get_ident()}.tmp")  # per-thread: concurrent identical keys can't clash
+    tmp.write_text(json.dumps(data))
+    tmp.replace(path)
+    return data
+
+
 def values(qids: Iterable[str]) -> str:
     return " ".join(f"wd:{q}" for q in qids)
 
@@ -73,14 +85,7 @@ class Wikidata:
                                             limits=httpx.Limits(max_connections=cfg.max_workers))
 
     def _cached(self, key: str, fetch: Callable[[], Any]) -> Any:
-        path = self.cfg.cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()}.json"
-        if path.exists():
-            return json.loads(path.read_text())
-        data = fetch()
-        tmp = path.with_suffix(f".{threading.get_ident()}.tmp")  # per-thread: concurrent identical keys can't clash
-        tmp.write_text(json.dumps(data))
-        tmp.replace(path)
-        return data
+        return disk_cache(self.cfg.cache_dir, key, fetch)
 
     def _request(self, method: str, url: str, **kw: Any) -> Any:
         for attempt in range(self.cfg.max_retries + 1):
@@ -88,7 +93,12 @@ class Wikidata:
             try:
                 resp = self._http.request(method, url, **kw)
                 if resp.status_code not in RETRY_STATUS:
-                    return resp.raise_for_status().json()
+                    data: Any = resp.raise_for_status().json()  # API errors arrive as HTTP 200
+                    err = cast(dict[str, Any], data).get("error") if isinstance(data, dict) else None
+                    if err is None:
+                        return cast(Any, data)
+                    if attempt == self.cfg.max_retries:
+                        raise RuntimeError(f"Wikidata API error: {data['error']}")
             except httpx.TransportError:
                 if attempt == self.cfg.max_retries:
                     raise

@@ -58,3 +58,7 @@ def test_stamp_rejects_duplicates() -> None:
     row = t.manual([{"slug": "x", "group": "g", "applies_to": ["thing"], "text": "Is it?"}])[0]
     with pytest.raises(ValueError, match="duplicate"):
         t.stamp([row, {**row, "question_key": "manual:y"}])
+
+
+def test_decimal_threshold() -> None:
+    assert t.round_threshold(1.8263, "decimal") == 1.85 and t.threshold_label(1.85, "decimal") == "1.85"

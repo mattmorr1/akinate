@@ -7,7 +7,7 @@ interim_dir: data/interim/pilot
 report: reports/pilot_data_card.md
 search_candidates: 7
 
-prior: {gamma: 0.7, epsilon: 0.05}     # planning/03 §2
+prior: {gamma: 0.7, epsilon: 0.05}     # planning/02 §3
 
 # Pilot has ~30 entities per category, so full-bank support floors are scaled down.
 selection_overrides:
@@ -91,7 +91,7 @@ entities:
     - {label: Grand Canyon, qid: Q118841}  # search picks Grand Canyon University
     - Sahara
     - Niagara Falls
-  thing:    # McRae concept names, so D-03 can join on them later
+  thing:    # McRae concept names as a starting list (planning/01 §3.3)
     - dog
     - {label: cat, qid: Q146}             # search picks the "Wikimedia category" item
     - horse

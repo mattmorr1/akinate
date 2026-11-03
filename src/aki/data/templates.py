@@ -16,8 +16,8 @@ THE = ("United ", "Republic ", "Kingdom ", "Netherlands", "Philippines", "Czech 
 
 
 def article(word: str) -> str:
-    # ponytail: first-letter vowel rule; misses "an hour" / "a university". Add exceptions if a bank text reads wrong.
-    return "an" if word[:1].lower() in "aeiou" else "a"
+    # ponytail: first-letter vowel rule plus 'yoo'-sound prefixes; still misses "an hour".
+    return "an" if word[:1].lower() in "aeiou" and not word.lower().startswith(("uni", "eu", "use", "one")) else "a"
 
 
 def definite(name: str) -> str:
@@ -26,7 +26,9 @@ def definite(name: str) -> str:
 
 
 def round_threshold(x: float, how: str) -> float:
-    """year: nearest 10 (nearest 100 before 1500). count: nearest 1-2-5 step."""
+    """year: nearest 10 (nearest 100 before 1500). decimal: nearest 0.05. count: nearest 1-2-5 step."""
+    if how == "decimal":
+        return round(round(x / 0.05) * 0.05, 2)
     if how == "year":
         step = 10 if x >= 1500 else 100
         return float(round(x / step) * step)
@@ -35,6 +37,8 @@ def round_threshold(x: float, how: str) -> float:
 
 
 def threshold_label(x: float, how: str) -> str:
+    if how == "decimal":
+        return f"{x:g}"
     if how == "year":
         return f"{int(x)}" if x >= 1 else f"{1 - int(x)} BC"
     return next((f"{x / div:g} {word}" for div, word in SCALES if x >= div), f"{int(x):,}")
@@ -76,13 +80,15 @@ def build(templates: list[Q], entities: pl.DataFrame, facts: pl.DataFrame, value
                     vals = vals.filter(vals > 0).log10()
                 qs: list[float | None] = [vals.quantile(i / th["quantiles"]) for i in range(1, th["quantiles"])]
                 raw = [10**q if th["transform"] == "log10" else q for q in qs if q is not None]
-                out += [_q(t, t["text"].format(threshold_label=threshold_label(x, th["round"])), threshold=x)
+                scale = t.get("label_scale", 1)
+                out += [_q(t, t["text"].format(threshold_label=threshold_label(x * scale, th["round"])), threshold=x)
                         for x in sorted({round_threshold(r, th["round"]) for r in raw})]
             case "boolean":
                 out.append(_q(t, t["text"]))
             case k:
                 raise ValueError(f"{t['id']}: unknown kind {k}")
-    return out
+    seen: set[str] = set()  # a closed class can restate a derived boolean ('a capital city'); first one wins
+    return [q for q in out if not (q["text"] in seen or seen.add(q["text"]))]
 
 
 def manual(rows: list[Q]) -> list[Q]:
@@ -93,7 +99,7 @@ def manual(rows: list[Q]) -> list[Q]:
 
 def stamp(rows: list[Q], now: datetime | None = None) -> pl.DataFrame:
     """Assign dense question_id in input order; reject duplicate keys or texts (D-06 acceptance)."""
-    df = pl.DataFrame(rows).with_row_index("question_id").with_columns(
+    df = pl.DataFrame(rows, infer_schema_length=None).with_row_index("question_id").with_columns(
         pl.lit(now or datetime.now(UTC)).alias("created_at"))
     for col in ("question_key", "text"):
         if (dup := df.filter(pl.col(col).is_duplicated())).height:

@@ -1,5 +1,5 @@
-# Manual boolean questions (planning/01 §6.2). group = template family for Dawid-Skene grouping (02 §4).
-# manual_feature stands in for the 15 McRae feature questions until D-03 ingests the norms.
+# Manual boolean questions (planning/01 §6.2). group = template family (template_id).
+# manual_feature covers thing features ("Does it have legs?"); labeled by the LLM only (planning/02 §1).
 - {slug: is_alive_thing, group: manual_physical, applies_to: [thing], text: "Is it alive?"}
 - {slug: hold_one_hand, group: manual_physical, applies_to: [thing], text: "Can you hold it in one hand?"}
 - {slug: bigger_than_car, group: manual_physical, applies_to: [thing, place], text: "Is it bigger than a car?"}
@@ -30,3 +30,97 @@
 - {slug: made_of_metal, group: manual_feature, applies_to: [thing], text: "Is it made of metal?"}
 - {slug: is_vehicle, group: manual_feature, applies_to: [thing], text: "Is it a vehicle?"}
 - {slug: is_worn, group: manual_feature, applies_to: [thing], text: "Do you wear it?"}
+# Full-bank additions (01 §6.2): mostly things, which have almost no Wikidata facts.
+- {slug: is_pet, group: manual_feature, applies_to: [thing], text: "Do people keep it as a pet?"}
+- {slug: is_mammal, group: manual_feature, applies_to: [thing], text: "Is it a mammal?"}
+- {slug: is_bird, group: manual_feature, applies_to: [thing], text: "Is it a bird?"}
+- {slug: is_insect, group: manual_feature, applies_to: [thing], text: "Is it an insect?"}
+- {slug: is_reptile, group: manual_feature, applies_to: [thing], text: "Is it a reptile?"}
+- {slug: farm_animal, group: manual_feature, applies_to: [thing], text: "Is it found on a farm?"}
+- {slug: wild_africa, group: manual_feature, applies_to: [thing], text: "Does it live in the wild in Africa?"}
+- {slug: carnivore, group: manual_feature, applies_to: [thing], text: "Does it eat meat?"}
+- {slug: dangerous, group: manual_feature, applies_to: [thing], text: "Is it dangerous?"}
+- {slug: bigger_than_person, group: manual_physical, applies_to: [thing], text: "Is it bigger than a person?"}
+- {slug: smaller_than_hand, group: manual_physical, applies_to: [thing], text: "Is it smaller than your hand?"}
+- {slug: heavy, group: manual_physical, applies_to: [thing], text: "Is it too heavy to lift by yourself?"}
+- {slug: has_tail, group: manual_feature, applies_to: [thing], text: "Does it have a tail?"}
+- {slug: has_feathers, group: manual_feature, applies_to: [thing], text: "Does it have feathers?"}
+- {slug: has_shell, group: manual_feature, applies_to: [thing], text: "Does it have a shell?"}
+- {slug: has_stripes, group: manual_feature, applies_to: [thing], text: "Does it have stripes?"}
+- {slug: four_legs, group: manual_feature, applies_to: [thing], text: "Does it have four legs?"}
+- {slug: can_swim, group: manual_feature, applies_to: [thing], text: "Can it swim?"}
+- {slug: makes_noise, group: manual_feature, applies_to: [thing], text: "Does it make a loud noise?"}
+- {slug: is_red, group: manual_physical, applies_to: [thing], text: "Is it usually red?"}
+- {slug: is_green, group: manual_physical, applies_to: [thing], text: "Is it usually green?"}
+- {slug: is_yellow, group: manual_physical, applies_to: [thing], text: "Is it usually yellow?"}
+- {slug: is_white, group: manual_physical, applies_to: [thing], text: "Is it usually white?"}
+- {slug: is_black, group: manual_physical, applies_to: [thing], text: "Is it usually black?"}
+- {slug: is_round, group: manual_physical, applies_to: [thing], text: "Is it round?"}
+- {slug: is_soft, group: manual_physical, applies_to: [thing], text: "Is it soft?"}
+- {slug: is_sharp, group: manual_physical, applies_to: [thing], text: "Is it sharp?"}
+- {slug: is_liquid, group: manual_physical, applies_to: [thing], text: "Is it a liquid?"}
+- {slug: is_sweet, group: manual_feature, applies_to: [thing], text: "Does it taste sweet?"}
+- {slug: eaten_raw, group: manual_feature, applies_to: [thing], text: "Is it usually eaten raw?"}
+- {slug: is_drink, group: manual_feature, applies_to: [thing], text: "Do you drink it?"}
+- {slug: grows_on_tree, group: manual_feature, applies_to: [thing], text: "Does it grow on a tree?"}
+- {slug: is_plant, group: manual_feature, applies_to: [thing], text: "Is it a plant?"}
+- {slug: is_food_dish, group: manual_feature, applies_to: [thing], text: "Is it a prepared dish or snack?"}
+- {slug: made_of_wood, group: manual_physical, applies_to: [thing], text: "Is it made of wood?"}
+- {slug: made_of_glass, group: manual_physical, applies_to: [thing], text: "Is it made of glass?"}
+- {slug: made_of_fabric, group: manual_physical, applies_to: [thing], text: "Is it made of fabric?"}
+- {slug: made_of_plastic, group: manual_physical, applies_to: [thing], text: "Is it usually made of plastic?"}
+- {slug: has_screen, group: manual_feature, applies_to: [thing], text: "Does it have a screen?"}
+- {slug: has_engine, group: manual_feature, applies_to: [thing], text: "Does it have an engine?"}
+- {slug: carries_people, group: manual_feature, applies_to: [thing], text: "Can it carry people?"}
+- {slug: travels_on_water, group: manual_feature, applies_to: [thing], text: "Does it travel on water?"}
+- {slug: flies_machine, group: manual_feature, applies_to: [thing], text: "Is it a machine that flies?"}
+- {slug: on_rails, group: manual_feature, applies_to: [thing], text: "Does it run on rails?"}
+- {slug: in_bathroom, group: manual_physical, applies_to: [thing], text: "Is it found in a bathroom?"}
+- {slug: in_bedroom, group: manual_physical, applies_to: [thing], text: "Is it found in a bedroom?"}
+- {slug: in_office, group: manual_physical, applies_to: [thing], text: "Is it found in an office or school?"}
+- {slug: used_outdoors, group: manual_physical, applies_to: [thing], text: "Is it mostly used outdoors?"}
+- {slug: used_for_writing, group: manual_feature, applies_to: [thing], text: "Is it used for writing or drawing?"}
+- {slug: used_for_music, group: manual_feature, applies_to: [thing], text: "Is it used to make music?"}
+- {slug: has_strings, group: manual_feature, applies_to: [thing], text: "Does it have strings?"}
+- {slug: you_blow, group: manual_feature, applies_to: [thing], text: "Do you blow into it?"}
+- {slug: used_in_sport, group: manual_feature, applies_to: [thing], text: "Is it used in a sport or game?"}
+- {slug: is_weapon, group: manual_feature, applies_to: [thing], text: "Is it a weapon?"}
+- {slug: is_toy, group: manual_feature, applies_to: [thing], text: "Is it a toy?"}
+- {slug: is_jewelry, group: manual_feature, applies_to: [thing], text: "Is it jewelry?"}
+- {slug: worn_on_head, group: manual_feature, applies_to: [thing], text: "Do you wear it on your head?"}
+- {slug: worn_on_feet, group: manual_feature, applies_to: [thing], text: "Do you wear it on your feet?"}
+- {slug: is_container, group: manual_feature, applies_to: [thing], text: "Can you put things inside it?"}
+- {slug: needs_batteries, group: manual_feature, applies_to: [thing], text: "Can it run on batteries?"}
+- {slug: is_material, group: manual_feature, applies_to: [thing], text: "Is it a material or substance?"}
+- {slug: is_valuable, group: manual_feature, applies_to: [thing], text: "Is it valuable or expensive?"}
+- {slug: is_island, group: manual_place, applies_to: [place], text: "Is it an island or on an island?"}
+- {slug: is_landlocked, group: manual_place, applies_to: [place], text: "Is it landlocked?"}
+- {slug: cold_climate, group: manual_place, applies_to: [place], text: "Is it cold for most of the year?"}
+- {slug: hot_climate, group: manual_place, applies_to: [place], text: "Is it hot for most of the year?"}
+- {slug: natural_feature, group: manual_place, applies_to: [place], text: "Is it a natural feature like a mountain, river or lake?"}
+- {slug: is_building, group: manual_place, applies_to: [place], text: "Is it a building or monument?"}
+- {slug: is_religious_site, group: manual_place, applies_to: [place], text: "Is it a religious site?"}
+- {slug: ancient, group: manual_place, applies_to: [place], text: "Is it more than 1,000 years old?"}
+- {slug: spanish_speaking, group: manual_place, applies_to: [place], text: "Do most people there speak Spanish?"}
+- {slug: is_desert, group: manual_place, applies_to: [place], text: "Is it in or near a desert?"}
+- {slug: is_woman, group: manual_person, applies_to: [person], text: "Is your person a woman?"}
+- {slug: is_american, group: manual_person, applies_to: [person], text: "Is your person American?"}
+- {slug: is_european, group: manual_person, applies_to: [person], text: "Is your person from Europe?"}
+- {slug: is_asian, group: manual_person, applies_to: [person], text: "Is your person from Asia?"}
+- {slug: is_african, group: manual_person, applies_to: [person], text: "Is your person from Africa?"}
+- {slug: lived_ancient, group: manual_person, applies_to: [person], text: "Did your person live before the year 1500?"}
+- {slug: is_singer, group: manual_person, applies_to: [person], text: "Is your person known for singing?"}
+- {slug: in_band, group: manual_person, applies_to: [person], text: "Was your person in a band?"}
+- {slug: superhero_movie, group: manual_person, applies_to: [person], text: "Has your person appeared in a superhero movie?"}
+- {slug: won_olympics, group: manual_person, applies_to: [person], text: "Has your person won an Olympic medal?"}
+- {slug: plays_team_sport, group: manual_person, applies_to: [person], text: "Does your person play a team sport?"}
+- {slug: was_royalty, group: manual_person, applies_to: [person], text: "Was your person royalty?"}
+- {slug: military_leader, group: manual_person, applies_to: [person], text: "Was your person a military leader?"}
+- {slug: us_president, group: manual_person, applies_to: [person], text: "Was your person a US president?"}
+- {slug: scientist, group: manual_person, applies_to: [person], text: "Is your person known for science?"}
+- {slug: tech_founder, group: manual_person, applies_to: [person], text: "Did your person found a tech company?"}
+- {slug: on_social_media, group: manual_person, applies_to: [person], text: "Is your person famous on social media?"}
+- {slug: painter, group: manual_person, applies_to: [person], text: "Is your person known for painting or visual art?"}
+- {slug: religious_figure, group: manual_person, applies_to: [person], text: "Is your person a religious figure?"}
+- {slug: wears_glasses, group: manual_person, applies_to: [person], text: "Is your person known for wearing glasses?"}
+- {slug: has_beard, group: manual_person, applies_to: [person], text: "Is your person usually pictured with a beard?"}

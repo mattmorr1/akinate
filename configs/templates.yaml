@@ -30,13 +30,15 @@
   applies_to: [person]
   text: "Was your person born before {threshold_label}?"
   thresholds: {quantiles: 10, transform: identity, round: year}
+  yes_if: below
 - id: population_over
   pid: P1082
   kind: numeric
   applies_to: [place]
   text: "Does it have a population over {threshold_label}?"
   thresholds: {quantiles: 10, transform: log10, round: count}
-# Derived booleans (01 §6.3); truth logic lives with labels_gold (02 §3).
+  yes_if: above
+# Derived booleans (01 §6.3); truth logic lives with the Wikidata labels (planning/02 §2).
 - id: alive
   pid: P570
   kind: boolean
@@ -52,3 +54,75 @@
   kind: boolean
   applies_to: [place]
   text: "Is it in the Northern Hemisphere?"
+# Added for the full bank (01 §6.2). Support floors drop thin values automatically.
+- id: plays_sport
+  pid: P641
+  kind: categorical
+  applies_to: [person]
+  text: "Does your person play {value_label}?"
+  value_selection: {min_support: 10, max_support_frac: 0.5, max_values: 15}
+- id: genre_is
+  pid: P136
+  kind: categorical
+  applies_to: [person]
+  text: "Is your person known for {value_label}?"
+  value_selection: {min_support: 10, max_support_frac: 0.5, max_values: 15}
+- id: plays_instrument
+  pid: P1303
+  kind: categorical
+  applies_to: [person]
+  text: "Does your person play the {value_label}?"
+  value_selection: {min_support: 10, max_support_frac: 0.5, max_values: 10}
+- id: award_received
+  pid: P166
+  kind: categorical
+  applies_to: [person]
+  text: "Did your person receive the {value_label}?"
+  value_selection: {min_support: 10, max_support_frac: 0.5, max_values: 20}
+- id: position_held
+  pid: P39
+  kind: categorical
+  applies_to: [person]
+  text: "Did your person hold the position of {value_label}?"
+  value_selection: {min_support: 8, max_support_frac: 0.5, max_values: 15}
+- id: place_in_country
+  pid: P17
+  kind: categorical
+  applies_to: [place]
+  text: "Is it in {the}{value_label}?"
+  value_selection: {min_support: 8, max_support_frac: 0.5, max_values: 25}
+- id: member_of
+  pid: P463
+  kind: categorical
+  applies_to: [place]
+  text: "Is it a member of {the}{value_label}?"
+  value_selection: {min_support: 10, max_support_frac: 0.6, max_values: 10}
+- id: height_over
+  pid: P2048
+  kind: numeric
+  applies_to: [person]
+  text: "Is your person taller than {threshold_label} m?"
+  thresholds: {quantiles: 4, transform: identity, round: decimal}
+  yes_if: above
+- id: elevation_over
+  pid: P2044
+  kind: numeric
+  applies_to: [place]
+  text: "Is it more than {threshold_label} m above sea level?"
+  thresholds: {quantiles: 5, transform: log10, round: count}
+  yes_if: above
+- id: area_over
+  pid: P2046
+  kind: numeric
+  applies_to: [place]
+  text: "Is its area more than {threshold_label} square km?"
+  thresholds: {quantiles: 6, transform: log10, round: count}
+  yes_if: above
+  label_scale: 1.0e-6     # facts are SI (m^2); text says square km
+- id: founded_before
+  pid: P571
+  kind: numeric
+  applies_to: [place]
+  text: "Was it founded or built before {threshold_label}?"
+  thresholds: {quantiles: 6, transform: identity, round: year}
+  yes_if: below

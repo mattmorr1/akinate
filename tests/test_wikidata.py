@@ -63,3 +63,16 @@ def test_cache_key_ignores_whitespace(tmp_path: Path) -> None:
         raise AssertionError("whitespace change caused a cache miss")
 
     assert Wikidata(cfg, client(offline)).sparql(Q)
+
+
+def test_api_error_body_is_retried_not_cached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(wikidata.time, "sleep", lambda _s: None)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    busy = {"error": {"code": "cirrussearch-too-busy-error"}}
+    replies = iter([httpx.Response(200, json=busy), httpx.Response(200, json={"search": [{"id": "Q1"}]})])
+    wd = Wikidata(WikidataConfig(user_agent="test", cache_dir=tmp_path), client(lambda _: next(replies)))
+    assert wd.search_entities("x") == [{"id": "Q1"}]
+    always = Wikidata(WikidataConfig(user_agent="t", cache_dir=tmp_path / "b", max_retries=1),
+                      client(lambda _: httpx.Response(200, json=busy)))
+    with pytest.raises(RuntimeError):
+        always.search_entities("y")
+    assert not list((tmp_path / "b").glob("*.json"))
