@@ -20,11 +20,13 @@ def client(tmp: Path, cap: int = 5, burst: int = 1000) -> TestClient:
     n, m = 8, 6
     ents = pl.DataFrame({"qid": [f"Q{k}" for k in range(n)], "label": [f"e{k}" for k in range(n)],
                          "description": ["d"] * n, "category": ["person", "place", "thing", "person"] * 2})
-    qs = pl.DataFrame({"question_key": [f"k{j}" for j in range(m)], "text": [f"q{j}?" for j in range(m)]})
+    qs = pl.DataFrame({"question_key": [f"k{j}" for j in range(m)], "text": [f"q{j}?" for j in range(m)],
+                       "applies_to": [["person"]] * 4 + [["thing"]] * 2})
     cfg = en.EngineConfig(tau_guess=0.99, t_max=3, max_guesses=2, extend=1)
     write(tmp / "b", ents, qs, rng.uniform(0.05, 0.95, (n, m)), np.full(n, -np.log(n)), {
         "version": "t1", "config_hash": "h", "engine": asdict(cfg),
-        "C": en.emission([[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]], 1e-3).tolist()})
+        "C": en.emission([[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]], 1e-3).tolist(),
+        "masks": {"enabled": True, "sibling_corr": 0.9}})
     return TestClient(create_app(Bundle.load(tmp / "b"), "test", *local_sink(tmp / "games", cap), Throttle(60, burst)))
 
 
@@ -35,6 +37,7 @@ def test_game_to_loss_logs_once_and_rejects_forgery(tmp_path: Path) -> None:
     while (s := c.post("/api/step", json={"events": events}).json())["kind"] != "over":
         events.append({"kind": "q", "i": s["i"], "a": 4} if s["kind"] == "q" else {"kind": "g", "i": s["i"]})
     assert sum(e["kind"] == "g" for e in events) == 2 and s["guesses_left"] == 0
+    assert all(int(e["i"]) < 4 for e in events if e["kind"] == "q")  # person game: thing-only questions are masked
     assert c.post("/api/finish", json={"game_id": str(uuid.uuid4()), "events": events, "won": True}).status_code == 422
     body = {"game_id": str(gid := uuid.uuid4()), "events": events, "won": False, "target_qid": "Q3"}
     assert c.post("/api/finish", json=body).json() == {"ok": True, "logged": True}

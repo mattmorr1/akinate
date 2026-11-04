@@ -92,6 +92,18 @@ def applies(applies_to: list[list[str]], categories: tuple[str, ...]) -> npt.NDA
     return np.array([[c in a for a in applies_to] for c in categories])
 
 
+type Masks = tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_]] | None  # (applies [n_cat, M], siblings [M, M])
+
+
+def masks(applies_to: list[list[str]], categories: tuple[str, ...], theta: F64, cat: npt.NDArray[np.int64],
+          cfg: dict[str, Any] | None) -> Masks:
+    """None when cfg (model.yaml masks) is absent or disabled, e.g. a v1 bundle."""
+    if not cfg or not cfg["enabled"]:
+        return None
+    app = applies(applies_to, categories)
+    return app, siblings(theta, cat, app, cfg["sibling_corr"])
+
+
 def siblings(theta: F64, cat: npt.NDArray[np.int64], app: npt.NDArray[np.bool_], thr: float) -> npt.NDArray[np.bool_]:
     """[M, M]: |corr| > thr over the entities of a shared category. Near-duplicates ("American?" vs "US citizen?")
     look like fresh evidence to a model that assumes independent answers; block j's siblings once j is asked."""

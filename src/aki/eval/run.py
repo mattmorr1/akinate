@@ -30,13 +30,12 @@ type F64 = npt.NDArray[np.float64]
 
 type I64 = npt.NDArray[np.int64]
 type Answer = Callable[[np.random.Generator, int, int, float], int]  # (rng, target, question, rho) -> code
-type Masks = tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_]] | None  # (applies [n_cat, M], siblings [M, M])
 N_CAT = len(CATEGORIES)
 
 
 def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float,
          rng: np.random.Generator, cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False,
-         masks: Masks = None) -> tuple[bool, int]:
+         masks: en.Masks = None) -> tuple[bool, int]:
     """(success, questions asked). Category turn first and the EIG stop rule in every system; baselines swap the
     question policy (random | half split) or the update (hard elimination)."""
     g = en.new_game(lp, theta.shape[1], cfg)
@@ -104,7 +103,7 @@ def summarize(ok: npt.NDArray[np.bool_], qn: npt.NDArray[np.int64], boots: int, 
 
 def run(tg: I64, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float, seed: int,
         cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False, workers: int = 1,
-        masks: Masks = None) -> tuple[npt.NDArray[np.bool_], I64]:
+        masks: en.Masks = None) -> tuple[npt.NDArray[np.bool_], I64]:
     """Games in parallel only for the player sim (I/O-bound on Ollama); pairing survives since rng is per game."""
     def one(k: int) -> tuple[bool, int]:
         return play(int(tg[k]), theta, h, C, lp, cfg, ans, rho, np.random.default_rng([seed, k]), cat, p_cat_sim,
@@ -125,7 +124,7 @@ def _md(rows: list[dict[str, Any]]) -> str:
 def main() -> None:
     mcfg, ecfg = config.load("model.yaml"), config.load("eval.yaml")
     corpus, tc, seed, n = config.ROOT / mcfg["corpus_dir"], mcfg["theta"], ecfg["seed"], ecfg["n_games"]
-    n = ecfg["player"]["n_games"] if ecfg["sim"] == "player" else n   # LLM-player games cost ~1 s per answer
+    n, n_tune = (ecfg["player"]["n_games"], ecfg["player"]["tune_games"]) if ecfg["sim"] == "player" else (n, n)
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     wd, llm = pl.read_parquet(corpus / "labels_wikidata.parquet"), pl.read_parquet(corpus / "labels_llm.parquet")
     C, C_sim = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"]), np.asarray(ecfg["C_sim"], np.float64)
@@ -149,34 +148,44 @@ def main() -> None:
     base = en.EngineConfig.from_dict(mcfg["engine"])
     cat, pcs = category_codes(ents), ecfg["p_cat_sim"]
 
-    tune_tg = targets(tune, sl, ecfg["gamma_sim"], n, seed, popular=True)
+    tune_tg = targets(tune, sl, ecfg["gamma_sim"], n_tune, seed, popular=True)
     eps = mcfg["prior"]["epsilon"]
+    def masked(th: F64) -> en.Masks:
+        return en.masks(qs["applies_to"].to_list(), CATEGORIES, th, cat, {**mcfg["masks"], "enabled": True})
+    m_full = masked(full) if mcfg["masks"]["enabled"] else None  # Full is the system a bundle of this run serves
     grid = [{"gamma": g, "tau_guess": t, **summarize(*run(tune_tg, full, h_full, C, log_prior(sl, g, eps),
                                                           replace(base, tau_guess=t), ans, ecfg["tune_rho"], seed, cat,
-                                                          pcs, workers=workers), ecfg["bootstrap"], seed)}
+                                                          pcs, workers=workers, masks=m_full), ecfg["bootstrap"], seed)}
             for g in ecfg["grid"]["gamma"] for t in ecfg["grid"]["tau_guess"]]
     best = max(grid, key=lambda r: (r["success"], -r["questions"]))
     cfg, lp = replace(base, tau_guess=best["tau_guess"]), log_prior(sl, best["gamma"], mcfg["prior"]["epsilon"])
     lp0 = log_prior(sl, 0.0, mcfg["prior"]["epsilon"])
     no_q = replace(cfg, t_max=0, extend=0)  # guesses straight after the category turn
-    app = en.applies(qs["applies_to"].to_list(), CATEGORIES)
-    def masked(th: F64) -> Masks:
-        return app, en.siblings(th, cat, app, mcfg["masks"]["sibling_corr"])
     blends = {a: a * raw + (1 - a) * full for a in ecfg["blend"]}
-    systems: dict[str, tuple[F64, F64, F64, en.EngineConfig, str, bool, Masks]] = {
+    systems: dict[str, tuple[F64, F64, F64, en.EngineConfig, str, bool, en.Masks]] = {
         "B0 random question": (full, h_full, lp, cfg, "random", False, None),
         "B1 raw LLM map": (raw, h_raw, lp, cfg, "eig", False, None),
-        "Full": (full, h_full, lp, cfg, "eig", False, None),
-        "Full, gamma=0": (full, h_full, lp0, cfg, "eig", False, None),
-        "B2 prior only": (full, h_full, lp, no_q, "eig", False, None),
-        "B3 hard elimination": (full, h_full, lp, cfg, "eig", True, None),
-        "B4 half-split question": (full, h_full, lp, cfg, "half", False, None),
-        "Full + masks": (full, h_full, lp, cfg, "eig", False, masked(full)),
+        "Full": (full, h_full, lp, cfg, "eig", False, m_full),
+        "Full, gamma=0": (full, h_full, lp0, cfg, "eig", False, m_full),
+        "B2 prior only": (full, h_full, lp, no_q, "eig", False, m_full),
+        "B3 hard elimination": (full, h_full, lp, cfg, "eig", True, m_full),
+        "B4 half-split question": (full, h_full, lp, cfg, "half", False, m_full),
+        "Full, masks " + ("off" if m_full else "on"): (full, h_full, lp, cfg, "eig", False,
+                                                          None if m_full else masked(full)),
         "B1 + masks": (raw, h_raw, lp, cfg, "eig", False, masked(raw)),
         **{f"blend a={a}{m}": (b, en.h_theta(b, C), lp, cfg, "eig", False, masked(b) if m else None)
            for a, b in blends.items() for m in ("", " + masks")}}
+    if ref := ecfg.get("reference"):  # a served bundle exactly as deployed: its theta, prior, knobs, masks
+        rm = json.loads((config.ROOT / ref / "manifest.json").read_text())
+        th_ref = np.load(config.ROOT / ref / "theta.npy").astype(np.float64)
+        lp_ref = np.load(config.ROOT / ref / "log_prior.npy")
+        systems[f"{rm['version']} bundle"] = (th_ref, en.h_theta(th_ref, C), lp_ref,
+                                              en.EngineConfig.from_dict(rm["engine"]), "eig", False,
+                                              masked(th_ref) if rm.get("masks", {}).get("enabled") else None)
+    if keep := ecfg.get("systems"):
+        systems = {k: v for k, v in systems.items() if k in keep}
     if pl_sim:  # ponytail: random questions hit ~25k uncached cells per condition; B0 is reported under llm_b
-        del systems["B0 random question"]
+        systems.pop("B0 random question", None)
 
     rows: list[dict[str, Any]] = []
     for popular in (True, False):

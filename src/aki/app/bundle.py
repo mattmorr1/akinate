@@ -26,7 +26,7 @@ def write(out: Path, ents: pl.DataFrame, qs: pl.DataFrame, theta: en.F64, lp: en
     np.save(out / "theta.npy", theta.astype(np.float32))
     np.save(out / "log_prior.npy", lp)
     ents.select("qid", "label", "description", "category").write_parquet(out / "entities.parquet")
-    qs.select("question_key", "text").write_parquet(out / "questions.parquet")
+    qs.select("question_key", "text", "applies_to").write_parquet(out / "questions.parquet")
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     return out
 
@@ -45,7 +45,7 @@ def build(version: str, run: Path) -> Path:
         "version": version, "source_run": str(run), "config_hash": config.config_hash(m, tuned),
         "git_sha": config.git_sha(), "theta_sha256": hashlib.sha256(theta.tobytes()).hexdigest(),
         "created_at": datetime.now(UTC).isoformat(), "engine": asdict(cfg),
-        "C": en.emission(m["emission"]["C"], m["emission"]["floor"]).tolist()})
+        "C": en.emission(m["emission"]["C"], m["emission"]["floor"]).tolist(), "masks": m.get("masks")})
 
 
 if __name__ == "__main__":

@@ -27,10 +27,11 @@ def frames() -> tuple[pl.DataFrame, pl.DataFrame]:
 def test_rules() -> None:
     wd, llm = frames()
     c = {r: calibrate(wd, llm, QS, 0.3, np.random.default_rng(1), RAW, r)[0]
-         for r in ("pooled", "per_source", "per_kind")}
+         for r in ("pooled", "per_source", "per_kind", "raw")}
     assert np.allclose(c["pooled"][0], c["pooled"][2]) and np.allclose(c["pooled"][0], c["per_source"][0])
     assert np.allclose(c["per_source"][2], RAW) and np.allclose(c["per_kind"][2], RAW)
     assert c["per_kind"][0, 0] > 0.8 > 0.5 > 0.2 > c["per_kind"][1, 0]  # kinds no longer blur together
+    assert np.allclose(c["raw"], RAW)  # every question, template or manual
 
 
 def test_assemble_accepts_per_question_c() -> None:

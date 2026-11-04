@@ -66,13 +66,14 @@ def logloss(p: F64, z: F64) -> float:
     return float(-np.mean(z * np.log(p) + (1 - z) * np.log(1 - p)))
 
 
-RULES = {"pooled": None, "per_source": None, "per_kind": "kind"}  # rule -> question column c is grouped by
+RULES = {"pooled": None, "per_source": None, "per_kind": "kind", "raw": None}  # rule -> column c is grouped by
 
 
 def calibrate(wd: pl.DataFrame, llm: pl.DataFrame, qs: pl.DataFrame, holdout: float, rng: np.random.Generator,
               raw: list[float], rule: str) -> tuple[F64, dict[str, Any]]:
     """c[q, a] = P(Wikidata true | LLM said a) per question, add-one smoothed per group, fit on a random split of
-    overlap cells (same split for every rule). Non-pooled rules map manual questions (no Wikidata) through raw."""
+    overlap cells (same split for every rule). Non-pooled rules map manual questions (no Wikidata) through raw;
+    rule raw maps every LLM answer through raw (the fit is still reported)."""
     by = RULES[rule]
     j = (llm.join(wd.select("entity_id", "question_key", (pl.col("answer") == YES).alias("z")),
                   on=["entity_id", "question_key"])
@@ -83,7 +84,8 @@ def calibrate(wd: pl.DataFrame, llm: pl.DataFrame, qs: pl.DataFrame, holdout: fl
               / (np.bincount(a[~test & m], minlength=5) + 2) for k in sorted(set(grp)) if (m := grp == k).any()}
     qgrp = qs[by].to_list() if by else ["all"] * qs.height
     manual_raw = rule != "pooled"
-    c = np.array([raw if manual_raw and s == "manual" else fit[k] for k, s in zip(qgrp, qs["source"], strict=True)])
+    c = np.array([raw if rule == "raw" or (manual_raw and s == "manual") else fit[k]
+                  for k, s in zip(qgrp, qs["source"], strict=True)])
     row = dict(zip(qs["question_key"], range(qs.height), strict=True))  # c rows follow qs order
     pred = c[j["question_key"].replace_strict(row, return_dtype=pl.Int64).to_numpy(), a]
     base = float(z[~test].mean())

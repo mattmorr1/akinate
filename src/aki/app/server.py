@@ -48,14 +48,18 @@ class Bundle:
     lp: en.F64
     cfg: en.EngineConfig
     cat: npt.NDArray[np.int64]
+    masks: en.Masks  # None for bundles built before masks (v1)
 
     @classmethod
     def load(cls, d: Path) -> "Bundle":
         man = json.loads((d / "manifest.json").read_text())
         theta, C = np.load(d / "theta.npy").astype(np.float64), np.asarray(man["C"], np.float64)
-        ents = pl.read_parquet(d / "entities.parquet")
-        return cls(man, ents, pl.read_parquet(d / "questions.parquet"), theta, en.h_theta(theta, C), C,
-                   np.load(d / "log_prior.npy"), en.EngineConfig.from_dict(man["engine"]), category_codes(ents))
+        ents, qs = pl.read_parquet(d / "entities.parquet"), pl.read_parquet(d / "questions.parquet")
+        cat = category_codes(ents)
+        mk = (en.masks(qs["applies_to"].to_list(), CATEGORIES, theta, cat, man["masks"]) if man.get("masks")
+              else None)  # v1 bundles have no masks and no applies_to
+        return cls(man, ents, qs, theta, en.h_theta(theta, C), C, np.load(d / "log_prior.npy"),
+                   en.EngineConfig.from_dict(man["engine"]), cat, mk)
 
 
 class Ev(BaseModel):
@@ -93,10 +97,14 @@ def replay(b: Bundle, events: list[Ev]) -> tuple[en.Game, tuple[Kind, int]]:
         nxt = action(b, g)
         if nxt[0] == "c" == ev.kind and ev.i < len(CATEGORIES):
             en.observe_category(g, b.cat, ev.i, len(CATEGORIES), b.cfg.p_cat)
+            if b.masks:
+                en.block(g, ~b.masks[0][ev.i])
             continue
         if nxt != (ev.kind, ev.i):
             raise HTTPException(422, f"event {k} is {(ev.kind, ev.i)}, engine expected {nxt}")
         en.observe(g, b.theta, b.C, ev.i, ev.a) if ev.kind == "q" else en.reject(g, ev.i, b.cfg)
+        if b.masks and ev.kind == "q":
+            en.block(g, b.masks[1][ev.i])
     return g, action(b, g)
 
 
