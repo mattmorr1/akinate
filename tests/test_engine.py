@@ -78,3 +78,21 @@ def test_category_is_soft_evidence_and_not_a_turn() -> None:
     after = np.exp(g.log_pi)
     assert g.turn == 0 and g.category == 1 and abs(after.sum() - 1) < 1e-9
     assert after[cat == 1].sum() > before[cat == 1].sum() and (after[cat != 1] > 0).all()
+
+
+def test_masks_block_other_category_and_siblings() -> None:
+    """q0 ~ q1 duplicates on persons, q2 independent, q3 thing-only; masks never touch the belief."""
+    cat = np.array([0] * 40 + [2] * 10)
+    x = RNG.random(40) < 0.5
+    theta = np.full((50, 4), 0.05)
+    theta[:40, 0], theta[:40, 1], theta[:40, 2], theta[40:, 3] = x * 0.9 + 0.05, x * 0.85 + 0.07, RNG.random(40), 0.5
+    app = en.applies([["person"], ["person"], ["person"], ["thing"]], ("person", "place", "thing"))
+    sib = en.siblings(theta, cat, app, 0.9)
+    assert sib[0, 1] and sib[1, 0] and not sib[0, 2] and not sib[:, 3].any()
+    g = en.new_game(np.zeros(50), 4, CFG)
+    en.block(g, ~app[0])
+    en.observe(g, theta, C, 0, 0)
+    pi = g.log_pi.copy()
+    en.block(g, sib[0])
+    e = en.eig(g, theta, en.h_theta(theta, C), C)
+    assert np.isinf(e[[0, 1, 3]]).all() and np.isfinite(e[2]) and (g.log_pi == pi).all()

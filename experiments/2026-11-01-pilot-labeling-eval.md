@@ -160,3 +160,26 @@ more discriminative thing questions, and a per-source theta rule.
   noise ("Bill Gates a scientist? Yes", "a car has a screen? Yes") that every system pays for equally.
 - **Decision:** the Bayesian engine is far ahead of an unaided 8B LLM; keep as a reported baseline. The LLM's value is
   in labels (B1 above) and possibly as a reranker over the posterior top-k, not as the searcher.
+
+## v2 candidates: theta blend x question masks (2026-11-03)
+- **Setup:** `train/runs/2026-11-03-eval-full-v2cand/`, player sim, 200 games/condition, same seeds as the player run
+  (Full and B1 reproduce it exactly). theta_a = a * raw-map theta + (1 - a) * calibrated (a = 0 Full, 1 B1). Masks:
+  after the category turn, block questions that do not apply to it; after asking j, block j's siblings (|corr| > 0.9
+  over a shared category: 13 person, 37 place, 3 thing pairs). Masks change question choice only, never the belief.
+
+  | system | pop 0 | pop 0.1 | pop 0.2 | uni 0 | uni 0.1 | uni 0.2 | mean |
+  |---|---|---|---|---|---|---|---|
+  | Full | 0.305 | 0.230 | 0.195 | 0.285 | 0.240 | 0.215 | 0.245 |
+  | Full + masks | 0.300 | 0.245 | 0.210 | 0.280 | 0.230 | 0.220 | 0.248 |
+  | a = 0.5 | 0.330 | 0.270 | 0.220 | 0.300 | 0.285 | 0.225 | 0.272 |
+  | a = 0.5 + masks | 0.340 | 0.275 | 0.240 | 0.290 | 0.285 | 0.230 | 0.277 |
+  | B1 (a = 1) | 0.370 | 0.300 | 0.265 | 0.355 | 0.280 | 0.255 | 0.304 |
+  | **B1 + masks** | **0.375** | **0.310** | **0.270** | **0.350** | **0.295** | **0.275** | **0.312** |
+
+- **Reading:** success is monotone in a (0.245, 0.272, 0.304), so this is not a lucky B1. Mechanism: the pooled c
+  maps LLM "yes" to 0.60 and "unknown" to 0.05 because it is fit to agree with Wikidata, whose positive claims are
+  incomplete; that flattens theta (better Wikidata log-loss, 0.308 vs 0.432) and throws away signal a player uses.
+  Wikidata cells (0.97 / 0.03) are the same in every variant, so a = 1 still uses Wikidata facts. Masks add +0.3 to
+  +0.8 points on average: never worse, inside noise. Wasted turns were not what lost games.
+- **Decision:** v2 candidate = raw-map theta + masks. Ship only after a 1000-game confirmation and a look at human
+  games (A-03), because the player and the labeler are both LLMs.

@@ -30,16 +30,19 @@ type F64 = npt.NDArray[np.float64]
 
 type I64 = npt.NDArray[np.int64]
 type Answer = Callable[[np.random.Generator, int, int, float], int]  # (rng, target, question, rho) -> code
+type Masks = tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_]] | None  # (applies [n_cat, M], siblings [M, M])
 N_CAT = len(CATEGORIES)
 
 
 def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float,
-         rng: np.random.Generator, cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False
-         ) -> tuple[bool, int]:
+         rng: np.random.Generator, cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False,
+         masks: Masks = None) -> tuple[bool, int]:
     """(success, questions asked). Category turn first and the EIG stop rule in every system; baselines swap the
     question policy (random | half split) or the update (hard elimination)."""
     g = en.new_game(lp, theta.shape[1], cfg)
-    en.observe_category(g, cat, sim.category(rng, int(cat[target]), N_CAT, p_cat_sim, rho), N_CAT, cfg.p_cat)
+    en.observe_category(g, cat, k := sim.category(rng, int(cat[target]), N_CAT, p_cat_sim, rho), N_CAT, cfg.p_cat)
+    if masks:
+        en.block(g, ~masks[0][k])
     while True:
         e = en.eig(g, theta, h, C)
         if (i := en.maybe_guess(g, float(e.max()), cfg)) is not None:
@@ -52,6 +55,8 @@ def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig,
         j = int(rng.choice(np.flatnonzero(~g.asked))) if policy == "random" else int(e.argmax()) if policy == "eig" \
             else int(np.where(g.asked, np.inf, np.abs(np.exp(g.log_pi) @ theta - 0.5)).argmin())
         (eliminate if hard else en.observe)(g, theta, C, j, ans(rng, target, j, rho))
+        if masks:
+            en.block(g, masks[1][j])
 
 
 def eliminate(g: en.Game, theta: F64, _C: F64, j: int, a: int) -> None:
@@ -98,12 +103,12 @@ def summarize(ok: npt.NDArray[np.bool_], qn: npt.NDArray[np.int64], boots: int, 
 
 
 def run(tg: I64, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float, seed: int,
-        cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False, workers: int = 1
-        ) -> tuple[npt.NDArray[np.bool_], I64]:
+        cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False, workers: int = 1,
+        masks: Masks = None) -> tuple[npt.NDArray[np.bool_], I64]:
     """Games in parallel only for the player sim (I/O-bound on Ollama); pairing survives since rng is per game."""
     def one(k: int) -> tuple[bool, int]:
         return play(int(tg[k]), theta, h, C, lp, cfg, ans, rho, np.random.default_rng([seed, k]), cat, p_cat_sim,
-                    policy, hard)
+                    policy, hard, masks)
     with ThreadPoolExecutor(workers) as ex:
         res = list(ex.map(one, range(len(tg))))
     return np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64)
@@ -154,12 +159,22 @@ def main() -> None:
     cfg, lp = replace(base, tau_guess=best["tau_guess"]), log_prior(sl, best["gamma"], mcfg["prior"]["epsilon"])
     lp0 = log_prior(sl, 0.0, mcfg["prior"]["epsilon"])
     no_q = replace(cfg, t_max=0, extend=0)  # guesses straight after the category turn
-    systems = {"B0 random question": (full, h_full, lp, cfg, "random", False),
-               "B1 raw LLM map": (raw, h_raw, lp, cfg, "eig", False), "Full": (full, h_full, lp, cfg, "eig", False),
-               "Full, gamma=0": (full, h_full, lp0, cfg, "eig", False),
-               "B2 prior only": (full, h_full, lp, no_q, "eig", False),
-               "B3 hard elimination": (full, h_full, lp, cfg, "eig", True),
-               "B4 half-split question": (full, h_full, lp, cfg, "half", False)}
+    app = en.applies(qs["applies_to"].to_list(), CATEGORIES)
+    def masked(th: F64) -> Masks:
+        return app, en.siblings(th, cat, app, mcfg["masks"]["sibling_corr"])
+    blends = {a: a * raw + (1 - a) * full for a in ecfg["blend"]}
+    systems: dict[str, tuple[F64, F64, F64, en.EngineConfig, str, bool, Masks]] = {
+        "B0 random question": (full, h_full, lp, cfg, "random", False, None),
+        "B1 raw LLM map": (raw, h_raw, lp, cfg, "eig", False, None),
+        "Full": (full, h_full, lp, cfg, "eig", False, None),
+        "Full, gamma=0": (full, h_full, lp0, cfg, "eig", False, None),
+        "B2 prior only": (full, h_full, lp, no_q, "eig", False, None),
+        "B3 hard elimination": (full, h_full, lp, cfg, "eig", True, None),
+        "B4 half-split question": (full, h_full, lp, cfg, "half", False, None),
+        "Full + masks": (full, h_full, lp, cfg, "eig", False, masked(full)),
+        "B1 + masks": (raw, h_raw, lp, cfg, "eig", False, masked(raw)),
+        **{f"blend a={a}{m}": (b, en.h_theta(b, C), lp, cfg, "eig", False, masked(b) if m else None)
+           for a, b in blends.items() for m in ("", " + masks")}}
     if pl_sim:  # ponytail: random questions hit ~25k uncached cells per condition; B0 is reported under llm_b
         del systems["B0 random question"]
 
@@ -167,8 +182,8 @@ def main() -> None:
     for popular in (True, False):
         tg = targets(test, sl, ecfg["gamma_sim"], n, seed, popular)
         for rho in ecfg["rho"]:
-            out = {k: run(tg, th, h, C, p, c, ans, rho, seed, cat, pcs, pol, hd, workers)
-                   for k, (th, h, p, c, pol, hd) in systems.items()}
+            out = {k: run(tg, th, h, C, p, c, ans, rho, seed, cat, pcs, pol, hd, workers, mk)
+                   for k, (th, h, p, c, pol, hd, mk) in systems.items()}
             rows += [{"targets": "popularity" if popular else "uniform", "rho": rho, "system": k,
                       **summarize(*v, ecfg["bootstrap"], seed),
                       "p_vs_full": mcnemar(out["Full"][0], v[0]) if k != "Full" else float("nan")}

@@ -33,6 +33,7 @@ class Game:
     turn: int
     t_max: int
     guesses_left: int
+    blocked: npt.NDArray[np.bool_]  # never asked: other-category or sibling questions; belief stays soft
     category: int = -1  # -1 until the category turn
 
 
@@ -58,7 +59,7 @@ def h_theta(theta: F64, C: F64) -> F64:
 
 def new_game(log_prior: F64, n_questions: int, cfg: EngineConfig) -> Game:
     return Game(normalize(log_prior.astype(np.float64, copy=True)), np.zeros(n_questions, np.bool_), 0, cfg.t_max,
-                cfg.max_guesses)
+                cfg.max_guesses, np.zeros(n_questions, np.bool_))
 
 
 def observe(g: Game, theta: F64, C: F64, j: int, a: int) -> None:
@@ -78,8 +79,31 @@ def eig(g: Game, theta: F64, h: F64, C: F64) -> F64:
     pi = np.exp(g.log_pi)
     m = C[0] + np.outer(pi @ theta, C[1] - C[0])
     out = -(m * np.log(m)).sum(axis=1) - pi @ h
-    out[g.asked] = -np.inf
+    out[g.asked | g.blocked] = -np.inf
     return out
+
+
+def block(g: Game, mask: npt.NDArray[np.bool_]) -> None:
+    g.blocked |= mask
+
+
+def applies(applies_to: list[list[str]], categories: tuple[str, ...]) -> npt.NDArray[np.bool_]:
+    """[n_cat, M]: question j applies to category k. Block ~applies[k] once k is named."""
+    return np.array([[c in a for a in applies_to] for c in categories])
+
+
+def siblings(theta: F64, cat: npt.NDArray[np.int64], app: npt.NDArray[np.bool_], thr: float) -> npt.NDArray[np.bool_]:
+    """[M, M]: |corr| > thr over the entities of a shared category. Near-duplicates ("American?" vs "US citizen?")
+    look like fresh evidence to a model that assumes independent answers; block j's siblings once j is asked."""
+    sib = np.zeros((theta.shape[1],) * 2, np.bool_)
+    for k in range(len(app)):
+        J = np.flatnonzero(app[k])
+        X = theta[cat == k][:, J]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            R = np.nan_to_num(np.corrcoef(X.T))
+        sib[np.ix_(J, J)] |= np.abs(R) > thr
+    np.fill_diagonal(sib, False)
+    return sib
 
 
 def maybe_guess(g: Game, best_eig: float, cfg: EngineConfig) -> int | None:
