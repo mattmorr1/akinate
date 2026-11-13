@@ -5,7 +5,6 @@ from pathlib import Path
 import numpy as np
 import numpy.typing as npt
 import polars as pl
-import pyarrow.parquet as pq
 
 SCHEMA_VERSION = "2"
 
@@ -33,6 +32,13 @@ def category_codes(ents: pl.DataFrame) -> npt.NDArray[np.int64]:
     return ents["category"].replace_strict({c: i for i, c in enumerate(CATEGORIES)}).to_numpy().astype(np.int64)
 
 
+def split(ents: pl.DataFrame, frac: float, rng: np.random.Generator) -> tuple[npt.NDArray[np.int64], ...]:
+    """(tuning, test) entity ids, stratified by category."""
+    tune = np.concatenate([rng.permutation(ids)[: round(frac * len(ids))] for ids in
+                           ents.group_by("category", maintain_order=True).agg("entity_id")["entity_id"].to_numpy()])
+    return np.sort(tune).astype(np.int64), np.setdiff1d(ents["entity_id"].to_numpy(), tune).astype(np.int64)
+
+
 def conform(df: pl.DataFrame, schema: pl.Schema) -> pl.DataFrame:
     """Select and strictly cast to the contract; raises on missing columns or lossy casts."""
     if missing := set(schema) - set(df.columns):
@@ -41,6 +47,8 @@ def conform(df: pl.DataFrame, schema: pl.Schema) -> pl.DataFrame:
 
 
 def write(df: pl.DataFrame, path: Path, schema: pl.Schema, **meta: str) -> None:
+    import pyarrow.parquet as pq  # training-only dependency; the serving image has no pyarrow
+
     path.parent.mkdir(parents=True, exist_ok=True)
     table = conform(df, schema).to_arrow()
     pq.write_table(table.replace_schema_metadata({"schema_version": SCHEMA_VERSION, **meta}), path)

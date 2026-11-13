@@ -7,11 +7,16 @@ theta:
   na: 0.05                # question does not apply to the entity's category
   unlabeled: 0.5
   holdout_frac: 0.3       # overlap cells held out to score the calibration
-  rule: raw               # pooled (one c, v1) | per_source (manual -> raw_map) | per_kind (+ c per kind) | raw (v2)
-  raw_map: [0.95, 0.75, 0.5, 0.25, 0.05]   # uncalibrated LLM answer -> theta (baseline B1, simulator)
+  sources: [llm]          # labels_<profile>.parquet averaged per cell; the first one is the calibration report's
+  raw_map: [0.95, 0.75, 0.5, 0.25, 0.05]   # LLM answer -> theta (when reliability is off)
+  reliability:            # two-coin Dawid-Skene per question, fit on the eval's tuning entities (02 §2)
+    enabled: true
+    annotators: [llm, llm_b, player]   # theta uses only `sources`; the others just identify the latent truth
+    iters: 50
+    strength: 20          # pseudo-counts shrinking a question's rates toward the source's pooled rate
+    clip: [0.5, 0.99]     # sens / spec bounds: no source is worse than a coin flip
 emission:                 # C[z, a] over (yes, probably, don't know, probably not, no); floored then renormalized
   floor: 1.0e-3
   C: [[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]]
 prior: {gamma: 0.7, epsilon: 0.05}
-masks: {enabled: true, sibling_corr: 0.9}  # block other-category questions and near-duplicates (|corr| > x) of asked ones
-engine: {tau_guess: 0.85, t_max: 20, max_guesses: 3, extend: 5, eig_min: 1.0e-3, p_cat: 0.95}
+engine: {tau_guess: 0.9, t_max: 20, max_guesses: 3, extend: 5, eig_min: 1.0e-3, p_cat: 0.95}

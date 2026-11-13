@@ -21,9 +21,9 @@ import polars as pl
 import yaml
 
 from aki import config
-from aki.data.schema import CATEGORIES, category_codes
+from aki.data.schema import CATEGORIES, category_codes, split
 from aki.eval import player, sim
-from aki.eval.run import I64, N_CAT, mcnemar, run, split, summarize, targets
+from aki.eval.run import I64, N_CAT, mcnemar, run, summarize, targets
 from aki.labeling.ollama import Ollama, OllamaConfig
 from aki.model import engine as en
 from aki.model.prior import log_prior
@@ -31,7 +31,7 @@ from aki.model.prior import log_prior
 SYSTEM = (Path(__file__).parent / "guesser_prompt.txt").read_text()
 SAY = ("Yes", "Probably", "Don't know", "Probably not", "No")
 type Ask = Callable[[np.random.Generator, int, int | str, float], int]  # bank question id or free text
-type Move = Callable[[int, list[str], list[int], int, int], tuple[str, str, str]]  # (cat, log, allowed, q, g)
+type Move = Callable[[int, list[str], list[int], int, int], tuple[str, str, str]]  # category, transcript, allowed, q, g
 
 
 def norm(s: str) -> str:

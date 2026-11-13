@@ -94,7 +94,7 @@ class Wikidata:
                 resp = self._http.request(method, url, **kw)
                 if resp.status_code not in RETRY_STATUS:
                     data: Any = resp.raise_for_status().json()  # API errors arrive as HTTP 200
-                    err = cast(dict[str, Any], data).get("error") if isinstance(data, dict) else None
+                    err = cast("dict[str, Any]", data).get("error") if isinstance(data, dict) else None
                     if err is None:
                         return cast(Any, data)
                     if attempt == self.cfg.max_retries:

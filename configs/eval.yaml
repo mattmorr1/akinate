@@ -7,13 +7,16 @@ rho: [0.0, 0.1, 0.2]      # prob. an answer is replaced by a uniform random one
 tune_rho: 0.1
 p_cat_sim: 0.9            # sim names its target's category; noisier than the model's p_cat
 C_sim: [[0.08, 0.07, 0.10, 0.20, 0.55], [0.55, 0.20, 0.10, 0.07, 0.08]]   # noisier than the model's C
-grid: {gamma: [0.0, 0.35, 0.7, 1.0], tau_guess: [0.7, 0.8, 0.85, 0.9, 0.95]}
+grid: {gamma: [0.0, 0.7], tau_guess: [0.8, 0.9, 0.95]}   # flat inside its CIs (experiments 2026-11-01, 11-12 stop rule)
 bootstrap: 1000
-blend: []                 # extra systems: theta = a * raw LLM map + (1 - a) * calibrated (a = 1 is B1)
+t_max: [25, 30]           # extra Full systems with a longer question budget
+ensemble: [llm, llm_b]    # extra system: theta = mean raw map over these label profiles; null to skip
 reference: data/bundles/v1  # served bundle replayed as its own system (its theta, prior, knobs)
-systems: [Full, B1 raw LLM map, v1 bundle]   # null = all; a list keeps only those (Full is needed for p_vs_full)
-sim: llm_b                # llm_b: Wikidata + LLM-B raw map x C_sim | player: LLM reads the target's article (E-04)
-player: {model: "llama3.1:8b", n_games: 1000, tune_games: 200, article_chars: 8000, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10}
+systems: null             # null = all; a list keeps only those (Full is needed for p_vs_full)
+sim: player               # llm_b: Wikidata + LLM-B raw map x C_sim | player: dense article-reading LLM answers (E-04)
+player:                   # `make player` -> labels_player.parquet; the live one-question path serves the guesser (E-05)
+  {model: "llama3.1:8b", article_chars: 8000, batch: 40, dense_ctx: 8192, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10,
+   wikidata_numeric: true}  # numeric cells Wikidata decides answer from the fact: the 8B player misreads years
 guesser:                  # LLM guesser baselines (E-05) vs the player; qwen3 on matt-pc CPU so the 8 GB GPU keeps the player
   model: "qwen3:8b"       # the labeler's family: same knowledge as theta, different search
   host: http://localhost:11434

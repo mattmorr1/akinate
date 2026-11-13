@@ -21,6 +21,7 @@
 - id: on_continent
   pid: P30
   kind: categorical
+  absent_means_no: true   # P30 is effectively single-valued: another continent decides no (02 §2)
   applies_to: [place]
   text: "Is it in {value_label}?"
   value_selection: {min_support: 15, max_support_frac: 0.5, max_values: 7}

@@ -80,19 +80,18 @@ def test_category_is_soft_evidence_and_not_a_turn() -> None:
     assert after[cat == 1].sum() > before[cat == 1].sum() and (after[cat != 1] > 0).all()
 
 
-def test_masks_block_other_category_and_siblings() -> None:
-    """q0 ~ q1 duplicates on persons, q2 independent, q3 thing-only; masks never touch the belief."""
-    cat = np.array([0] * 40 + [2] * 10)
-    x = RNG.random(40) < 0.5
-    theta = np.full((50, 4), 0.05)
-    theta[:40, 0], theta[:40, 1], theta[:40, 2], theta[40:, 3] = x * 0.9 + 0.05, x * 0.85 + 0.07, RNG.random(40), 0.5
-    app = en.applies([["person"], ["person"], ["person"], ["thing"]], ("person", "place", "thing"))
-    sib = en.siblings(theta, cat, app, 0.9)
-    assert sib[0, 1] and sib[1, 0] and not sib[0, 2] and not sib[:, 3].any()
-    g = en.new_game(np.zeros(50), 4, CFG)
-    en.block(g, ~app[0])
-    en.observe(g, theta, C, 0, 0)
-    pi = g.log_pi.copy()
-    en.block(g, sib[0])
-    e = en.eig(g, theta, en.h_theta(theta, C), C)
-    assert np.isinf(e[[0, 1, 3]]).all() and np.isfinite(e[2]) and (g.log_pi == pi).all()
+def test_applies_is_category_by_question() -> None:
+    app = en.applies([["person"], ["person", "place"], ["thing"]], ("person", "place", "thing"))
+    assert app.tolist() == [[True, True, False], [False, True, False], [False, False, True]]
+
+
+def test_fit_emission_recovers_the_channel() -> None:
+    rng = np.random.default_rng(0)
+    C = en.emission([[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]], 1e-3)
+    theta = np.where(rng.random((600, 80)) < 0.2, 0.95, 0.05)  # soft truth: 5% of cells go against their label
+    z = rng.random(theta.shape) < theta
+    ans = np.where(z, rng.choice(5, z.shape, p=C[1]), rng.choice(5, z.shape, p=C[0])).astype(np.int8)
+    assert np.allclose(en.fit_emission(theta, ans, 1e-3), C, atol=0.02)
+    ans[:, :10] = -1  # skipped cells do not move the fit
+    assert np.allclose(en.fit_emission(theta, ans, 1e-3), C, atol=0.02)
+

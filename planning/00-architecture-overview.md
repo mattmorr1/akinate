@@ -17,7 +17,8 @@
 
 1. **The statistics are the product.** The game is a Bayes filter over entities with a noisy answer channel, and questions are chosen by expected information gain. Every step stays probabilistic until the final guess.
 2. **LLMs are annotators, not oracles.** LLM labels are calibrated against Wikidata before use. There is no LLM in the live game loop.
-3. **Open world.** A missing Wikidata claim means *unknown*, never *false*.
+3. **Open world.** A missing Wikidata claim means *unknown*, never *false*. A *different* value for a single-valued
+   property (continent) is a claim, and decides *no* (02 §2).
 4. **Evaluation independence.** The simulated player never answers from the table the model believes (02 §5).
 5. **Small and dense.** N ≈ 2,000 × M ≈ 500–1,000 fits in memory as one float32 array. Parquet on disk, NumPy in memory. No services.
 6. **Build the core first.** Anything not needed for a playable, evaluated game goes on the stretch list (02 §7).
@@ -78,9 +79,9 @@ Parquet schemas live in `src/aki/data/schema.py`. Changing one means updating th
 | `entities.parquet` | `entity_id` int32, `qid`, `label`, `description`, `category` (person/place/thing), `classes` list[str], `sitelinks` int32, `pageviews_365d` int64?, `log_prior` float64 | `entity_id` is the dense row index |
 | `facts.parquet` | `entity_id`, `pid`, `value_qid`?, `value_num`?, `rank` | Long format. Dates are fractional years; P625 is split into `P625_lat`/`P625_lon` rows |
 | `questions.parquet` | `question_id` int32, `question_key`, `text`, `kind`, `template_id`, `pid`?, `value_qid`?, `threshold`?, `applies_to` list[str], `source`, `created_at` | `question_key` is stable; `question_id` is the dense column index and is never persisted in logs |
-| `labels_<src>.parquet` | `entity_id` int32, `question_key` str, `source` str (`wikidata` \| `wikidata_absent` \| `llm:<tag>`), `answer` int8 | One file per source: `labels_wikidata` (`make theta`), `labels_llm` (`make label`), `labels_llm_b` (simulator, `make label-b`). Applicable cells only |
+| `labels_<src>.parquet` | `entity_id` int32, `question_key` str, `source` str (`wikidata` \| `wikidata_absent` \| `llm:<tag>`), `answer` int8 | One file per source: `labels_wikidata` (`make theta`), `labels_llm` (`make label`), `labels_llm_b` (simulator, `make label-b`), `labels_player` (`player:<tag>`, article-reading player, `make player`). Applicable cells only |
 | `class_ancestors.parquet` | `qid` str, `ancestor_qid` str, `depth` int32 | P279 closure of P31/P106 values, pruned (01 §5). Full corpus only |
-| `theta.npy`, `calibration_c.npy` | float32[N, M]; float64[5] | Rows follow `entities.entity_id`, columns follow `questions.question_id` |
+| `theta.npy`, `calibration_c.npy` | float32[N, M]; float64[5] (pooled `c`, report and ablation only) | Rows follow `entities.entity_id`, columns follow `questions.question_id` |
 | `games/<uuid>.jsonl` | one line per turn: `question_key`, `answer`, `top5`; final line: `target_qid`, `player_type`, `success` | Written by the app and the simulator |
 
 ---
@@ -109,7 +110,7 @@ Matt owns all workstreams (corpus, labels, engine, eval, app). Tickets are order
 - All randomness flows from `configs/*.yaml` seeds through `numpy.random.Generator`. No global `np.random`.
 - Every processed Parquet records `schema_version`, `config_hash` and `git_sha` in its metadata (`schema.write`).
 - LLM and Wikidata calls are cached by content hash, so a rerun makes no network or LLM calls.
-- Entry points: `make pilot`, `make corpus`, `make label`, `make theta`, `make eval`, `make bundle`, `make serve`, `make deploy`.
+- Entry points: `make pilot`, `make corpus`, `make label`, `make theta`, `make player`, `make eval`, `make mine`, `make bundle`, `make serve`, `make deploy`.
 
 ---
 

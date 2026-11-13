@@ -39,18 +39,33 @@ c[a] = (#{Wikidata yes, LLM said a} + 1) / (#{LLM said a} + 2)          a ∈ A,
 
 **Assembling θ** (first rule that applies):
 ```
-θ[e,q] = θ_wd_yes (0.97) if wikidata says yes;   θ_wd_no (0.03) if wikidata says no (numeric/boolean only)
-       = c[a_llm]            if the cell has an LLM label
+θ[e,q] = θ_wd_yes (0.97) if wikidata says yes;   θ_wd_no (0.03) if wikidata says no (numeric/boolean, or a
+                                                   categorical template flagged absent_means_no)
+       = P(true | LLM answers of theta.sources)      if the cell has an LLM label and theta.reliability is on
+       = mean over theta.sources of raw_map[a_llm]   if the cell has an LLM label and it is off
        = theta_na (0.05)     if q does not apply to e's category
        = 0.5                 otherwise (unlabeled)
 ```
-`wikidata_absent` is used only for calibration. It never sets θ. Write `theta.npy` plus `reports/calibration.md` (the `c` table, reliability, coverage by source).
+θ uses the raw map (0.95, 0.75, 0.5, 0.25, 0.05), not `c`: against the article-reading player the raw map wins and
+success is monotone in the blend toward it (experiments 2026-11-01, v2 candidates). `c` is fit to Wikidata, whose
+positive claims are incomplete, so it flattens θ. The pooled `c` stays as the calibration report and as the
+"Calibrated c" eval ablation; the `pooled | per_source | per_kind` rule switch and the blend are deleted. With more
+than one source in `theta.sources`, labelers that disagree put the cell near 0.5.
+**Per-question reliability.** A two-coin Dawid–Skene fit per question over `theta.reliability.annotators` (qwen,
+llama, the player) on the eval's tuning entities gives a base rate p_q and each source's sensitivity and specificity,
+shrunk toward the source's pooled rates and clipped to [0.5, 0.99]. An LLM cell's θ is the posterior from θ's own
+sources, clipped to [θ_wd_no, θ_wd_yes]. The annotators are correlated 8B models, so the rates are optimistic.
+`wikidata_absent` is used only for calibration, except on templates flagged `absent_means_no` (continent: the
+property is effectively single-valued, so another value decides no). Elsewhere it is often Wikidata incompleteness
+(memberships). Write `theta.npy` plus `reports/calibration.md` (the `c` table, reliability, coverage by source).
 
 ## 3. Engine (S-01)
 
 **Prior.** `log π_0 = log((1−ε)·softmax(γ·log1p(sitelinks)) + ε/N)` with γ = 0.7 and ε = 0.05, tuned in §5 (`aki/model/prior.py`, done).
 
-**Emission matrix C.** Fixed in config and never learned. Floor every entry at 1e-3 and renormalize, so that no single answer can eliminate an entity. Default rows over (yes, probably, don't know, probably not, no):
+**Emission matrix C.** Fixed in config for serving. The eval also fits one from the dense player answers on the
+tuning entities (`engine.fit_emission`: θ as soft truth, so it is the θ → answer channel) and reports
+"Full, fitted C". With the config C a perfect 50/50 question is worth at most 0.46 bits (experiments 2026-11-11). Floor every entry at 1e-3 and renormalize, so that no single answer can eliminate an entity. Default rows over (yes, probably, don't know, probably not, no):
 `C[1] = (0.70, 0.15, 0.08, 0.04, 0.03)`, `C[0]` = the same row reversed.
 
 **Bayes update.**
@@ -92,6 +107,9 @@ Every eval run writes `train/runs/<date>-<slug>/` (config, metrics, notes) and g
 - `θ_sim` = Wikidata labels where they decide. Elsewhere, use labels from a **second LLM of a different model family** (LLM-B, the same runner with a different config), mapped through the raw map. The model never sees LLM-B.
 - Answer generation: `z ~ Bernoulli(θ_sim)`, then `a ~ C_sim[z]`, where C_sim is noisier than the model's C. With probability ρ ∈ {0, 0.1, 0.2}, replace the answer with a uniform random one.
 - Caveat for the report: the simulator shares Wikidata with the model on decided cells, so it is optimistic there. The human games are the final check.
+- **Player sim (E-04, headline):** `make player` has LLM-B read each target's enwiki article and answer every
+  applicable cell once, 40 questions per call, into `labels_player.parquet`. `sim: player` evals then read that matrix
+  (ρ slip on top, no C_sim), so they need no LLM. The eval refuses a player whose model also labeled θ.
 
 **Eval runner (E-02).**
 - Entities are split into tuning (30%) and test (70%), stratified by category. Targets are sampled by popularity and uniformly, and both are reported. Run 1,000 games per condition with paired seeds, so every system faces the same targets and answers.
@@ -101,10 +119,12 @@ Every eval run writes `train/runs/<date>-<slug>/` (config, metrics, notes) and g
   - paired differences between systems, by McNemar test or paired bootstrap
 - **Systems:**
   - **B0:** random question, same update and guess rule
-  - **B1:** greedy EIG with the raw LLM map instead of the calibrated `c`
-  - **Full:** greedy EIG with calibrated θ
-  - **Ablation:** Full with γ = 0 (uniform prior)
-- **Tuning:** grid over γ ∈ {0, 0.35, 0.7, 1.0} × τ_guess ∈ {0.7, 0.8, 0.85, 0.9, 0.95} on the tuning split with ρ = 0.1. Freeze the config, then run the test split once.
+  - **B2–B4:** prior only, hard elimination, half-split question
+  - **Full:** greedy EIG with raw-map θ
+  - **Ablations:** calibrated `c` instead of the raw map; γ = 0; t_max 25 and 30; fitted C (player sim);
+    ensemble θ over `eval.ensemble` label profiles (flagged in its name when one is the simulator's own model)
+  - **Label quality** (player sim): per-cell agreement and log-likelihood of each θ against the player, no games
+- **Tuning:** grid over γ ∈ {0, 0.7} × τ_guess ∈ {0.8, 0.9, 0.95} on the tuning split with ρ = 0.1 (the 4 × 5 grid was flat inside its CIs). Freeze the config, then run the test split once.
 
 **Human study (E-03).** At least 30 anonymous games from classmates through the app. Report success with a Wilson CI and check that it falls inside the simulated ρ range. With this n, the human study validates the simulator rather than comparing systems. Ask the instructor whether human-subjects review applies.
 
@@ -118,7 +138,7 @@ Every eval run writes `train/runs/<date>-<slug>/` (config, metrics, notes) and g
 | Item | Add when |
 |---|---|
 | Online learning: per-cell Beta counts from human games with a revealed target, keyed by (qid, question_key) | ≥ 100 human games logged |
-| Calibration per question kind instead of pooled `c` | each kind has ≥ 200 overlap cells and the pooled reliability shows a kind-level gap |
+| Question mining (`make mine`, `aki/labeling/mine.py`): the LLM proposes questions for clusters of look-alike tuning entities; rank by EIG inside the cluster; a person reviews `data/interim/mine/candidates.yaml` before anything enters `manual_questions.yaml` | chosen EIG falls below ~0.2 bits by turn 20 (it does: experiments 2026-11-11) |
 | Learning C from human games or AllenAI 20Q | the human success rate falls well outside the sim range |
 | Thompson-sampled EIG | online learning exists (it only pays off through learning) |
 | Embedding model for unlabeled cells | > 5% of applicable cells end up unlabeled |
@@ -148,7 +168,7 @@ Every eval run writes `train/runs/<date>-<slug>/` (config, metrics, notes) and g
 
 ### E-02 Eval runner
 - **Outputs:** `aki/eval/run.py`, `make eval`, `reports/eval.md`.
-- **Acceptance:** B0, B1, Full and the ablation with CIs on the test split, using the frozen tuned config.
+- **Acceptance:** B0, B2–B4, Full and the ablations with CIs on the test split, using the frozen tuned config.
 
 ### A-01 App + game logs
 - **Outputs:** `aki/app/streamlit_app.py`, `make app`.
@@ -159,6 +179,8 @@ Every eval run writes `train/runs/<date>-<slug>/` (config, metrics, notes) and g
 - **Design:** the client holds the transcript; each request replays it strictly (every event must be the engine's
   own choice), so logged games are real. Bundles are immutable `gs://<bucket>/<version>/`, mounted read-only;
   a redeploy only changes `AKI_BUNDLE`. One Firestore doc per finished game, keyed by a client `game_id`.
+- **Image:** serving closure only (`aki.app.server` -> config, schema, engine); the `train` dependency group
+  (httpx, pyarrow) stays out (`uv sync --no-default-groups`). Runs as a non-root user.
 - **Cohorts:** `aki-study` (E-03) stays pinned to v1; `aki` (open) gets retrained bundles. Each doc records both.
 
 ### A-03 Retrain

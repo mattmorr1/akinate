@@ -11,3 +11,31 @@ options: {temperature: 0, num_ctx: 4096}
 profiles:                 # llm feeds theta; llm_b feeds only the simulator (planning/02 §5)
   llm: {model: "qwen3:8b"}
   llm_b: {model: "llama3.1:8b"}
+mine:                     # `make mine`: question proposals for look-alike clusters, ranked by in-cluster EIG
+  seed: 0
+  out: data/interim/mine/candidates.yaml
+  n_clusters: 12          # per category; seeds and neighbours come from tuning-split entities only
+  cluster_size: 5
+  per_cluster: 8          # proposals per cluster
+  broad: 30               # proposals from one random sample of broad_sample entities ("true for about half")
+  broad_sample: 40
+  max_corr: 0.9           # drop candidates this correlated with an existing question on the sampled entities
+  options: {num_ctx: 8192}
+  blocked_terms: [religio, christian, muslim, jewish, ethnic, racial, sexual, gay, lesbian, disease, illness, disabilit,
+                  "died of", "cause of death", suicide]   # 01 §2 screen before the human review, not instead of it
+audit:                    # `python -m aki.labeling.audit`: offline label accuracy / question specificity audit
+  out_md: reports/label_audit.md
+  out_table: data/interim/audit/questions.parquet
+  min_cells: 20           # fewer claim / evidence cells than this -> the rate is reported as missing
+  err_flag: 0.2           # mislabelled: mean (1 - agreement with Wikidata claims) over llm, llm_b, player
+  viol_flag: 0.1          # mislabelled: monotonicity / mutual-exclusion violation rate of any source
+  other_yes_flag: 0.2     # mislabelled: yes-rate where Wikidata has another value for the property
+  disagree_flag: 0.4      # ill-posed: share of cells where the three sources are not unanimous
+  hedge_flag: 0.3         # ill-posed: hedge + unknown share of any LLM source
+  const_lo: 0.01          # ill-posed: mean yes-rate at or below this, or at or above const_hi
+  const_hi: 0.95
+  min_cover: 0.3          # ill-posed numeric: share of applicable entities with any fact for the property
+  excl_wd_max: 0.05       # a family is mutually exclusive if Wikidata gives multiple yes to at most this share
+  top_rank: 30            # rows in the damage ranking
+  top_examples: 15        # worst questions that get example entities
+  n_examples: 8

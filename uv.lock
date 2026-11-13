@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -11,13 +11,12 @@ resolution-markers = [
 name = "aki"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["dev", "train"]
 dependencies = [
     { name = "fastapi" },
     { name = "google-cloud-firestore" },
-    { name = "httpx" },
     { name = "numpy" },
     { name = "polars" },
-    { name = "pyarrow" },
     { name = "pyyaml" },
     { name = "uvicorn" },
 ]
@@ -29,15 +28,17 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+train = [
+    { name = "httpx" },
+    { name = "pyarrow" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.162.0" },
     { name = "google-cloud-firestore", specifier = ">=2.34.1" },
-    { name = "httpx", specifier = ">=0.27" },
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "polars", specifier = ">=1.0" },
-    { name = "pyarrow", specifier = ">=16" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
@@ -48,6 +49,10 @@ dev = [
     { name = "pyright", specifier = ">=1.1.380" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.6" },
+]
+train = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pyarrow", specifier = ">=16" },
 ]
 
 [[package]]

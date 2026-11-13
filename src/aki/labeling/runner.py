@@ -30,8 +30,9 @@ def tasks(ents: pl.DataFrame, qs: pl.DataFrame, batch: int) -> Iterator[tuple[Ro
         yield from ((e, app[i : i + batch]) for i in range(0, len(app), batch))
 
 
-def label(llm: Ollama, e: Row, qs: list[Row]) -> list[tuple[int, str, int]]:
-    system, by_key = PROMPT.format(category=e["category"]), {f"q{q['question_id']}": q for q in qs}
+def label(llm: Ollama, e: Row, qs: list[Row], system: str | None = None) -> list[tuple[int, str, int]]:
+    """system defaults to the labeler prompt; the dense player run passes its article prompt instead."""
+    system, by_key = system or PROMPT.format(category=e["category"]), {f"q{q['question_id']}": q for q in qs}
     got = llm.answer(system, user_prompt(e, qs), list(by_key))
     if missing := [k for k in by_key if k not in got]:
         got |= llm.answer(system, user_prompt(e, [by_key[k] for k in missing]), missing)

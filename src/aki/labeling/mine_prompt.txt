@@ -1,0 +1,6 @@
+You are writing yes/no questions for a 20-questions guessing game where the answer is a {category}.
+{goal}
+Write {n} short questions that a typical well-informed adult could answer with yes or no about any candidate.
+Do not name a candidate. Phrase each one like: {example}
+Never ask about religion, ethnicity, sexual orientation, health, or how someone died.
+Return JSON: {{"questions": ["...", ...]}}

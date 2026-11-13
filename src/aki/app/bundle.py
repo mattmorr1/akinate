@@ -45,7 +45,7 @@ def build(version: str, run: Path) -> Path:
         "version": version, "source_run": str(run), "config_hash": config.config_hash(m, tuned),
         "git_sha": config.git_sha(), "theta_sha256": hashlib.sha256(theta.tobytes()).hexdigest(),
         "created_at": datetime.now(UTC).isoformat(), "engine": asdict(cfg),
-        "C": en.emission(m["emission"]["C"], m["emission"]["floor"]).tolist(), "masks": m.get("masks")})
+        "C": en.emission(m["emission"]["C"], m["emission"]["floor"]).tolist()})
 
 
 if __name__ == "__main__":

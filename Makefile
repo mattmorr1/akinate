@@ -1,5 +1,5 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
-.PHONY: pilot corpus label label-b theta articles eval guesser infra bundle serve upload deploy test lint
+.PHONY: pilot corpus label label-b theta articles player mine eval guesser infra bundle serve upload deploy test lint sast
 
 pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot
@@ -18,6 +18,12 @@ theta:  ## 02 §2 calibration + theta.npy, reports/calibration.md
 
 articles:  ## E-04 enwiki article text per entity -> data/raw/wikipedia/ (player sim source; free, cached)
 	uv run python -m aki.data.wikipedia
+
+player:  ## E-04 dense player answers (Ollama on matt-pc, hours) -> labels_player.parquet; `sim: player` evals need it
+	uv run python -m aki.eval.player
+
+mine:  ## question mining: LLM proposals for look-alike clusters, ranked by in-cluster EIG -> data/interim/mine/
+	uv run python -m aki.labeling.mine
 
 eval:  ## 02 §5 simulated players, reports/eval.md; SLUG=x -> train/runs/<date>-eval-<corpus>-x/
 	uv run python -m aki.eval.run $(SLUG)
@@ -69,3 +75,7 @@ test:
 
 lint:
 	uv run ruff check src tests && uv run pyright
+
+sast:  # dead code + semgrep rules, metrics off (no project data leaves the machine)
+	uvx deadcode src && uvx semgrep scan --metrics=off --error --config p/python --config p/secrets \
+		--config p/dockerfile src configs Dockerfile Makefile

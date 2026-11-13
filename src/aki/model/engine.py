@@ -33,7 +33,6 @@ class Game:
     turn: int
     t_max: int
     guesses_left: int
-    blocked: npt.NDArray[np.bool_]  # never asked: other-category or sibling questions; belief stays soft
     category: int = -1  # -1 until the category turn
 
 
@@ -59,7 +58,7 @@ def h_theta(theta: F64, C: F64) -> F64:
 
 def new_game(log_prior: F64, n_questions: int, cfg: EngineConfig) -> Game:
     return Game(normalize(log_prior.astype(np.float64, copy=True)), np.zeros(n_questions, np.bool_), 0, cfg.t_max,
-                cfg.max_guesses, np.zeros(n_questions, np.bool_))
+                cfg.max_guesses)
 
 
 def observe(g: Game, theta: F64, C: F64, j: int, a: int) -> None:
@@ -76,46 +75,31 @@ def observe_category(g: Game, cat: npt.NDArray[np.int64], k: int, n_cat: int, p_
 
 def eig(g: Game, theta: F64, h: F64, C: F64) -> F64:
     """EIG(q) = H(sum_e pi(e) P(.|e,q)) - sum_e pi(e) H(P(.|e,q)); asked questions get -inf."""
-    pi = np.exp(g.log_pi)
-    m = C[0] + np.outer(pi @ theta, C[1] - C[0])
-    out = -(m * np.log(m)).sum(axis=1) - pi @ h
-    out[g.asked | g.blocked] = -np.inf
+    out = info(np.exp(g.log_pi), theta, h, C)
+    out[g.asked] = -np.inf
     return out
 
 
-def block(g: Game, mask: npt.NDArray[np.bool_]) -> None:
-    g.blocked |= mask
+def info(pi: F64, theta: F64, h: F64, C: F64) -> F64:
+    """Unmasked EIG per question (nats) under belief pi; also scores candidate questions on a subset of entities."""
+    m = C[0] + np.outer(pi @ theta, C[1] - C[0])
+    return -(m * np.log(m)).sum(axis=1) - pi @ h
+
+
+def fit_emission(theta: F64, ans: npt.NDArray[np.int8], floor: float, iters: int = 100) -> F64:
+    """MLE of C under P(a | theta) = theta·C[1, a] + (1 - theta)·C[0, a], by EM started from theta as the truth.
+    Cells with ans < 0 are skipped. This is the theta -> answer channel, so it absorbs labeler error."""
+    a, t = ans[ans >= 0].astype(np.intp), theta[ans >= 0]
+    r, c = t, np.empty((2, 5))
+    for _ in range(iters):
+        c = emission(np.stack([np.bincount(a, weights=w, minlength=5) / w.sum() for w in (1 - r, r)]), floor)
+        r = t * c[1, a] / (t * c[1, a] + (1 - t) * c[0, a])
+    return c
 
 
 def applies(applies_to: list[list[str]], categories: tuple[str, ...]) -> npt.NDArray[np.bool_]:
-    """[n_cat, M]: question j applies to category k. Block ~applies[k] once k is named."""
+    """[n_cat, M]: question j applies to category k."""
     return np.array([[c in a for a in applies_to] for c in categories])
-
-
-type Masks = tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_]] | None  # (applies [n_cat, M], siblings [M, M])
-
-
-def masks(applies_to: list[list[str]], categories: tuple[str, ...], theta: F64, cat: npt.NDArray[np.int64],
-          cfg: dict[str, Any] | None) -> Masks:
-    """None when cfg (model.yaml masks) is absent or disabled, e.g. a v1 bundle."""
-    if not cfg or not cfg["enabled"]:
-        return None
-    app = applies(applies_to, categories)
-    return app, siblings(theta, cat, app, cfg["sibling_corr"])
-
-
-def siblings(theta: F64, cat: npt.NDArray[np.int64], app: npt.NDArray[np.bool_], thr: float) -> npt.NDArray[np.bool_]:
-    """[M, M]: |corr| > thr over the entities of a shared category. Near-duplicates ("American?" vs "US citizen?")
-    look like fresh evidence to a model that assumes independent answers; block j's siblings once j is asked."""
-    sib = np.zeros((theta.shape[1],) * 2, np.bool_)
-    for k in range(len(app)):
-        J = np.flatnonzero(app[k])
-        X = theta[cat == k][:, J]
-        with np.errstate(invalid="ignore", divide="ignore"):
-            R = np.nan_to_num(np.corrcoef(X.T))
-        sib[np.ix_(J, J)] |= np.abs(R) > thr
-    np.fill_diagonal(sib, False)
-    return sib
 
 
 def maybe_guess(g: Game, best_eig: float, cfg: EngineConfig) -> int | None:

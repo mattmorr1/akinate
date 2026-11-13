@@ -1,10 +1,12 @@
-"""LLM player sim (E-04): the player reads its target's Wikipedia article and answers one question per call.
+"""LLM player sim (E-04): the player reads its target's Wikipedia article and answers bank questions.
 
-Temperature 0 + the prompt cache make an answer a fixed function of (entity, question), so tuning grids rerun
-offline. No Wikidata override: the model's template labels come from Wikidata, so the player must not.
+`make player` labels every applicable cell once (batched) into labels_player.parquet, so evals are pure NumPy. The
+live one-question path stays for free-text questions (E-05 guesser). No Wikidata override: the model's template labels
+come from Wikidata, so the player must not.
 """
 
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +14,8 @@ import numpy as np
 import polars as pl
 
 from aki import config
-from aki.data import wikipedia
+from aki.data import schema, wikipedia
+from aki.labeling import runner
 from aki.labeling.ollama import Ollama, OllamaConfig
 
 PROMPT = (Path(__file__).parent / "player_prompt.txt").read_text()
@@ -22,7 +25,7 @@ UNKNOWN = 2
 class Player:
     def __init__(self, llm: Ollama, ents: pl.DataFrame, qs: pl.DataFrame, arts: dict[str, str], chars: int) -> None:
         self.llm, self.text, self.lock = llm, qs["text"].to_list(), threading.Lock()
-        self.system = [PROMPT.format(category=e["category"], label=e["label"], description=e["description"],
+        self.system: list[str] = [PROMPT.format(category=e["category"], label=e["label"], description=e["description"],
                                      article=arts[e["qid"]][:chars] if e["qid"] in arts else "(no article)")
                        for e in ents.iter_rows(named=True)]
         self.failed: set[tuple[int, str]] = set()
@@ -44,8 +47,37 @@ class Player:
         return int(rng.integers(5)) if rng.random() < rho else self.ask(t, q if isinstance(q, str) else self.text[q])
 
 
-def load(ents: pl.DataFrame, qs: pl.DataFrame, pcfg: dict[str, Any]) -> Player:
+def load(ents: pl.DataFrame, qs: pl.DataFrame, pcfg: dict[str, Any], **options: Any) -> Player:
+    """options override labeling.yaml's Ollama options (the dense run needs a larger num_ctx for 40 questions)."""
     lab = config.load("labeling.yaml")
     llm = Ollama(OllamaConfig(host=lab["host"], model=pcfg["model"], cache_dir=config.ROOT / lab["cache_dir"],
-                              options=lab["options"], timeout_s=lab["timeout_s"], max_retries=pcfg["max_retries"]))
+                              options=lab["options"] | options, timeout_s=lab["timeout_s"],
+                              max_retries=pcfg["max_retries"]))
     return Player(llm, ents, qs, wikipedia.articles(wikipedia.client(), ents["qid"].to_list()), pcfg["article_chars"])
+
+
+def main() -> None:
+    mcfg, pcfg = config.load("model.yaml"), config.load("eval.yaml")["player"]
+    corpus = config.ROOT / mcfg["corpus_dir"]
+    ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
+    p, work = load(ents, qs, pcfg, num_ctx=pcfg["dense_ctx"]), list(runner.tasks(ents, qs, pcfg["batch"]))
+    rows: list[tuple[int, str, int]] = []
+
+    def call(w: tuple[runner.Row, list[runner.Row]]) -> list[tuple[int, str, int]]:
+        return runner.label(p.llm, w[0], w[1], p.system[int(w[0]["entity_id"])])
+    with ThreadPoolExecutor(pcfg["workers"]) as ex:
+        for i, rs in enumerate(ex.map(call, work)):
+            rows += rs
+            if i % 250 == 0:
+                print(f"{i}/{len(work)} calls", flush=True)
+    asked = sum(len(q) for _, q in work)
+    df = pl.DataFrame(rows, schema=["entity_id", "question_key", "answer"], orient="row").with_columns(
+        pl.lit(f"player:{pcfg['model']}").alias("source"))
+    prov = {"config_hash": config.config_hash(pcfg), "git_sha": config.git_sha(), "model_digest": p.llm.digest}
+    schema.write(df, corpus / "labels_player.parquet", schema.LABELS, **prov)
+    dist = np.bincount(df["answer"].to_numpy(), minlength=5) / max(len(rows), 1)
+    print(f"player ({pcfg['model']}): {len(work)} calls, {len(rows)}/{asked} cells; answers {dist.round(3).tolist()}")
+
+
+if __name__ == "__main__":
+    main()

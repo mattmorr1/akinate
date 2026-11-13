@@ -11,6 +11,7 @@ from aki.data import wikipedia
 from aki.data.wikidata import Wikidata, WikidataConfig
 from aki.eval.player import UNKNOWN, Player
 from aki.labeling.ollama import Ollama, OllamaConfig
+from aki.model.theta import matrix
 
 ENTS = pl.DataFrame({"entity_id": [0, 1], "qid": ["Q1", "Q2"], "label": ["Ada", "Bob"], "description": ["a", "b"],
                      "category": ["person", "person"]})
@@ -47,3 +48,9 @@ def test_player_answers_per_cell_cached_with_rho(tmp_path: Path) -> None:
     assert p(1, 1) == UNKNOWN and p.failed == {(1, "Is your person a scientist?")} and "(no article)" in p.system[1]
     rng = np.random.default_rng(0)
     assert {p.answer(rng, 0, 0, 1.0) for _ in range(200)} == set(range(5))
+
+
+def test_matrix_marks_uncovered_cells() -> None:
+    qs = pl.DataFrame({"question_key": ["a", "b"], "question_id": [0, 1]})
+    lab = pl.DataFrame({"entity_id": [0, 1], "question_key": ["b", "a"], "answer": [3, 0]})
+    assert matrix(lab, qs, 2).tolist() == [[-1, 3], [0, -1]]
