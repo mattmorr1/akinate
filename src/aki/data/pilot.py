@@ -70,6 +70,8 @@ def resolve(wd: Wikidata, cfg: dict[str, Any], strict: bool = True) -> list[dict
     for cat, e in wanted:
         pick = next(((i, q) for i, q in enumerate(cands[e["label"]])
                      if accepts(cat, classes.get(q, set()), q in coords, q in subclasses)), None)
+        if pick is None and "qid" in e:  # a reviewed pin is never dropped quietly
+            raise ValueError(f"pinned {cat}:{e['label']} = {e['qid']} fails the {cat} check (class/taxon, coords)")
         if pick is None:
             missing.append(f"{cat}:{e['label']}")
         else:

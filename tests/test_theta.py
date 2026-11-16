@@ -75,3 +75,19 @@ def test_absent_means_no_only_for_flagged_templates() -> None:
     assert dict(zip(wd["question_key"], wd["source"], strict=True)) == {"cont|Q46": "wikidata",
                                                                        "mem|Q1065": "wikidata_absent"}
     assert (wd["answer"] == 4).all()
+
+
+def test_overlapping_value_leaves_cell_unknown() -> None:
+    """Americas on P30: no "no" for South or North America, still "no" for Europe; a direct hit stays yes (Russia)."""
+    ents = pl.DataFrame({"entity_id": [0, 1], "category": ["place"] * 2})
+    qs = pl.DataFrame({"question_key": ["sa", "na", "eu", "as"], "template_id": ["cont"] * 4,
+                       "kind": ["categorical"] * 4, "pid": ["P30"] * 4, "value_qid": ["Q18", "Q49", "Q46", "Q48"],
+                       "threshold": [None] * 4,
+                       "applies_to": [["place"]] * 4})
+    facts = pl.DataFrame({"entity_id": [0, 1, 1], "pid": ["P30"] * 3, "value_qid": ["Q828", "Q5401", "Q46"],
+                          "value_num": [None] * 3}, schema_overrides={"value_num": pl.Float64})
+    tm = [{"id": "cont", "pid": "P30", "absent_means_no": True,
+           "overlaps": {"Q828": ["Q49", "Q18"], "Q5401": ["Q46", "Q48"]}}]
+    wd = wikidata_labels(ents, facts, qs, tm)
+    assert {(e, k): a for e, k, a in wd.select("entity_id", "question_key", "answer").iter_rows()} == {
+        (0, "eu"): 4, (0, "as"): 4, (1, "eu"): 0, (1, "sa"): 4, (1, "na"): 4}

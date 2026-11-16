@@ -43,8 +43,17 @@ def wikidata_labels(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, t
     cat = (cells.filter(pl.col("kind") == "categorical")
            .join(items.select("entity_id", "pid").unique(), on=["entity_id", "pid"])
            .join(items.with_columns(hit=pl.lit(True)), on=["entity_id", "pid", "value_qid"], how="left")
-           .select("entity_id", "question_key", "template_id", pl.col("hit").fill_null(False).alias("yes")))
+           .select("entity_id", "question_key", "template_id", "pid", "value_qid", pl.col("hit").fill_null(False)
+                   .alias("yes")))
     exclusive = [t["id"] for t in templates if t.get("absent_means_no")]  # single-valued pid: another value decides no
+    # a broader or overlapping value (Americas) is not evidence against its parts: those cells stay unknown
+    ov = [(str(t["pid"]), v, q) for t in templates
+          for v, vs in dict[str, list[str]](t.get("overlaps") or {}).items() for q in vs]
+    over = pl.DataFrame(ov, schema=dict.fromkeys(["pid", "have", "value_qid"], pl.String), orient="row")
+    vague = items.join(over, left_on=["pid", "value_qid"], right_on=["pid", "have"]).select(
+        "entity_id", "pid", pl.col("value_qid_right").alias("value_qid"), vague=pl.lit(True)).unique()
+    cat = cat.join(vague, on=["entity_id", "pid", "value_qid"], how="left").filter(
+        pl.col("yes") | pl.col("vague").is_null()).drop("pid", "value_qid", "vague")
     below = {t["id"] for t in templates if t.get("yes_if") == "below"}
     vals = (facts.filter(pl.col("value_num").is_not_null()).group_by("entity_id", "pid")
             .agg(pl.col("value_num").median()))
