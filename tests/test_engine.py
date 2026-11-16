@@ -1,6 +1,7 @@
 """S-01 acceptance (planning/02 §3): belief invariants, EIG vs brute force, noise-free toy game."""
 
 import numpy as np
+import pytest
 
 from aki.model import engine as en
 
@@ -95,3 +96,10 @@ def test_fit_emission_recovers_the_channel() -> None:
     ans[:, :10] = -1  # skipped cells do not move the fit
     assert np.allclose(en.fit_emission(theta, ans, 1e-3), C, atol=0.02)
 
+
+
+def test_excluded_marks_keys_and_rejects_typos() -> None:
+    assert en.excluded(["a", "b", "c"], ["c", "a"]).tolist() == [True, False, True]
+    assert not en.excluded(["a"], None).any()
+    with pytest.raises(ValueError):
+        en.excluded(["a"], ["b"])

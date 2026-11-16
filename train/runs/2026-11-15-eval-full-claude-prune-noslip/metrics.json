@@ -1,0 +1,1634 @@
+{
+ "provenance": {
+  "config_hash": "f06b26a8586d156b",
+  "git_sha": "9d82f88-dirty",
+  "corpus": "data/processed/full",
+  "llm": "llm:qwen3:8b, judge:claude-opus-5-5",
+  "sim": "player:llama3.1:8b (enwiki article, dense labels_player) + Wikidata numeric facts",
+  "theta_sha256": "53f26aa7a464f513ba352535df0cb388f79e46bf88de55ecc2e0a5d4d7a322bc"
+ },
+ "tuning": [
+  {
+   "gamma": 0.0,
+   "tau_guess": 0.8,
+   "n": 1000,
+   "success": 0.724,
+   "success_ci": [
+    0.6954761699680836,
+    0.7508093794652135
+   ],
+   "questions": 19.284530386740332,
+   "questions_ci": [
+    18.863259668508288,
+    19.761084254143647
+   ]
+  },
+  {
+   "gamma": 0.0,
+   "tau_guess": 0.9,
+   "n": 1000,
+   "success": 0.718,
+   "success_ci": [
+    0.6893170177459294,
+    0.7450144544704043
+   ],
+   "questions": 20.279944289693592,
+   "questions_ci": [
+    19.887047353760444,
+    20.678307799442898
+   ]
+  },
+  {
+   "gamma": 0.0,
+   "tau_guess": 0.95,
+   "n": 1000,
+   "success": 0.716,
+   "success_ci": [
+    0.6872653238598468,
+    0.7430814559508324
+   ],
+   "questions": 20.877094972067038,
+   "questions_ci": [
+    20.533414804469274,
+    21.27796787709497
+   ]
+  },
+  {
+   "gamma": 0.7,
+   "tau_guess": 0.8,
+   "n": 1000,
+   "success": 0.712,
+   "success_ci": [
+    0.6831639454351635,
+    0.7392134495642069
+   ],
+   "questions": 19.10674157303371,
+   "questions_ci": [
+    18.682514044943822,
+    19.54792837078652
+   ]
+  },
+  {
+   "gamma": 0.7,
+   "tau_guess": 0.9,
+   "n": 1000,
+   "success": 0.711,
+   "success_ci": [
+    0.6821390163916011,
+    0.7382460324049421
+   ],
+   "questions": 20.137834036568215,
+   "questions_ci": [
+    19.72855133614627,
+    20.53470464135021
+   ]
+  },
+  {
+   "gamma": 0.7,
+   "tau_guess": 0.95,
+   "n": 1000,
+   "success": 0.708,
+   "success_ci": [
+    0.679065218445592,
+    0.7353427917424696
+   ],
+   "questions": 20.800847457627118,
+   "questions_ci": [
+    20.44329096045198,
+    21.193785310734462
+   ]
+  }
+ ],
+ "test": [
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full",
+   "n": 1000,
+   "success": 0.765,
+   "success_ci": [
+    0.7377368880995521,
+    0.790234855649661
+   ],
+   "questions": 19.036601307189542,
+   "questions_ci": [
+    18.592124183006536,
+    19.47849673202614
+   ],
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Calibrated c",
+   "n": 1000,
+   "success": 0.725,
+   "success_ci": [
+    0.696503294821948,
+    0.7517746008141762
+   ],
+   "questions": 19.544827586206896,
+   "questions_ci": [
+    19.070310344827586,
+    19.96551724137931
+   ],
+   "p_vs_full": 0.0018263613254346964
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Raw map (no reliability)",
+   "n": 1000,
+   "success": 0.778,
+   "success_ci": [
+    0.7512048483761805,
+    0.8026673960097864
+   ],
+   "questions": 18.934447300771208,
+   "questions_ci": [
+    18.533419023136247,
+    19.330366323907455
+   ],
+   "p_vs_full": 0.3412944918305005
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full, gamma=0",
+   "n": 1000,
+   "success": 0.765,
+   "success_ci": [
+    0.7377368880995521,
+    0.790234855649661
+   ],
+   "questions": 19.036601307189542,
+   "questions_ci": [
+    18.592124183006536,
+    19.47849673202614
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full, t_max 25",
+   "n": 1000,
+   "success": 0.795,
+   "success_ci": [
+    0.7688717990970235,
+    0.8188703307370062
+   ],
+   "questions": 21.19748427672956,
+   "questions_ci": [
+    20.633930817610064,
+    21.73981132075472
+   ],
+   "p_vs_full": 0.00028711844966164033
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full, t_max 30",
+   "n": 1000,
+   "success": 0.813,
+   "success_ci": [
+    0.787651777226964,
+    0.8359525842579556
+   ],
+   "questions": 22.70848708487085,
+   "questions_ci": [
+    22.093204182041823,
+    23.348216482164823
+   ],
+   "p_vs_full": 8.055498526741105e-09
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "B0 random question",
+   "n": 1000,
+   "success": 0.103,
+   "success_ci": [
+    0.08565451806760464,
+    0.12338403940998945
+   ],
+   "questions": 25.194174757281555,
+   "questions_ci": [
+    24.464805825242717,
+    25.92233009708738
+   ],
+   "p_vs_full": 3.0400380449018838e-176
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "B2 prior only",
+   "n": 1000,
+   "success": 0.005,
+   "success_ci": [
+    0.0021375039957652504,
+    0.011651125604761368
+   ],
+   "questions": 0.0,
+   "questions_ci": [
+    0.0,
+    0.0
+   ],
+   "p_vs_full": 3.860042462448322e-223
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "B3 hard elimination",
+   "n": 1000,
+   "success": 0.636,
+   "success_ci": [
+    0.6057102084592761,
+    0.6652488751252258
+   ],
+   "questions": 12.235849056603774,
+   "questions_ci": [
+    11.965369496855345,
+    12.518907232704402
+   ],
+   "p_vs_full": 1.1589203892113226e-19
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "B4 half-split question",
+   "n": 1000,
+   "success": 0.737,
+   "success_ci": [
+    0.7088424436928642,
+    0.7633436063771868
+   ],
+   "questions": 20.72998643147897,
+   "questions_ci": [
+    20.347320217096335,
+    21.13850067842605
+   ],
+   "p_vs_full": 0.015818204008052113
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full, all questions",
+   "n": 1000,
+   "success": 0.777,
+   "success_ci": [
+    0.7501675946610772,
+    0.8017123035220625
+   ],
+   "questions": 18.23037323037323,
+   "questions_ci": [
+    17.78368725868726,
+    18.687290862290862
+   ],
+   "p_vs_full": 0.18181005453559343
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full, no claude labels",
+   "n": 1000,
+   "success": 0.759,
+   "success_ci": [
+    0.7315325254793826,
+    0.7844851410528672
+   ],
+   "questions": 19.025032938076418,
+   "questions_ci": [
+    18.603392621870885,
+    19.415184453227933
+   ],
+   "p_vs_full": 0.42959050784338615
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Full, fitted C",
+   "n": 1000,
+   "success": 0.79,
+   "success_ci": [
+    0.763668896255037,
+    0.8141115025648568
+   ],
+   "questions": 18.30506329113924,
+   "questions_ci": [
+    17.892341772151898,
+    18.754651898734178
+   ],
+   "p_vs_full": 0.015432364507309008
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "Ensemble llm+llm_b (shares the simulator's model)",
+   "n": 1000,
+   "success": 0.847,
+   "success_ci": [
+    0.8233629868076504,
+    0.8679811455733946
+   ],
+   "questions": 18.10271546635183,
+   "questions_ci": [
+    17.687131050767416,
+    18.47939787485242
+   ],
+   "p_vs_full": 1.0260791497780254e-10
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.0,
+   "system": "v1 bundle",
+   "n": 1000,
+   "success": 0.719,
+   "success_ci": [
+    0.690343117724889,
+    0.7459807006942719
+   ],
+   "questions": 18.737134909596662,
+   "questions_ci": [
+    18.26564673157163,
+    19.19200278164117
+   ],
+   "p_vs_full": 0.0008597408292289979
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full",
+   "n": 1000,
+   "success": 0.694,
+   "success_ci": [
+    0.6647401014845274,
+    0.721775061863953
+   ],
+   "questions": 19.870317002881844,
+   "questions_ci": [
+    19.455259365994237,
+    20.29106628242075
+   ],
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Calibrated c",
+   "n": 1000,
+   "success": 0.655,
+   "success_ci": [
+    0.6249936490167607,
+    0.6838200124214584
+   ],
+   "questions": 20.6,
+   "questions_ci": [
+    20.1587786259542,
+    21.045954198473282
+   ],
+   "p_vs_full": 0.008738111111937358
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Raw map (no reliability)",
+   "n": 1000,
+   "success": 0.7,
+   "success_ci": [
+    0.6708755915748548,
+    0.727593648990589
+   ],
+   "questions": 20.035714285714285,
+   "questions_ci": [
+    19.572821428571427,
+    20.480107142857143
+   ],
+   "p_vs_full": 0.7325958519969556
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, gamma=0",
+   "n": 1000,
+   "success": 0.694,
+   "success_ci": [
+    0.6647401014845274,
+    0.721775061863953
+   ],
+   "questions": 19.870317002881844,
+   "questions_ci": [
+    19.455259365994237,
+    20.29106628242075
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, t_max 25",
+   "n": 1000,
+   "success": 0.72,
+   "success_ci": [
+    0.6913693871201185,
+    0.7469467775018697
+   ],
+   "questions": 22.377777777777776,
+   "questions_ci": [
+    21.80409722222222,
+    22.947256944444444
+   ],
+   "p_vs_full": 0.002942760530124976
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, t_max 30",
+   "n": 1000,
+   "success": 0.74,
+   "success_ci": [
+    0.7119312432576527,
+    0.76623184542088
+   ],
+   "questions": 24.332432432432434,
+   "questions_ci": [
+    23.64054054054054,
+    24.998749999999998
+   ],
+   "p_vs_full": 1.67043679502491e-06
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "B0 random question",
+   "n": 1000,
+   "success": 0.077,
+   "success_ci": [
+    0.06204766009579463,
+    0.09518989610829176
+   ],
+   "questions": 25.324675324675326,
+   "questions_ci": [
+    24.415584415584416,
+    26.233766233766232
+   ],
+   "p_vs_full": 1.4982634838626876e-158
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "B2 prior only",
+   "n": 1000,
+   "success": 0.005,
+   "success_ci": [
+    0.0021375039957652504,
+    0.011651125604761368
+   ],
+   "questions": 0.0,
+   "questions_ci": [
+    0.0,
+    0.0
+   ],
+   "p_vs_full": 6.807547430373305e-202
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "B3 hard elimination",
+   "n": 1000,
+   "success": 0.537,
+   "success_ci": [
+    0.5060119191883528,
+    0.5677048903162545
+   ],
+   "questions": 13.342644320297952,
+   "questions_ci": [
+    13.009217877094972,
+    13.687150837988828
+   ],
+   "p_vs_full": 4.4415722156385656e-24
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "B4 half-split question",
+   "n": 1000,
+   "success": 0.667,
+   "success_ci": [
+    0.6371992085584995,
+    0.6955226073136461
+   ],
+   "questions": 21.611694152923537,
+   "questions_ci": [
+    21.227773613193403,
+    21.99404047976012
+   ],
+   "p_vs_full": 0.06504501335635778
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, all questions",
+   "n": 1000,
+   "success": 0.706,
+   "success_ci": [
+    0.6770168391561994,
+    0.7334064786262077
+   ],
+   "questions": 19.56373937677054,
+   "questions_ci": [
+    19.093449008498585,
+    20.012818696883855
+   ],
+   "p_vs_full": 0.3153033008322578
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, no claude labels",
+   "n": 1000,
+   "success": 0.688,
+   "success_ci": [
+    0.6586102734255813,
+    0.7159508127059359
+   ],
+   "questions": 19.984011627906977,
+   "questions_ci": [
+    19.562427325581396,
+    20.41282703488372
+   ],
+   "p_vs_full": 0.4966174353179338
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, fitted C",
+   "n": 1000,
+   "success": 0.722,
+   "success_ci": [
+    0.6934224363691295,
+    0.7488784206585131
+   ],
+   "questions": 19.411357340720222,
+   "questions_ci": [
+    18.954120498614955,
+    19.861599722991688
+   ],
+   "p_vs_full": 0.0335722521201641
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Ensemble llm+llm_b (shares the simulator's model)",
+   "n": 1000,
+   "success": 0.791,
+   "success_ci": [
+    0.7647090173367804,
+    0.8150637276859404
+   ],
+   "questions": 19.346396965865992,
+   "questions_ci": [
+    18.939254108723134,
+    19.73969658659924
+   ],
+   "p_vs_full": 2.702843925188974e-11
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "v1 bundle",
+   "n": 1000,
+   "success": 0.662,
+   "success_ci": [
+    0.6321110166938316,
+    0.690649068164178
+   ],
+   "questions": 19.845921450151057,
+   "questions_ci": [
+    19.394222054380666,
+    20.279947129909367
+   ],
+   "p_vs_full": 0.04606429801565226
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Full",
+   "n": 1000,
+   "success": 0.616,
+   "success_ci": [
+    0.5854657662994249,
+    0.6456463932285326
+   ],
+   "questions": 21.037337662337663,
+   "questions_ci": [
+    20.538839285714285,
+    21.532589285714284
+   ],
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Calibrated c",
+   "n": 1000,
+   "success": 0.584,
+   "success_ci": [
+    0.5531855021924276,
+    0.6141715788450587
+   ],
+   "questions": 21.47431506849315,
+   "questions_ci": [
+    21.01181506849315,
+    21.933304794520545
+   ],
+   "p_vs_full": 0.06947367878148156
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Raw map (no reliability)",
+   "n": 1000,
+   "success": 0.615,
+   "success_ci": [
+    0.5844549636309254,
+    0.6446648496942048
+   ],
+   "questions": 21.372357723577235,
+   "questions_ci": [
+    20.91869918699187,
+    21.78048780487805
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Full, gamma=0",
+   "n": 1000,
+   "success": 0.616,
+   "success_ci": [
+    0.5854657662994249,
+    0.6456463932285326
+   ],
+   "questions": 21.037337662337663,
+   "questions_ci": [
+    20.538839285714285,
+    21.532589285714284
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Full, t_max 25",
+   "n": 1000,
+   "success": 0.653,
+   "success_ci": [
+    0.6229614098725292,
+    0.6818675591600353
+   ],
+   "questions": 23.535987748851454,
+   "questions_ci": [
+    22.94758805513017,
+    24.088973966309343
+   ],
+   "p_vs_full": 0.00034099780128697693
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Full, t_max 30",
+   "n": 1000,
+   "success": 0.671,
+   "success_ci": [
+    0.6412724074667483,
+    0.6994187932167063
+   ],
+   "questions": 25.72280178837556,
+   "questions_ci": [
+    24.988002980625932,
+    26.40387481371088
+   ],
+   "p_vs_full": 1.1402294032528228e-06
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "B0 random question",
+   "n": 1000,
+   "success": 0.065,
+   "success_ci": [
+    0.05132354738787931,
+    0.08200585438228047
+   ],
+   "questions": 25.23076923076923,
+   "questions_ci": [
+    24.307692307692307,
+    26.23076923076923
+   ],
+   "p_vs_full": 4.799753140502636e-146
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "B2 prior only",
+   "n": 1000,
+   "success": 0.005,
+   "success_ci": [
+    0.0021375039957652504,
+    0.011651125604761368
+   ],
+   "questions": 0.0,
+   "questions_ci": [
+    0.0,
+    0.0
+   ],
+   "p_vs_full": 3.6125263602860616e-182
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "B3 hard elimination",
+   "n": 1000,
+   "success": 0.405,
+   "success_ci": [
+    0.3749938490885732,
+    0.43573326164284115
+   ],
+   "questions": 14.08148148148148,
+   "questions_ci": [
+    13.659197530864198,
+    14.550617283950617
+   ],
+   "p_vs_full": 1.7999239641296204e-31
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "B4 half-split question",
+   "n": 1000,
+   "success": 0.577,
+   "success_ci": [
+    0.546141922650669,
+    0.6072687349670269
+   ],
+   "questions": 22.46793760831889,
+   "questions_ci": [
+    22.025996533795492,
+    22.88050259965338
+   ],
+   "p_vs_full": 0.020337814009279975
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Full, all questions",
+   "n": 1000,
+   "success": 0.624,
+   "success_ci": [
+    0.5935570238784045,
+    0.6534939052721707
+   ],
+   "questions": 20.60576923076923,
+   "questions_ci": [
+    20.161698717948717,
+    21.054847756410254
+   ],
+   "p_vs_full": 0.5598211377107971
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Full, no claude labels",
+   "n": 1000,
+   "success": 0.612,
+   "success_ci": [
+    0.5814233569164107,
+    0.6417194178002379
+   ],
+   "questions": 21.073529411764707,
+   "questions_ci": [
+    20.594771241830067,
+    21.504901960784313
+   ],
+   "p_vs_full": 0.7465343822890573
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Full, fitted C",
+   "n": 1000,
+   "success": 0.613,
+   "success_ci": [
+    0.582433759131263,
+    0.6427013617882128
+   ],
+   "questions": 20.287112561174553,
+   "questions_ci": [
+    19.813866231647633,
+    20.763580750407833
+   ],
+   "p_vs_full": 0.8915472602462472
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "Ensemble llm+llm_b (shares the simulator's model)",
+   "n": 1000,
+   "success": 0.705,
+   "success_ci": [
+    0.6759928938455586,
+    0.7324380777340211
+   ],
+   "questions": 20.360283687943262,
+   "questions_ci": [
+    19.897836879432624,
+    20.764716312056738
+   ],
+   "p_vs_full": 8.69970764489472e-08
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.2,
+   "system": "v1 bundle",
+   "n": 1000,
+   "success": 0.544,
+   "success_ci": [
+    0.5130201879988806,
+    0.5746430449255172
+   ],
+   "questions": 21.154411764705884,
+   "questions_ci": [
+    20.650643382352943,
+    21.65813419117647
+   ],
+   "p_vs_full": 3.829114668706268e-05
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full",
+   "n": 1000,
+   "success": 0.741,
+   "success_ci": [
+    0.7129612066968414,
+    0.7671942281845183
+   ],
+   "questions": 19.291497975708502,
+   "questions_ci": [
+    18.870276653171388,
+    19.703137651821862
+   ],
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Calibrated c",
+   "n": 1000,
+   "success": 0.689,
+   "success_ci": [
+    0.6596315221253087,
+    0.7169219102090355
+   ],
+   "questions": 20.066763425253992,
+   "questions_ci": [
+    19.60221335268505,
+    20.48621190130624
+   ],
+   "p_vs_full": 0.00013040123297739778
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Raw map (no reliability)",
+   "n": 1000,
+   "success": 0.75,
+   "success_ci": [
+    0.7222391934441553,
+    0.7758473572626495
+   ],
+   "questions": 19.126666666666665,
+   "questions_ci": [
+    18.651766666666667,
+    19.582700000000003
+   ],
+   "p_vs_full": 0.49444245243313456
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full, gamma=0",
+   "n": 1000,
+   "success": 0.741,
+   "success_ci": [
+    0.7129612066968414,
+    0.7671942281845183
+   ],
+   "questions": 19.291497975708502,
+   "questions_ci": [
+    18.870276653171388,
+    19.703137651821862
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full, t_max 25",
+   "n": 1000,
+   "success": 0.766,
+   "success_ci": [
+    0.7387716492779421,
+    0.7911924406740982
+   ],
+   "questions": 21.390339425587467,
+   "questions_ci": [
+    20.873302872062663,
+    21.94389686684073
+   ],
+   "p_vs_full": 0.0004697573180081349
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full, t_max 30",
+   "n": 1000,
+   "success": 0.778,
+   "success_ci": [
+    0.7512048483761805,
+    0.8026673960097864
+   ],
+   "questions": 22.925449871465297,
+   "questions_ci": [
+    22.269697943444733,
+    23.56439588688946
+   ],
+   "p_vs_full": 2.3683513772354559e-07
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "B0 random question",
+   "n": 1000,
+   "success": 0.098,
+   "success_ci": [
+    0.08108172764860938,
+    0.11799509881484863
+   ],
+   "questions": 25.96938775510204,
+   "questions_ci": [
+    25.153061224489797,
+    26.785714285714285
+   ],
+   "p_vs_full": 5.2807121743670374e-166
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "B2 prior only",
+   "n": 1000,
+   "success": 0.005,
+   "success_ci": [
+    0.0021375039957652504,
+    0.011651125604761368
+   ],
+   "questions": 0.0,
+   "questions_ci": [
+    0.0,
+    0.0
+   ],
+   "p_vs_full": 1.033392126454313e-212
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "B3 hard elimination",
+   "n": 1000,
+   "success": 0.634,
+   "success_ci": [
+    0.6036833061797525,
+    0.6632910849990948
+   ],
+   "questions": 12.72397476340694,
+   "questions_ci": [
+    12.427326498422712,
+    13.015772870662461
+   ],
+   "p_vs_full": 3.044367447744905e-15
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "B4 half-split question",
+   "n": 1000,
+   "success": 0.733,
+   "success_ci": [
+    0.7047265646086438,
+    0.7594901006500983
+   ],
+   "questions": 20.98362892223738,
+   "questions_ci": [
+    20.632912687585264,
+    21.35474079126876
+   ],
+   "p_vs_full": 0.5122548722298448
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full, all questions",
+   "n": 1000,
+   "success": 0.751,
+   "success_ci": [
+    0.7232710180184344,
+    0.7768078788911975
+   ],
+   "questions": 18.507323568575234,
+   "questions_ci": [
+    18.07453395472703,
+    18.94943408788282
+   ],
+   "p_vs_full": 0.31430657986393706
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full, no claude labels",
+   "n": 1000,
+   "success": 0.736,
+   "success_ci": [
+    0.7078132051949546,
+    0.7623804986722691
+   ],
+   "questions": 19.402173913043477,
+   "questions_ci": [
+    19.027139945652173,
+    19.79351222826087
+   ],
+   "p_vs_full": 0.5223973804968409
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Full, fitted C",
+   "n": 1000,
+   "success": 0.763,
+   "success_ci": [
+    0.7356679698590534,
+    0.7883190814845054
+   ],
+   "questions": 18.541284403669724,
+   "questions_ci": [
+    18.086467889908256,
+    18.96992136304063
+   ],
+   "p_vs_full": 0.03154812025373352
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "Ensemble llm+llm_b (shares the simulator's model)",
+   "n": 1000,
+   "success": 0.822,
+   "success_ci": [
+    0.7970726977903041,
+    0.8444627795200604
+   ],
+   "questions": 17.901459854014597,
+   "questions_ci": [
+    17.521806569343067,
+    18.293187347931873
+   ],
+   "p_vs_full": 2.039271801417329e-10
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.0,
+   "system": "v1 bundle",
+   "n": 1000,
+   "success": 0.682,
+   "success_ci": [
+    0.6524860173381151,
+    0.7101209915764388
+   ],
+   "questions": 19.43841642228739,
+   "questions_ci": [
+    18.979362170087978,
+    19.903372434017594
+   ],
+   "p_vs_full": 5.4187482035655506e-05
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full",
+   "n": 1000,
+   "success": 0.674,
+   "success_ci": [
+    0.6443288638870206,
+    0.7023393754049156
+   ],
+   "questions": 20.544510385756677,
+   "questions_ci": [
+    20.131973293768546,
+    20.958790801186943
+   ],
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Calibrated c",
+   "n": 1000,
+   "success": 0.627,
+   "success_ci": [
+    0.5965934756791803,
+    0.6564344920798765
+   ],
+   "questions": 21.11004784688995,
+   "questions_ci": [
+    20.668221690590112,
+    21.524720893141946
+   ],
+   "p_vs_full": 0.0025078453408955113
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Raw map (no reliability)",
+   "n": 1000,
+   "success": 0.684,
+   "success_ci": [
+    0.6545268222727973,
+    0.7120648790474111
+   ],
+   "questions": 20.580409356725145,
+   "questions_ci": [
+    20.154861111111114,
+    21.01469298245614
+   ],
+   "p_vs_full": 0.5422534273379711
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, gamma=0",
+   "n": 1000,
+   "success": 0.674,
+   "success_ci": [
+    0.6443288638870206,
+    0.7023393754049156
+   ],
+   "questions": 20.544510385756677,
+   "questions_ci": [
+    20.131973293768546,
+    20.958790801186943
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, t_max 25",
+   "n": 1000,
+   "success": 0.708,
+   "success_ci": [
+    0.679065218445592,
+    0.7353427917424696
+   ],
+   "questions": 22.97316384180791,
+   "questions_ci": [
+    22.444879943502823,
+    23.487464689265536
+   ],
+   "p_vs_full": 0.0003169992822776409
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, t_max 30",
+   "n": 1000,
+   "success": 0.726,
+   "success_ci": [
+    0.6975305924825856,
+    0.7527396493563658
+   ],
+   "questions": 25.00413223140496,
+   "questions_ci": [
+    24.369077134986224,
+    25.64607438016529
+   ],
+   "p_vs_full": 1.3172242120654852e-07
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "B0 random question",
+   "n": 1000,
+   "success": 0.07,
+   "success_ci": [
+    0.055776130777577704,
+    0.08751500200671816
+   ],
+   "questions": 25.642857142857142,
+   "questions_ci": [
+    24.714285714285715,
+    26.428571428571427
+   ],
+   "p_vs_full": 5.770268378560351e-154
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "B2 prior only",
+   "n": 1000,
+   "success": 0.005,
+   "success_ci": [
+    0.0021375039957652504,
+    0.011651125604761368
+   ],
+   "questions": 0.0,
+   "questions_ci": [
+    0.0,
+    0.0
+   ],
+   "p_vs_full": 6.539548498798857e-196
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "B3 hard elimination",
+   "n": 1000,
+   "success": 0.519,
+   "success_ci": [
+    0.48801857780672125,
+    0.549836000046996
+   ],
+   "questions": 14.048169556840078,
+   "questions_ci": [
+    13.645472061657033,
+    14.41247591522158
+   ],
+   "p_vs_full": 6.99507328878788e-23
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "B4 half-split question",
+   "n": 1000,
+   "success": 0.651,
+   "success_ci": [
+    0.6209297417330122,
+    0.679914534893898
+   ],
+   "questions": 22.03072196620584,
+   "questions_ci": [
+    21.637403993855607,
+    22.43333333333333
+   ],
+   "p_vs_full": 0.1458384109048898
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, all questions",
+   "n": 1000,
+   "success": 0.687,
+   "success_ci": [
+    0.6575891794914092,
+    0.714979560437281
+   ],
+   "questions": 19.852983988355167,
+   "questions_ci": [
+    19.42849344978166,
+    20.291157205240175
+   ],
+   "p_vs_full": 0.267182304990396
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, no claude labels",
+   "n": 1000,
+   "success": 0.657,
+   "success_ci": [
+    0.627026461492259,
+    0.6857718923516144
+   ],
+   "questions": 20.65601217656012,
+   "questions_ci": [
+    20.23892694063927,
+    21.07781582952816
+   ],
+   "p_vs_full": 0.07841962481580761
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, fitted C",
+   "n": 1000,
+   "success": 0.693,
+   "success_ci": [
+    0.6637180727753157,
+    0.7208047443703375
+   ],
+   "questions": 19.873015873015873,
+   "questions_ci": [
+    19.444408369408368,
+    20.311724386724386
+   ],
+   "p_vs_full": 0.17589930239341015
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Ensemble llm+llm_b (shares the simulator's model)",
+   "n": 1000,
+   "success": 0.767,
+   "success_ci": [
+    0.7398066130145089,
+    0.7921498231403588
+   ],
+   "questions": 19.305084745762713,
+   "questions_ci": [
+    18.903422425032595,
+    19.70143415906128
+   ],
+   "p_vs_full": 8.471092889071009e-10
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "v1 bundle",
+   "n": 1000,
+   "success": 0.609,
+   "success_ci": [
+    0.5783929481543383,
+    0.6387727879538286
+   ],
+   "questions": 20.592775041050903,
+   "questions_ci": [
+    20.11490147783251,
+    21.08723316912972
+   ],
+   "p_vs_full": 6.438009235702158e-05
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Full",
+   "n": 1000,
+   "success": 0.571,
+   "success_ci": [
+    0.540109552848234,
+    0.6013470275524984
+   ],
+   "questions": 21.472854640980735,
+   "questions_ci": [
+    21.01746935201401,
+    21.921234676007007
+   ],
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Calibrated c",
+   "n": 1000,
+   "success": 0.5,
+   "success_ci": [
+    0.4690690341793595,
+    0.5309309658206405
+   ],
+   "questions": 22.044,
+   "questions_ci": [
+    21.5559,
+    22.548
+   ],
+   "p_vs_full": 2.895748058622318e-05
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Raw map (no reliability)",
+   "n": 1000,
+   "success": 0.582,
+   "success_ci": [
+    0.5511724096520939,
+    0.612199978979738
+   ],
+   "questions": 21.718213058419245,
+   "questions_ci": [
+    21.281743986254295,
+    22.18221649484536
+   ],
+   "p_vs_full": 0.5564493944302369
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Full, gamma=0",
+   "n": 1000,
+   "success": 0.571,
+   "success_ci": [
+    0.540109552848234,
+    0.6013470275524984
+   ],
+   "questions": 21.472854640980735,
+   "questions_ci": [
+    21.01746935201401,
+    21.921234676007007
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Full, t_max 25",
+   "n": 1000,
+   "success": 0.599,
+   "success_ci": [
+    0.5683001748076085,
+    0.6289420992722862
+   ],
+   "questions": 24.175292153589314,
+   "questions_ci": [
+    23.575626043405677,
+    24.69966611018364
+   ],
+   "p_vs_full": 0.009057983337532568
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Full, t_max 30",
+   "n": 1000,
+   "success": 0.621,
+   "success_ci": [
+    0.5905217916969553,
+    0.6505520988451382
+   ],
+   "questions": 26.51207729468599,
+   "questions_ci": [
+    25.822866344605476,
+    27.18035426731079
+   ],
+   "p_vs_full": 3.293875658895233e-05
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "B0 random question",
+   "n": 1000,
+   "success": 0.051,
+   "success_ci": [
+    0.03900075064262791,
+    0.06643580428795079
+   ],
+   "questions": 25.294117647058822,
+   "questions_ci": [
+    24.019607843137255,
+    26.374999999999996
+   ],
+   "p_vs_full": 4.7428320157351435e-139
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "B2 prior only",
+   "n": 1000,
+   "success": 0.004,
+   "success_ci": [
+    0.0015565629678934295,
+    0.010239720429805971
+   ],
+   "questions": 0.0,
+   "questions_ci": [
+    0.0,
+    0.0
+   ],
+   "p_vs_full": 2.0284379316570017e-165
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "B3 hard elimination",
+   "n": 1000,
+   "success": 0.39,
+   "success_ci": [
+    0.36024486930243227,
+    0.42059704838657375
+   ],
+   "questions": 14.505128205128205,
+   "questions_ci": [
+    14.056346153846153,
+    14.933333333333334
+   ],
+   "p_vs_full": 9.403023775489901e-26
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "B4 half-split question",
+   "n": 1000,
+   "success": 0.553,
+   "success_ci": [
+    0.522039800841041,
+    0.5835545479088018
+   ],
+   "questions": 23.204339963833636,
+   "questions_ci": [
+    22.76478300180832,
+    23.605967450271248
+   ],
+   "p_vs_full": 0.33584096678316316
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Full, all questions",
+   "n": 1000,
+   "success": 0.572,
+   "success_ci": [
+    0.541114629509388,
+    0.6023342970941716
+   ],
+   "questions": 21.13111888111888,
+   "questions_ci": [
+    20.65192307692308,
+    21.61722027972028
+   ],
+   "p_vs_full": 1.0
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Full, no claude labels",
+   "n": 1000,
+   "success": 0.576,
+   "success_ci": [
+    0.5451362089936294,
+    0.6062821024212393
+   ],
+   "questions": 21.6875,
+   "questions_ci": [
+    21.24453125,
+    22.152864583333333
+   ],
+   "p_vs_full": 0.6785320136533252
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Full, fitted C",
+   "n": 1000,
+   "success": 0.597,
+   "success_ci": [
+    0.5662831955382815,
+    0.6269743861359586
+   ],
+   "questions": 20.827470686767168,
+   "questions_ci": [
+    20.36675041876047,
+    21.273073701842545
+   ],
+   "p_vs_full": 0.11655673056910199
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "Ensemble llm+llm_b (shares the simulator's model)",
+   "n": 1000,
+   "success": 0.666,
+   "success_ci": [
+    0.636181277346189,
+    0.6945481923231294
+   ],
+   "questions": 20.852852852852852,
+   "questions_ci": [
+    20.44575825825826,
+    21.277815315315316
+   ],
+   "p_vs_full": 3.795488928877202e-08
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.2,
+   "system": "v1 bundle",
+   "n": 1000,
+   "success": 0.532,
+   "success_ci": [
+    0.5010097421245853,
+    0.5627453363658858
+   ],
+   "questions": 21.535714285714285,
+   "questions_ci": [
+    21.06550751879699,
+    22.028242481203005
+   ],
+   "p_vs_full": 0.03155816059519545
+  }
+ ]
+}

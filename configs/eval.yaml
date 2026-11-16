@@ -4,6 +4,7 @@ n_games: 1000             # per condition; games are paired across systems by (s
 tune_frac: 0.3            # entities in the tuning split, stratified by category
 gamma_sim: 0.7            # popularity of simulated targets (fixed; the model's gamma is tuned)
 rho: [0.0, 0.1, 0.2]      # prob. an answer is replaced by a uniform random one
+rho_kind: {numeric: 0.1}  # added to rho for that question kind: humans half-know years, areas, heights
 tune_rho: 0.1
 p_cat_sim: 0.9            # sim names its target's category; noisier than the model's p_cat
 C_sim: [[0.08, 0.07, 0.10, 0.20, 0.55], [0.55, 0.20, 0.10, 0.07, 0.08]]   # noisier than the model's C
@@ -11,6 +12,8 @@ grid: {gamma: [0.0, 0.7], tau_guess: [0.8, 0.9, 0.95]}   # flat inside its CIs (
 bootstrap: 1000
 t_max: [25, 30]           # extra Full systems with a longer question budget
 ensemble: [llm, llm_b]    # extra system: theta = mean raw map over these label profiles; null to skip
+stack: []  # [logistic, gbdt] lost 2026-11-15 (see experiments). Extra system per kind: theta from aki.model.stack (theta.stack in model.yaml)
+ablate_sources: [claude]  # extra system per source: theta refit without it (sources and annotators)
 reference: data/bundles/v1  # served bundle replayed as its own system (its theta, prior, knobs)
 systems: null             # null = all; a list keeps only those (Full is needed for p_vs_full)
 sim: player               # llm_b: Wikidata + LLM-B raw map x C_sim | player: dense article-reading LLM answers (E-04)

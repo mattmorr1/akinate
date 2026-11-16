@@ -16,6 +16,7 @@ import polars as pl
 import yaml
 
 from aki import config
+from aki.data import schema
 from aki.model import engine as en
 from aki.model.prior import log_prior
 
@@ -36,14 +37,17 @@ def build(version: str, run: Path) -> Path:
     m, tuned = rc["model"], rc["tuned"]
     corpus = config.ROOT / m["corpus_dir"]
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
-    theta = np.load(corpus / "theta.npy")
+    theta = schema.load_theta(corpus, ents)
     if (want := rc.get("provenance", {}).get("theta_sha256")) and want != hashlib.sha256(theta.tobytes()).hexdigest():
         raise ValueError(f"{corpus / 'theta.npy'} is not the theta {run} evaluated; rerun make theta with its rule")
     lp = log_prior(ents["sitelinks"].to_numpy().astype(np.float64), tuned["gamma"], m["prior"]["epsilon"])
     cfg = replace(en.EngineConfig.from_dict(m["engine"]), tau_guess=tuned["tau_guess"])
-    return write(config.ROOT / "data/bundles" / version, ents, qs, theta, lp, {
+    keep = ~en.excluded(qs["question_key"].to_list(), drop := m.get("exclude_questions"))
+    return write(config.ROOT / "data/bundles" / version, ents, qs.filter(pl.Series(keep)),
+                 theta[:, keep].astype(np.float64), lp, {
         "version": version, "source_run": str(run), "config_hash": config.config_hash(m, tuned),
         "git_sha": config.git_sha(), "theta_sha256": hashlib.sha256(theta.tobytes()).hexdigest(),
+        "excluded_questions": drop or [],  # theta_sha256 is the evaluated theta, before these columns are dropped
         "created_at": datetime.now(UTC).isoformat(), "engine": asdict(cfg),
         "C": en.emission(m["emission"]["C"], m["emission"]["floor"]).tolist()})
 

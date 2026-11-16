@@ -1,5 +1,5 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
-.PHONY: pilot corpus label label-b theta articles player mine eval guesser infra bundle serve upload deploy test lint sast
+.PHONY: stack pilot corpus label label-b adjudicate theta articles player mine eval guesser infra bundle serve upload deploy test lint sast
 
 pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot
@@ -12,6 +12,12 @@ label:  ## 02 §1 LLM labels (Ollama on matt-pc via `ssh -N -L 11435:127.0.0.1:1
 
 label-b:  ## simulator LLM (02 §5)
 	uv run python -m aki.labeling.runner llm_b
+
+stack:  ## supervised theta candidates: cross-validated log-loss on gold cells -> reports/stack.md
+	uv run python -m aki.model.stack
+
+adjudicate:  ## blind judge CSV (configs/labeling.yaml adjudicate) -> labels_claude.parquet, a theta annotator
+	uv run python -m aki.labeling.adjudicate
 
 theta:  ## 02 §2 calibration + theta.npy, reports/calibration.md
 	uv run python -m aki.model.theta

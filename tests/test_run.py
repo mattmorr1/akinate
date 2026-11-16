@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from aki.eval.run import eliminate, play
+from aki.eval.run import align, eliminate, play
 from aki.model import engine as en
 
 
@@ -28,3 +28,23 @@ def test_prior_only_asks_nothing() -> None:
     lp = np.log([0.2, 0.5, 0.3])
     ok, q = play(1, THETA, en.h_theta(THETA, C), C, lp, cfg, yes, 0.0, np.random.default_rng(0), cat, 1.0)
     assert ok and q == 0
+
+
+def test_never_questions_are_not_asked() -> None:
+    asked: list[int] = []
+
+    def rec(_rng: object, _t: int, j: int, _rho: float) -> int:
+        asked.append(j)
+        return 0
+    th = np.array([[0.9, 0.6], [0.1, 0.4], [0.5, 0.5]])
+    cfg = replace(en.EngineConfig(), tau_guess=0.999, t_max=3, max_guesses=1, extend=0)
+    play(0, th, en.h_theta(th, C), C, np.zeros(3), cfg, rec, 0.0, np.random.default_rng(0), np.zeros(3, np.int64), 1.0,
+         never=np.array([True, False]))
+    assert asked and 0 not in asked
+
+
+def test_align_maps_bundle_by_qid_and_key() -> None:
+    th, lp, never = align(np.array([[0.9, 0.1], [0.8, 0.2]]), np.log([0.4, 0.6]), ["Q1", "Q2"], ["Q2", "Q9"],
+                          ["c", "a"], ["a", "b", "c"], 0.05)
+    assert th.tolist() == [[0.2, 0.05, 0.8], [0.05, 0.05, 0.05]] and never.tolist() == [False, True, False]
+    assert lp[0] == np.log(0.6) and lp[1] == -np.inf

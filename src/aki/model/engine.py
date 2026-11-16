@@ -102,6 +102,13 @@ def applies(applies_to: list[list[str]], categories: tuple[str, ...]) -> npt.NDA
     return np.array([[c in a for a in applies_to] for c in categories])
 
 
+def excluded(keys: list[str], drop: list[str] | None) -> npt.NDArray[np.bool_]:
+    """[M]: question j is never asked. A key not in the bank raises: a typo would silently keep the question."""
+    if missing := sorted(set(drop or ()) - set(keys)):
+        raise ValueError(f"exclude_questions not in the question bank: {missing}")
+    return np.isin(np.asarray(keys), np.asarray(drop or [], dtype=str))
+
+
 def maybe_guess(g: Game, best_eig: float, cfg: EngineConfig) -> int | None:
     """argmax pi once confident, out of turns, or nothing left worth asking; None while guesses remain unused."""
     if g.guesses_left > 0 and (g.log_pi.max() >= np.log(cfg.tau_guess) or g.turn >= g.t_max or best_eig < cfg.eig_min):

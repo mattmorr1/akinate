@@ -39,3 +39,7 @@ audit:                    # `python -m aki.labeling.audit`: offline label accura
   top_rank: 30            # rows in the damage ranking
   top_examples: 15        # worst questions that get example entities
   n_examples: 8
+adjudicate:               # `make adjudicate`: blind judge labels (entity names + descriptions only, no labels_*) -> labels_<profile>
+  profile: claude         # a Dawid-Skene annotator and theta source in model.yaml
+  source: "judge:claude-opus-5-5"
+  input: data/interim/adjudicate/claude_2026-11-15.csv   # 20 questions where theta collapsed or qwen failed (audit 2026-11-15)
