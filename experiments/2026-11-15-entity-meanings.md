@@ -66,3 +66,11 @@ cabinet = government and lock = canal lock, among others. The continent rule gav
 - A pruned or re-pinned v3 bundle must be rebuilt (`make bundle`) before it can serve the corrected meanings.
 - Descriptions of some food items carry Wikidata maintenance notes ("use Q500 for the species"), and these reach the
   labeler prompts. They are left in for now. Strip them if the relabeled cells look odd.
+
+## Follow-up: fitted C not promoted
+Fitted C on the tuning split: P(probably | yes) = P(probably not | ·) = 0.001 and P(yes | no) = 0.001. The llama
+player answers "probably" or "probably not" 0.0% of the time; qwen does so on 13% of cells and the Claude judge on 8.5%.
+So the fit learns the simulator's vocabulary: it treats hedged answers as uninformative, and one stray human "yes"
+divides the true entity's posterior by about 900. Its four pop rho 0 wins are the simulator agreeing with itself, and
+under noise (rho > 0) it ties. **Decision:** keep the config C. Revisit only with human answers, or a simulator that
+hedges.

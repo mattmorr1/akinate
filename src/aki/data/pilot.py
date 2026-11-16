@@ -17,6 +17,7 @@ from aki.data.wikidata import Wikidata, WikidataConfig, qid
 from aki.model.prior import log_prior
 
 HUMAN, DISAMBIG, CATEGORY_PAGE, TAXON = "Q5", "Q4167410", "Q4167836", "Q16521"
+EDITOR_NOTE = r"\s*(?:\([^()]*\bQ\d+\b[^()]*\)|,[^,]*\bQ\d+\b.*$)"  # "fruit, use Q13189 for the species"
 MINOR_BIRTH_YEAR = 2008  # 01 §2: exclude people born after this
 
 
@@ -95,8 +96,9 @@ def labels(wd: Wikidata, qids: list[str]) -> pl.DataFrame:
         OPTIONAL {{ ?item rdfs:label ?en FILTER(LANG(?en) = "en") }}
         OPTIONAL {{ ?item rdfs:label ?mul FILTER(LANG(?mul) = "mul") }} BIND(COALESCE(?en, ?mul) AS ?label)
         OPTIONAL {{ ?item schema:description ?desc FILTER(LANG(?desc) = "en") }} }}""", qids)
-    return pl.DataFrame([{"qid": qid(r["item"]), "label": r.get("label"), "description": r.get("desc") or "",
-                          "sitelinks": int(r.get("sitelinks", 0))} for r in rows]).unique("qid", keep="first")
+    df = pl.DataFrame([{"qid": qid(r["item"]), "label": r.get("label"), "description": r.get("desc") or "",
+                        "sitelinks": int(r.get("sitelinks", 0))} for r in rows]).unique("qid", keep="first")
+    return df.with_columns(pl.col("description").str.replace_all(EDITOR_NOTE, ""))  # a QID there is an editor note
 
 
 def _md(df: pl.DataFrame) -> str:

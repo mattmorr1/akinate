@@ -10,7 +10,7 @@ p_cat_sim: 0.9            # sim names its target's category; noisier than the mo
 C_sim: [[0.08, 0.07, 0.10, 0.20, 0.55], [0.55, 0.20, 0.10, 0.07, 0.08]]   # noisier than the model's C
 grid: {gamma: [0.0, 0.7], tau_guess: [0.8, 0.9, 0.95]}   # flat inside its CIs (experiments 2026-11-01, 11-12 stop rule)
 bootstrap: 1000
-t_max: [25, 30]           # extra Full systems with a longer question budget
+t_max: [20, 25]           # extra Full systems with another question budget (shorter since t_max 30, 2026-11-15)
 ensemble: [llm, llm_b]    # extra system: theta = mean raw map over these label profiles; null to skip
 stack: []  # [logistic, gbdt] lost 2026-11-15 (see experiments). Extra system per kind: theta from aki.model.stack (theta.stack in model.yaml)
 ablate_sources: [claude]  # extra system per source: theta refit without it (sources and annotators)
