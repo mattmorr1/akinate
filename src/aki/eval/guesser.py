@@ -21,6 +21,7 @@ import polars as pl
 import yaml
 
 from aki import config
+from aki.data import schema
 from aki.data.schema import CATEGORIES, category_codes, split
 from aki.eval import player, sim
 from aki.eval.run import I64, N_CAT, mcnemar, run, summarize, targets
@@ -104,7 +105,7 @@ def main(mode: str) -> None:
     _, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
     cfg = replace(en.EngineConfig.from_dict(mcfg["engine"]), tau_guess=tuned["tau_guess"])
     lp = log_prior(sl, tuned["gamma"], mcfg["prior"]["epsilon"])
-    C, full = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"]), np.load(corpus / "theta.npy").astype(
+    C, full = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"]), schema.load_theta(corpus, ents).astype(
         np.float64)
     rows, games = list[dict[str, Any]](), list[dict[str, Any]]()
     for popular in (True, False):

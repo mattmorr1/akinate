@@ -35,9 +35,11 @@ def extract(wd: Wikidata, title: str) -> str:
     return str(r["query"]["pages"][0].get("extract", ""))
 
 
-def articles(wd: Wikidata, qids: Sequence[str]) -> dict[str, str]:
-    """Full plain text per QID; QIDs without an enwiki article are absent (callers decide the fallback)."""
+def articles(wd: Wikidata, qids: Sequence[str], fallback: Sequence[str] = ()) -> dict[str, str]:
+    """Full plain text per QID. A QID without an enwiki sitelink reads the article titled like its fallback name
+    (a fruit item's text lives on the species: lemon -> "Lemon"); still missing QIDs are absent."""
     t = titles(wd, qids)
+    t |= {q: f[:1].upper() + f[1:] for q, f in zip(qids, fallback, strict=False) if q not in t}
     with ThreadPoolExecutor(wd.cfg.max_workers) as ex:
         return dict(zip(t, ex.map(extract, [wd] * len(t), t.values()), strict=True))
 
@@ -49,7 +51,8 @@ def client() -> Wikidata:
 
 def main() -> None:
     ents = pl.read_parquet(config.ROOT / config.load("model.yaml")["corpus_dir"] / "entities.parquet")
-    arts, budget = articles(client(), ents["qid"].to_list()), config.load("eval.yaml")["player"]["article_chars"]
+    arts = articles(client(), ents["qid"].to_list(), ents["label"].to_list())
+    budget = config.load("eval.yaml")["player"]["article_chars"]
     n = np.array([len(arts.get(q, "")) for q in ents["qid"]])
     print(f"articles: {(n > 0).sum()}/{len(n)}; median {int(np.median(n[n > 0]))} chars; over budget {budget}: "
           f"{(n > budget).mean():.0%}")

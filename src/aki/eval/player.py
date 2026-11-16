@@ -53,7 +53,8 @@ def load(ents: pl.DataFrame, qs: pl.DataFrame, pcfg: dict[str, Any], **options: 
     llm = Ollama(OllamaConfig(host=lab["host"], model=pcfg["model"], cache_dir=config.ROOT / lab["cache_dir"],
                               options=lab["options"] | options, timeout_s=lab["timeout_s"],
                               max_retries=pcfg["max_retries"]))
-    return Player(llm, ents, qs, wikipedia.articles(wikipedia.client(), ents["qid"].to_list()), pcfg["article_chars"])
+    arts = wikipedia.articles(wikipedia.client(), ents["qid"].to_list(), ents["label"].to_list())
+    return Player(llm, ents, qs, arts, pcfg["article_chars"])
 
 
 def main() -> None:
@@ -73,7 +74,8 @@ def main() -> None:
     asked = sum(len(q) for _, q in work)
     df = pl.DataFrame(rows, schema=["entity_id", "question_key", "answer"], orient="row").with_columns(
         pl.lit(f"player:{pcfg['model']}").alias("source"))
-    prov = {"config_hash": config.config_hash(pcfg), "git_sha": config.git_sha(), "model_digest": p.llm.digest}
+    prov = {"config_hash": config.config_hash(pcfg), "git_sha": config.git_sha(), "model_digest": p.llm.digest,
+            "entities_sha256": schema.corpus_sha(ents)}
     schema.write(df, corpus / "labels_player.parquet", schema.LABELS, **prov)
     dist = np.bincount(df["answer"].to_numpy(), minlength=5) / max(len(rows), 1)
     print(f"player ({pcfg['model']}): {len(work)} calls, {len(rows)}/{asked} cells; answers {dist.round(3).tolist()}")

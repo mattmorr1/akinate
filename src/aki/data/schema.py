@@ -1,5 +1,7 @@
 """Parquet contracts (planning/00 §5). Changing one means updating that table and bumping SCHEMA_VERSION."""
 
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -44,6 +46,34 @@ def conform(df: pl.DataFrame, schema: pl.Schema) -> pl.DataFrame:
     if missing := set(schema) - set(df.columns):
         raise ValueError(f"missing columns {sorted(missing)}")
     return df.select(pl.col(c).cast(t, strict=True) for c, t in schema.items())
+
+
+def corpus_sha(ents: pl.DataFrame) -> str:
+    """Identity of the row order: labels and theta index entities by entity_id, i.e. position in this QID list."""
+    return hashlib.sha256("\n".join(ents["qid"].to_list()).encode()).hexdigest()
+
+
+def _check(name: str, got: str | None, ents: pl.DataFrame) -> None:
+    if got != (want := corpus_sha(ents)):
+        raise ValueError(f"{name} was built against another entity list (entities_sha256 {(got or 'missing')[:12]} != "
+                         f"{want[:12]}): a corpus change moved or replaced entities, so rerun its labeler or theta")
+
+
+def read_labels(path: Path, ents: pl.DataFrame) -> pl.DataFrame:
+    """A labels_* frame, refused unless it was written against exactly this entity list."""
+    _check(path.name, pl.read_parquet_metadata(path).get("entities_sha256"), ents)
+    return pl.read_parquet(path)
+
+
+def save_theta(corpus: Path, theta: npt.NDArray[np.float32], ents: pl.DataFrame) -> None:
+    np.save(corpus / "theta.npy", theta)
+    (corpus / "theta.json").write_text(json.dumps({"entities_sha256": corpus_sha(ents)}))
+
+
+def load_theta(corpus: Path, ents: pl.DataFrame) -> npt.NDArray[np.float32]:
+    meta = corpus / "theta.json"
+    _check("theta.npy", json.loads(meta.read_text()).get("entities_sha256") if meta.exists() else None, ents)
+    return np.load(corpus / "theta.npy")
 
 
 def write(df: pl.DataFrame, path: Path, schema: pl.Schema, **meta: str) -> None:

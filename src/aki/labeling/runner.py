@@ -51,7 +51,8 @@ def main(profile: str) -> None:
     asked = sum(len(q) for _, q in work)
     df = pl.DataFrame(rows, schema=["entity_id", "question_key", "answer"], orient="row").with_columns(
         pl.lit(f"llm:{prof['model']}").alias("source"))
-    prov = {"config_hash": config.config_hash(cfg), "git_sha": config.git_sha(), "model_digest": llm.digest}
+    prov = {"config_hash": config.config_hash(cfg), "git_sha": config.git_sha(), "model_digest": llm.digest,
+            "entities_sha256": schema.corpus_sha(ents)}
     schema.write(df, corpus / f"labels_{profile}.parquet", schema.LABELS, **prov)
     fail = 1 - len(rows) / asked
     print(f"{profile} ({prof['model']}): {len(work)} calls, {len(rows)}/{asked} cells, parse failures {fail:.2%}")

@@ -165,7 +165,8 @@ def fit_reliability(ents: pl.DataFrame, qs: pl.DataFrame, corpus: Path, sources:
     ann = list[str](rc["annotators"])
     if missing := [s for s in sources if s not in ann]:
         raise ValueError(f"theta sources {missing} are not among reliability annotators {ann}")
-    A = np.stack([matrix(pl.read_parquet(corpus / f"labels_{a}.parquet"), qs, ents.height)[tune] for a in ann], -1)
+    A = np.stack([matrix(schema.read_labels(corpus / f"labels_{a}.parquet", ents), qs, ents.height)[tune] for a in ann],
+                 -1)
     p, sens, spec = reliability(A, rc["iters"], rc["strength"], rc["clip"])
     k = [ann.index(s) for s in sources]
     return p, sens[:, k], spec[:, k]
@@ -206,8 +207,8 @@ def report(rep: dict[str, Any], wd: pl.DataFrame, theta: npt.NDArray[np.float32]
 
 def load(corpus: Path) -> tuple[pl.DataFrame, pl.DataFrame, npt.NDArray[np.float64]]:
     """(entities, questions, theta as float64) for the engine; float64 so EIG mat-vecs don't upcast every turn."""
-    return (pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet"),
-            np.load(corpus / "theta.npy").astype(np.float64))
+    ents = pl.read_parquet(corpus / "entities.parquet")
+    return ents, pl.read_parquet(corpus / "questions.parquet"), schema.load_theta(corpus, ents).astype(np.float64)
 
 
 def main() -> None:
@@ -217,16 +218,17 @@ def main() -> None:
     if (anc_path := corpus / "class_ancestors.parquet").exists():
         facts = closure.expand(facts, pl.read_parquet(anc_path))
     tc = cfg["theta"]
-    llms = [pl.read_parquet(corpus / f"labels_{p}.parquet") for p in tc["sources"]]
+    llms = [schema.read_labels(corpus / f"labels_{p}.parquet", ents) for p in tc["sources"]]
     wd = wikidata_labels(ents, facts, qs, tmpl)
     c, rep = calibrate(wd, llms[0], tc["holdout_frac"], np.random.default_rng(cfg["seed"]), tc["raw_map"])
     rc: dict[str, Any] = tc.get("reliability") or {}
     ecfg = config.load("eval.yaml")
     rel = fit_reliability(ents, qs, corpus, tc["sources"], rc, ecfg) if rc.get("enabled") else None
     theta = assemble(ents, qs, wd, llms, tc["raw_map"], tc, rel)
-    prov = {"config_hash": config.config_hash(cfg, tmpl, ecfg["seed"], ecfg["tune_frac"]), "git_sha": config.git_sha()}
+    prov = {"config_hash": config.config_hash(cfg, tmpl, ecfg["seed"], ecfg["tune_frac"]), "git_sha": config.git_sha(),
+            "entities_sha256": schema.corpus_sha(ents)}
     schema.write(wd, corpus / "labels_wikidata.parquet", schema.LABELS, **prov)
-    np.save(corpus / "theta.npy", theta)
+    schema.save_theta(corpus, theta, ents)
     np.save(corpus / "calibration_c.npy", c)
     out = config.ROOT / "reports/calibration.md"
     srcs = ", ".join(d["source"][0] for d in llms)

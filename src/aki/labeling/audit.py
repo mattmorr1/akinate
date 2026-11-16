@@ -14,6 +14,7 @@ import numpy.typing as npt
 import polars as pl
 
 from aki import config
+from aki.data import schema
 from aki.data.schema import CATEGORIES
 from aki.model import engine as en
 from aki.model.theta import applicable, matrix
@@ -164,7 +165,7 @@ def load(mcfg: Any) -> Data:
     qs = pl.read_parquet(corpus / "questions.parquet").sort("question_id")
     n, m = ents.height, qs.height
     assert (ents["entity_id"].to_numpy() == np.arange(n)).all() and (qs["question_id"].to_numpy() == np.arange(m)).all()
-    app, theta = applicable(ents, qs), np.load(corpus / "theta.npy").astype(np.float64)
+    app, theta = applicable(ents, qs), schema.load_theta(corpus, ents).astype(np.float64)
     pids, thr = qs["pid"].to_list(), qs["threshold"].to_list()
     facts = pl.read_parquet(corpus / "facts.parquet").filter(pl.col("rank") != "deprecated")
     has = {r[0]: np.asarray(r[1]) for r in facts.group_by("pid").agg(pl.col("entity_id")).iter_rows()}
@@ -172,10 +173,10 @@ def load(mcfg: Any) -> Data:
     for j, p in enumerate(pids):
         if p is not None and (k := p if p in has else f"{p}_lat") in has:
             F[has[k], j] = True
-    wdl = pl.read_parquet(corpus / "labels_wikidata.parquet")
+    wdl = schema.read_labels(corpus / "labels_wikidata.parquet", ents)
     Wm, Am = (matrix(wdl.filter(pl.col("source") == s), qs, n) for s in ("wikidata", "wikidata_absent"))
     g = Ground((Wm == 0) & app, (Wm == 4) & app, (Am >= 0) & app, (Am >= 0) & app & F, F & app)
-    ans = {s: matrix(pl.read_parquet(corpus / f"labels_{s}.parquet"), qs, n) for s in SRC}
+    ans = {s: matrix(schema.read_labels(corpus / f"labels_{s}.parquet", ents), qs, n) for s in SRC}
     S = {s: codes(a, app) for s, a in ans.items()} | {"theta": theta_src(theta, app)}
     wd = Src(g.Wy, g.Wy | g.Wn, np.zeros_like(app), np.zeros_like(app), g.Wy | g.Wn)
     C = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"])
