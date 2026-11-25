@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import polars as pl
 
 from aki import config
@@ -35,9 +36,9 @@ class Player:
                 self.failed.add((t, text))
         return got.get("answer", UNKNOWN)
 
-    def answer(self, rng: np.random.Generator, t: int, q: int | str, rho: float) -> int:
+    def answer(self, u: npt.NDArray[np.float64], t: int, q: int | str, rho: float) -> int:
         """Bank question id or free text; same rho slip as sim.answer, the player's own hedging replaces C_sim."""
-        return int(rng.integers(5)) if rng.random() < rho else self.ask(t, q if isinstance(q, str) else self.text[q])
+        return int(u[1] * 5) if u[0] < rho else self.ask(t, q if isinstance(q, str) else self.text[q])
 
 
 def load(ents: pl.DataFrame, qs: pl.DataFrame, pcfg: dict[str, Any], **options: Any) -> Player:

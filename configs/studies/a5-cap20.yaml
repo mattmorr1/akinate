@@ -1,0 +1,11 @@
+# 03 A5: EIG vs half-split vs random under a strict 20-question cap (no extension after a wrong guess).
+model:
+  engine: {t_max: 20, extend: 0}
+eval:
+  fixed: {gamma: 0.0, tau_guess: 0.8}   # v4 knobs (train/runs/2026-11-15-eval-full-tmax30): no per-arm retuning
+  reference: null
+  stack: []
+  t_max: []
+  rho: [0.1]
+  systems: [Full, B4 half-split question, B0 random question]
+  primary: {targets: popularity, rho: 0.1, contrasts: [[Full, B4 half-split question], [Full, B0 random question]]}

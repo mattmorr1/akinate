@@ -6,9 +6,11 @@ baselines (E-05). Each run is written by `make eval SLUG=...` or `make guesser M
 ```
 train/runs/<YYYY-MM-DD>-eval-<corpus>[-<slug>]/
   config.yaml        # resolved model + eval config, provenance, tuned knobs (tracked)
-  metrics.json       # tuning grid and test rows (tracked)
+  metrics.json       # tuning grid, test rows and primary contrasts (tracked)
+  split.json         # tuning/test QIDs, seeds, entity/question/label/theta hashes (eval runs, tracked)
+  compare-<A>.md     # `make compare A=<A> B=<this run>` paired differences (tracked)
   transcripts.jsonl  # guesser runs only (tracked)
-  artifacts/         # gitignored
+  artifacts/         # gitignored: traces.parquet, one row per game (asked, answers, target rank per turn, guesses)
 ```
 
 Rules:

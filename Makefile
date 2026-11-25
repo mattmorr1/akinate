@@ -1,5 +1,5 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
-.PHONY: pilot corpus label label-b adjudicate theta stack audit articles player mine eval guesser infra bundle serve upload \
+.PHONY: pilot corpus label label-b adjudicate theta stack audit articles player mine eval compare guesser infra bundle serve upload \
 	deploy test lint sast
 
 pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
@@ -35,8 +35,11 @@ player:  ## E-04 dense player answers (Ollama on matt-pc, hours) -> labels_playe
 mine:  ## question mining: LLM proposals for look-alike clusters, ranked by in-cluster EIG -> data/interim/mine/
 	uv run python -m aki.labeling.mine
 
-eval:  ## 02 §5 simulated players, reports/eval.md; SLUG=x -> train/runs/<date>-eval-<corpus>-x/
-	uv run python -m aki.eval.run $(SLUG)
+eval:  ## 02 §5 simulated players, reports/eval.md; SLUG=x -> train/runs/<date>-eval-<corpus>-x/; STUDY=configs/studies/y.yaml
+	uv run python -m aki.eval.run $(SLUG) $(if $(STUDY),--study $(STUDY))
+
+compare:  ## paired B - A on two eval runs' traces (same targets and noise keys): A=run_dir B=run_dir
+	uv run python -m aki.eval.stats $(A) $(B)
 
 guesser:  ## E-05 LLM guesser vs the player sim: MODE=bank|free -> train/runs/<date>-guesser-<mode>/
 	uv run python -m aki.eval.guesser $(MODE)

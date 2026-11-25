@@ -48,7 +48,7 @@ def test_player_answers_per_cell_cached_with_rho(tmp_path: Path) -> None:
     assert "x" * 10 + "\n" in seen[0]["messages"][0]["content"] and "x" * 11 not in seen[0]["messages"][0]["content"]
     assert p.ask(1, sci) == UNKNOWN and p.failed == {(1, sci)} and "(no article)" in p.system[1]
     rng = np.random.default_rng(0)
-    assert {p.answer(rng, 0, 0, 1.0) for _ in range(200)} == set(range(5))
+    assert {p.answer(rng.random(3), 0, 0, 1.0) for _ in range(200)} == set(range(5))
 
 
 def test_matrix_marks_uncovered_cells() -> None:

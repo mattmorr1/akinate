@@ -8,7 +8,7 @@ Akinator-style Bayesian guesser over ~2k Wikidata entities (DS340). The design d
 | Path | What lives there | Tracked? |
 |---|---|---|
 | `planning/` | 00 overview, 01 corpus, 02 core (labels, θ, engine, eval, app), 03 validation and ablation protocol. Tickets are `D-`/`L-`/`S-`/`E-`/`A-` | yes |
-| `configs/` | All knobs and seeds (YAML). Code holds no tunable constants | yes |
+| `configs/` | All knobs and seeds (YAML). Code holds no tunable constants. `studies/` = 03 ablation overlays | yes |
 | `src/aki/` | Library code, one subpackage per stage (`data`, `labeling`, `model`, `eval`, `app`); `net.py` (cached HTTP + retries) and `report.py` (markdown tables) are shared | yes |
 | `tests/` | pytest, one `test_<module>.py` per module | yes |
 | `data/` | **All** data artifacts: `raw/` (immutable downloads), `interim/`, `processed/`. See `data/README.md` | README only |
@@ -29,7 +29,8 @@ make stack       # supervised-theta candidates, CV log-loss on gold cells -> rep
 make articles    # enwiki article text per entity (player sim source; cached)
 make player      # dense article-reading player answers (Ollama, hours) -> labels_player.parquet; needed by `sim: player`
 make mine        # LLM question proposals for look-alike clusters, ranked by in-cluster EIG (review by hand)
-make eval        # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>[-SLUG]/
+make eval        # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>[-SLUG]/; STUDY=configs/studies/x.yaml
+make compare     # paired B - A between two eval runs' traces (A=run B=run), e.g. the A2 player arms
 make guesser     # LLM-as-asker baselines vs the player sim, MODE=bank|free
 make bundle      # frozen serving bundle (theta + tuned knobs of RUN) -> data/bundles/$(VERSION)/ (default v4)
 make serve       # local game on :8080; make infra (once), upload, deploy ship it to Cloud Run

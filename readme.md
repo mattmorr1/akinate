@@ -20,11 +20,12 @@ Current results (v4 bundle, 1,000 paired test games, 30 questions plus 5 per wro
 
 | Targets | Answer noise rho | Success | Random-question baseline |
 |---|---|---|---|
-| popularity-weighted | 0.0 | 0.812 | 0.144 |
-| popularity-weighted | 0.1 | 0.756 | 0.112 |
-| uniform | 0.0 | 0.762 | 0.131 |
+| popularity-weighted | 0.0 | 0.792 | 0.142 |
+| popularity-weighted | 0.1 | 0.725 | 0.116 |
+| uniform | 0.0 | 0.763 | 0.118 |
 
-These are simulator numbers. `planning/03` explains why they are development diagnostics, not an independent test.
+These are simulator numbers from `train/runs/2026-11-25-eval-full-crn`. `planning/03` explains why they are development
+diagnostics, not an independent test; its ablations run as `make eval STUDY=configs/studies/<arm>.yaml`.
 
 ## Setup
 

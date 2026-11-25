@@ -1,13 +1,15 @@
-"""Eval runner (E-02, planning/02 §5): tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
-Games are paired: game k uses rng([seed, k]) in every system, so targets and answer noise draws line up."""
+"""Eval runner (E-02, planning/02 §5, 03): tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
+Arms are paired by common random numbers: answer and category noise are keyed by (response seed, attempt, target)."""
 
+import argparse
+import functools
 import hashlib
 import json
 import math
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,7 @@ from aki import config
 from aki.data import schema
 from aki.data.schema import CATEGORIES, category_codes, split
 from aki.eval import player, sim
+from aki.eval.stats import cluster_diff, holm
 from aki.labeling.ollama import ANSWERS
 from aki.model import engine as en
 from aki.model import stack
@@ -31,33 +34,89 @@ from aki.report import header, md
 type F64 = npt.NDArray[np.float64]
 type I64 = npt.NDArray[np.int64]
 type I8 = npt.NDArray[np.int8]
-type Answer = Callable[[np.random.Generator, int, int, float], int]  # (rng, target, question, rho) -> code
-type Mask = npt.NDArray[np.bool_]
+type Bool = npt.NDArray[np.bool_]
+type Answer = Callable[[F64, int, int, float], int]  # (this question's 3 keyed uniforms, target, question, rho) -> code
+type Mask = Bool
 type System = tuple[F64, F64, F64, F64, en.EngineConfig, str, bool, Mask | None]  # ..., policy, hard, never
 N_CAT = len(CATEGORIES)
+NAN = float("nan")
+VARIANT_KEYS = {"name", "map", "reliability", "drop", "drop_annotators"}
 
 
-def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float,
+@dataclass(slots=True)
+class Trace:
+    """One game. ranks: the target's rank after the category turn and after each question; conf: pi at each guess."""
+    won: bool = False
+    turns: int = 0
+    wrong_sure: int = 0  # rejected guesses made at pi >= tau_guess, not forced by the budget or the EIG floor
+    asked: list[int] = field(default_factory=list[int])
+    answers: list[int] = field(default_factory=list[int])
+    ranks: list[int] = field(default_factory=list[int])
+    guessed: list[int] = field(default_factory=list[int])
+    conf: list[float] = field(default_factory=list[float])
+
+
+@dataclass(frozen=True, slots=True)
+class Games:
+    target: I64
+    rep: I64  # attempt: k-th game on this target, which picks its noise draws
+    ok: Bool
+    turns: I64
+    guesses: I64  # -1 where the player does not report them (LLM guesser)
+    wrong_sure: I64  # -1 likewise
+    traces: list[Trace]
+
+    @classmethod
+    def of(cls, tg: I64, rep: I64, tr: list[Trace]) -> "Games":
+        return cls(tg, rep, np.array([t.won for t in tr], np.bool_), np.array([t.turns for t in tr], np.int64),
+                   np.array([len(t.guessed) for t in tr], np.int64), np.array([t.wrong_sure for t in tr], np.int64), tr)
+
+
+def draws(seed: int, rep: int, target: int, m: int) -> tuple[F64, np.random.Generator]:
+    """3 uniforms per question (last row: category turn), the same whatever a policy asks first; plus policy draws."""
+    u = np.random.default_rng([seed, 0, rep, target]).random((m + 1, 3))
+    return u, np.random.default_rng([seed, 1, rep, target])
+
+
+def attempts(tg: I64) -> I64:
+    """0-based occurrence of each target within tg: a repeat or census attempt draws fresh noise."""
+    o = np.argsort(tg, kind="stable")
+    s, i = tg[o], np.arange(len(tg))
+    out = np.empty(len(tg), np.int64)
+    out[o] = i - np.maximum.accumulate(np.where(np.r_[True, s[1:] != s[:-1]], i, 0))
+    return out
+
+
+def play(target: int, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float, u: F64,
          rng: np.random.Generator, cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False,
-         never: Mask | None = None) -> tuple[bool, int]:
-    """(success, questions asked). Category turn first and the EIG stop rule in every system; baselines swap the
-    question policy (random | half split) or the update (hard elimination). `never` questions start as asked."""
-    g = en.new_game(lp, theta.shape[1], cfg)
+         never: Mask | None = None) -> Trace:
+    """Category turn first and the EIG stop rule in every system; baselines swap the question policy (random | half
+    split) or the update (hard elimination). `never` questions start as asked."""
+    g, tr = en.new_game(lp, theta.shape[1], cfg), Trace()
     if never is not None:
         g.asked |= never
-    en.observe_category(g, cat, sim.category(rng, int(cat[target]), N_CAT, p_cat_sim, rho), N_CAT, cfg.p_cat)
+    en.observe_category(g, cat, sim.category(u[-1], int(cat[target]), N_CAT, p_cat_sim, rho), N_CAT, cfg.p_cat)
+    tr.ranks.append(int((g.log_pi > g.log_pi[target]).sum()))
     while True:
         e = en.eig(g, theta, h, C)
         if (i := en.maybe_guess(g, float(e.max()), cfg)) is not None:
-            if i == target:
-                return True, g.turn
+            tr.guessed.append(i)
+            tr.conf.append(float(np.exp(g.log_pi[i])))
+            tr.turns, tr.won = g.turn, i == target
+            if tr.won:
+                return tr
+            tr.wrong_sure += int(g.log_pi[i] >= np.log(cfg.tau_guess))
             en.reject(g, i, cfg)
             if g.guesses_left == 0:
-                return False, g.turn
+                return tr
             continue
         j = int(rng.choice(np.flatnonzero(~g.asked))) if policy == "random" else int(e.argmax()) if policy == "eig" \
             else int(np.where(g.asked, np.inf, np.abs(np.exp(g.log_pi) @ theta - 0.5)).argmin())
-        (eliminate if hard else en.observe)(g, theta, C, j, ans(rng, target, j, rho))
+        a = ans(u[j], target, j, rho)
+        (eliminate if hard else en.observe)(g, theta, C, j, a)
+        tr.asked.append(j)
+        tr.answers.append(a)
+        tr.ranks.append(int((g.log_pi > g.log_pi[target]).sum()))
 
 
 def eliminate(g: en.Game, theta: F64, _C: F64, j: int, a: int) -> None:
@@ -80,32 +139,56 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (p + z * z / (2 * n)) / d - half, (p + z * z / (2 * n)) / d + half
 
 
-def mcnemar(a: npt.NDArray[np.bool_], b: npt.NDArray[np.bool_]) -> float:
-    """Exact two-sided p on discordant pairs."""
-    n01, n10 = int((~a & b).sum()), int((a & ~b).sum())
-    n, k = n01 + n10, min(n01, n10)
-    return 1.0 if n == 0 else min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2**n)
-
-
-def summarize(ok: npt.NDArray[np.bool_], qn: npt.NDArray[np.int64], boots: int, seed: int) -> dict[str, Any]:
+def summarize(gm: Games, cat: I64, boots: int, seed: int) -> dict[str, Any]:
+    """Primary success plus 03's secondary endpoints; `questions` is over successful games, `questions_all` over all."""
+    ok, qa, tc = gm.ok, gm.turns.astype(np.float64), cat[gm.target]
     lo, hi = wilson(int(ok.sum()), len(ok))
-    succ = qn[ok].astype(np.float64)
-    bs = np.random.default_rng(seed).choice(succ, (boots, len(succ))).mean(1) if len(succ) else np.array([np.nan])
+    succ = qa[ok]
+    bs = np.random.default_rng(seed).choice(succ, (boots, len(succ))).mean(1) if len(succ) else np.array([NAN])
+    _, inv = np.unique(gm.target, return_inverse=True)
+    per = np.bincount(inv, ok) / np.bincount(inv)
     return {"n": len(ok), "success": float(ok.mean()), "success_ci": [lo, hi],
-            "questions": float(succ.mean()) if len(succ) else float("nan"),
-            "questions_ci": [float(np.quantile(bs, 0.025)), float(np.quantile(bs, 0.975))]}
+            "questions": float(succ.mean()) if len(succ) else NAN,
+            "questions_ci": [float(np.quantile(bs, 0.025)), float(np.quantile(bs, 0.975))],
+            "questions_all": float(qa.mean()), "questions_p90": float(np.quantile(qa, 0.9)),
+            "first_guess": float((ok & (gm.guesses == 1)).mean()) if (gm.guesses >= 0).all() else NAN,
+            **{f"success@{t}": float((ok & (gm.turns <= t)).mean()) for t in (10, 20, 30)},
+            "wrong_sure": float(gm.wrong_sure.mean()) if (gm.wrong_sure >= 0).all() else NAN,
+            "macro_entity": float(per.mean()), "all_fail": float((per == 0).mean()),
+            **{f"success_{c}": float(ok[tc == k].mean()) if (tc == k).any() else NAN for k, c in enumerate(CATEGORIES)}}
 
 
 def run(tg: I64, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans: Answer, rho: float, seed: int,
         cat: I64, p_cat_sim: float, policy: str = "eig", hard: bool = False, never: Mask | None = None,
-        workers: int = 1) -> tuple[npt.NDArray[np.bool_], I64]:
-    """Games in parallel only for the player sim (I/O-bound on Ollama); pairing survives since rng is per game."""
-    def one(k: int) -> tuple[bool, int]:
-        return play(int(tg[k]), theta, h, C, lp, cfg, ans, rho, np.random.default_rng([seed, k]), cat, p_cat_sim,
-                    policy, hard, never)
+        workers: int = 1) -> Games:
+    """Games in parallel only for the live player (I/O-bound on Ollama); pairing survives since draws are keyed."""
+    rep = attempts(tg)
+
+    def one(k: int) -> Trace:
+        u, rng = draws(seed, int(rep[k]), int(tg[k]), theta.shape[1])
+        return play(int(tg[k]), theta, h, C, lp, cfg, ans, rho, u, rng, cat, p_cat_sim, policy, hard, never)
     with ThreadPoolExecutor(workers) as ex:
-        res = list(ex.map(one, range(len(tg))))
-    return np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64)
+        return Games.of(tg, rep, list(ex.map(one, range(len(tg)))))
+
+
+def trace_frame(targets: str, rho: float, system: str, gm: Games) -> pl.DataFrame:
+    t, ls = gm.traces, pl.List
+    return pl.DataFrame({
+        "game": np.arange(len(t)), "target": gm.target, "rep": gm.rep, "ok": gm.ok, "turns": gm.turns,
+        "guesses": gm.guesses, "wrong_sure": gm.wrong_sure, "asked": [x.asked for x in t],
+        "answers": [x.answers for x in t], "ranks": [x.ranks for x in t], "guessed": [x.guessed for x in t],
+        "conf": [x.conf for x in t]}, schema_overrides={"asked": ls(pl.Int16), "answers": ls(pl.Int8),
+                                                       "ranks": ls(pl.Int32), "guessed": ls(pl.Int32),
+                                                       "conf": ls(pl.Float32)}
+    ).with_columns(targets=pl.lit(targets), rho=pl.lit(rho), system=pl.lit(system))
+
+
+def p_cat(p: float) -> float:
+    """Model p_cat in [1/n, 1): 1/n is no category evidence (values within 1e-3 snap to it); 1 would log 0."""
+    p = 1 / N_CAT if abs(p - 1 / N_CAT) < 1e-3 else float(p)
+    if not 1 / N_CAT <= p < 1:
+        raise ValueError(f"p_cat {p} outside [1/{N_CAT}, 1)")
+    return p
 
 
 def quality(theta: F64, A: npt.NDArray[np.int8], C: F64) -> dict[str, float]:
@@ -148,16 +231,16 @@ def simulator(ecfg: dict[str, Any], ents: pl.DataFrame, qs: pl.DataFrame, wd: pl
         # ponytail: cells the dense run skipped answer like a cooperative player: other category -> no, else unknown
         filled = np.where(pans >= 0, pans, np.where(applicable(ents, qs), player.UNKNOWN, NO))
 
-        def dense(rng: np.random.Generator, t: int, j: int, rho: float) -> int:
-            return int(rng.integers(5)) if rng.random() < rho + extra[j] else int(filled[t, j])
+        def dense(u: F64, t: int, j: int, rho: float) -> int:
+            return int(u[1] * 5) if u[0] < rho + extra[j] else int(filled[t, j])
         ans, desc = dense, f"{pl_lab['source'][0]} (enwiki article, dense labels_player)" + (
             " + Wikidata numeric facts" if hyb else "")
     else:
         lab_b, pans, C_sim = rd("llm_b"), None, np.asarray(ecfg["C_sim"], np.float64)
         sim_src, th_sim = lab_b["source"][0], sim.theta_sim(ents, qs, wd, lab_b, srcs, tc)
 
-        def llm_b(rng: np.random.Generator, t: int, j: int, rho: float) -> int:
-            return sim.answer(rng, float(th_sim[t, j]), C_sim, rho + extra[j])
+        def llm_b(u: F64, t: int, j: int, rho: float) -> int:
+            return sim.answer(u, float(th_sim[t, j]), C_sim, rho + extra[j])
         ans, desc = llm_b, "wikidata + labels_llm_b (raw map)"
     if sim_src in srcs:
         raise ValueError(f"the simulator's model {sim_src} also labeled theta {srcs}; use a different family")
@@ -180,68 +263,99 @@ def bundle(ref: Path, ents: pl.DataFrame, qs: pl.DataFrame, na: float
     return f"{rm['version']} bundle", th, lp, C, cfg, nv
 
 
-def main() -> None:
-    mcfg, ecfg = config.load("model.yaml"), config.load("eval.yaml")
+def _sha(xs: Iterable[str]) -> str:
+    return hashlib.sha256("\n".join(xs).encode()).hexdigest()
+
+
+def main(argv: list[str]) -> None:
+    ap = argparse.ArgumentParser(prog="aki.eval.run")
+    ap.add_argument("slug", nargs="?", default="")
+    ap.add_argument("--study", help="YAML with model:/eval: sections deep-merged over configs/ (configs/studies/)")
+    args = ap.parse_args(argv)
+    mcfg, ecfg = config.study(args.study, "model.yaml", "eval.yaml")
+    if mcfg["theta"] != config.load("model.yaml")["theta"]:
+        raise ValueError("a study cannot change model.theta (Full is theta.npy as built); use eval.theta_variants")
     corpus, tc, seed, n = config.ROOT / mcfg["corpus_dir"], mcfg["theta"], ecfg["seed"], ecfg["n_games"]
+    tseed, rseed, boots = ecfg["seeds"]["target"], ecfg["seeds"]["response"], ecfg["bootstrap"]
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
 
+    @functools.cache
     def rd(p: str) -> pl.DataFrame:
         return schema.read_labels(corpus / f"labels_{p}.parquet", ents)
 
-    wd, ens = rd("wikidata"), list[str](ecfg.get("ensemble") or [])
-    lab = {p: rd(p) for p in sorted({*tc["sources"], *ens})}
-    srcs = [lab[p]["source"][0] for p in tc["sources"]]
+    wd, ens, rc = rd("wikidata"), list[str](ecfg.get("ensemble") or []), dict[str, Any](tc.get("reliability") or {})
+    srcs, rel_on = [rd(p)["source"][0] for p in tc["sources"]], bool(rc.get("enabled"))
     floor = mcfg["emission"]["floor"]
     C = en.emission(mcfg["emission"]["C"], floor)
     full = schema.load_theta(corpus, ents).astype(np.float64)
-    cal = assemble(ents, qs, wd, [lab[p] for p in tc["sources"]], np.load(corpus / "calibration_c.npy"), tc).astype(
-        np.float64)
-    raw = assemble(ents, qs, wd, [lab[p] for p in tc["sources"]], tc["raw_map"], tc).astype(np.float64)
-    rel_on = bool(tc.get("reliability", {}).get("enabled"))
     tune, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
     never = en.excluded(qs["question_key"].to_list(), mcfg.get("exclude_questions"))
     ans, sim_desc, sim_src, pans = simulator(ecfg, ents, qs, wd, rd, srcs, tc)
     sl = ents["sitelinks"].to_numpy().astype(np.float64)
     base = en.EngineConfig.from_dict(mcfg["engine"])
+    base = replace(base, p_cat=p_cat(base.p_cat))
     cat, pcs, eps = category_codes(ents), ecfg["p_cat_sim"], mcfg["prior"]["epsilon"]
 
-    h_full, tune_tg = en.h_theta(full, C), targets(tune, sl, ecfg["gamma_sim"], n, seed, popular=True)
-    grid: list[dict[str, Any]] = [{"gamma": g, "tau_guess": t, **summarize(*run(
-        tune_tg, full, h_full, C, log_prior(sl, g, eps), replace(base, tau_guess=t), ans, ecfg["tune_rho"], seed, cat,
-        pcs, never=never), ecfg["bootstrap"], seed)} for g in ecfg["grid"]["gamma"] for t in ecfg["grid"]["tau_guess"]]
-    best = max(grid, key=lambda r: (r["success"], -r["questions"]))
+    h_full = en.h_theta(full, C)
+    if fx := ecfg.get("fixed"):  # frozen knobs: sensitivity studies must not retune per arm (03 A2)
+        grid, best = list[dict[str, Any]](), {"gamma": fx["gamma"], "tau_guess": fx["tau_guess"]}
+    else:
+        tune_tg = targets(tune, sl, ecfg["gamma_sim"], n, tseed, popular=True)
+        gg = ecfg["grid"]
+        grid = [{"gamma": g, "tau_guess": t, **summarize(run(
+            tune_tg, full, h_full, C, log_prior(sl, g, eps), replace(base, tau_guess=t), ans, ecfg["tune_rho"], rseed,
+            cat, pcs, never=never), cat, boots, rseed)} for g in gg["gamma"] for t in gg["tau_guess"]]
+        best = max(grid, key=lambda r: (r["success"], -r["questions"]))
     cfg = replace(base, tau_guess=best["tau_guess"])
     lp = log_prior(sl, best["gamma"], eps)
 
     def system(th: F64 = full, c: F64 = C, p: F64 = lp, e: en.EngineConfig = cfg, policy: str = "eig",
                hard: bool = False, nv: Mask | None = never) -> System:
-        return th, en.h_theta(th, c), c, p, e, policy, hard, nv
+        return th, (h_full if th is full and c is C else en.h_theta(th, c)), c, p, e, policy, hard, nv
+
+    def variant(v: dict[str, Any]) -> tuple[F64, list[str]]:
+        """theta rebuilt in memory (theta.npy untouched) and the label profiles behind it."""
+        if bad := set(v) - VARIANT_KEYS:
+            raise ValueError(f"theta_variants {v.get('name')}: unknown keys {sorted(bad)}")
+        drop = set[str](v.get("drop") or [])
+        kept = [p for p in tc["sources"] if p not in drop]
+        ann = [a for a in list[str](rc.get("annotators") or []) if a not in drop | set(v.get("drop_annotators") or [])]
+        rel = fit_reliability(ents, qs, corpus, kept, {**rc, "annotators": ann}, ecfg) \
+            if v.get("reliability", rel_on) else None
+        c = np.load(corpus / "calibration_c.npy") if v.get("map", "raw") == "calibrated" else tc["raw_map"]
+        return assemble(ents, qs, wd, [rd(p) for p in kept], c, tc, rel).astype(np.float64), [*kept, *(
+            ann if rel else [])]
+
+    keep = set[str](ecfg.get("systems") or [])
+
+    def want(name: str) -> bool:  # skip building (and loading the artifacts of) systems the run drops
+        return not keep or name in keep
     systems: dict[str, System] = {
         "Full": system(),
-        "Calibrated c": system(cal),
-        **({"Raw map (no reliability)": system(raw)} if rel_on else {}),
         "Full, gamma=0": system(p=log_prior(sl, 0.0, eps)),
         **{f"Full, t_max {t}": system(e=replace(cfg, t_max=t)) for t in list[int](ecfg.get("t_max") or [])},
+        **{f"Full, p_cat {p_cat(p):.3g}": system(e=replace(cfg, p_cat=p_cat(p))) for p in list[float](
+            ecfg.get("p_cat") or [])},
         "B0 random question": system(policy="random"),
         "B2 prior only": system(e=replace(cfg, t_max=0, extend=0)),  # guesses straight after the category turn
         "B3 hard elimination": system(hard=True),
         "B4 half-split question": system(policy="half")}
+    full_lin = [*list[str](tc["sources"]), *(list[str](rc.get("annotators") or []) if rel_on else [])]
+    lineage: dict[str, list[str] | None] = {}
     if never.any():
         systems["Full, all questions"] = system(nv=None)
-    rc: dict[str, Any] = tc.get("reliability") or {}
-    for s in list[str](ecfg.get("ablate_sources") or []):  # theta refit as if source s had never labeled anything
-        kept, ann = [p for p in tc["sources"] if p != s], [a for a in list[str](rc["annotators"]) if a != s]
-        rel = fit_reliability(ents, qs, corpus, kept, {**rc, "annotators": ann}, ecfg) if rel_on else None
-        systems[f"Full, no {s} labels"] = system(assemble(ents, qs, wd, [lab[p] for p in kept], tc["raw_map"], tc,
-                                                          rel).astype(np.float64))
+    for v in (v for v in list[dict[str, Any]](ecfg.get("theta_variants") or []) if want(v["name"])):
+        th, lineage[v["name"]] = variant(v)
+        systems[v["name"]] = system(th)
     if kinds := list[str](ecfg.get("stack") or []):  # supervised theta (aki.model.stack), fit on gold cells only
         sc: dict[str, Any] = tc["stack"]
         if leaked := [p for p in sc["sources"] if rd(p)["source"][0] == sim_src]:
             raise ValueError(f"stack features {leaked} are the simulator's own model")
         _, _, cs, jr, hard = stack.load(mcfg)
-        for k in kinds:
+        for k in (k for k in kinds if want(f"Stack: {k}")):
             systems[f"Stack: {k}"] = system(stack.theta(cs, full.shape, stack.fitter(sc, k), sc, tc, jr, hard).astype(
                 np.float64))
+            lineage[f"Stack: {k}"] = [*sc["sources"], sc["judge"]]
     report: list[str] = []
     if pans is not None:  # theta -> player-answer channel, fit on tuning entities only
         C_fit = en.fit_emission(full[tune], pans[tune], floor)
@@ -249,61 +363,107 @@ def main() -> None:
         report += ["## Fitted emission (tuning entities; rows: truth no, yes)", md(
             [{"C": k, **{a: float(v) for a, v in zip(ANSWERS, r, strict=True)}}
              for k, m in (("config", C), ("fit", C_fit)) for r in m])]
-    if ens:  # mean of the raw map over several labelers; flagged when one of them is the simulator's own model
-        th_e = assemble(ents, qs, wd, [lab[p] for p in ens], tc["raw_map"], tc).astype(np.float64)
-        leak = " (shares the simulator's model)" if sim_src in [lab[p]["source"][0] for p in ens] else ""
-        systems["Ensemble " + "+".join(ens) + leak] = system(th_e)
+    if ens and want("Ensemble " + "+".join(ens)):  # raw-map mean over labelers: a simulator-overlap diagnostic
+        name = "Ensemble " + "+".join(ens)
+        systems[name], lineage[name] = system(assemble(ents, qs, wd, [rd(p) for p in ens], tc["raw_map"], tc).astype(
+            np.float64)), ens
     if ref := ecfg.get("reference"):
         name, th_ref, lp_ref, C_ref, e_ref, nv_ref = bundle(config.ROOT / ref, ents, qs, float(tc["na"]))
-        systems[name] = system(th_ref, C_ref, lp_ref, e_ref, nv=nv_ref)
-    if keep := ecfg.get("systems"):
+        systems[name], lineage[name] = system(th_ref, C_ref, lp_ref, e_ref, nv=nv_ref), None
+    if keep:
         systems = {k: v for k, v in systems.items() if k in keep}
+    if "Full" not in systems:
+        raise ValueError("eval.systems must keep Full: every paired difference is against it")
+    def model(src: str) -> str:  # "llm:llama3.1:8b", "player:llama3.1:8b" -> "llama3.1:8b"
+        return src.split(":", 1)[-1]
+    shares = {k: None if (lin := lineage.get(k, full_lin)) is None else any(
+        model(rd(p)["source"][0]) == model(sim_src) for p in lin) for k in systems}
     if pans is not None:
-        thetas = {k: v[0] for k, v in systems.items()
-                  if k == "Full" or k.startswith(("Calibrated", "Ensemble", "Raw", "Full, no "))}
+        thetas = {k: systems[k][0] for k in systems if k == "Full" or lineage.get(k) is not None}
         report += ["## Label quality vs player (test entities, applicable cells)",
                    md([{"theta": k, **quality(th[test], pans[test], C)} for k, th in thetas.items()])]
 
-    rows: list[dict[str, Any]] = []
-    for popular in (True, False):
-        tg = targets(test, sl, ecfg["gamma_sim"], n, seed, popular)
+    sets = {"popularity": targets(test, sl, ecfg["gamma_sim"], n, tseed, True),
+            "uniform": np.repeat(test, c) if (c := ecfg.get("census")) else targets(test, sl, 0, n, tseed, False)}
+    pc: dict[str, Any] = ecfg.get("primary") or {}
+    contrasts = [(str(a), str(b)) for a, b in list[list[str]](pc.get("contrasts") or [])]
+    if missing := {k for x in contrasts for k in x} - set(systems):
+        raise ValueError(f"primary contrasts name systems not in this run: {sorted(missing)}")
+    if contrasts and (pc["targets"] not in sets or pc["rho"] not in ecfg["rho"]):
+        raise ValueError(f"primary condition {pc['targets']}, rho {pc['rho']} is not evaluated")
+    rows, prim, frames = list[dict[str, Any]](), list[dict[str, Any]](), list[pl.DataFrame]()
+    for tname, tg in sets.items():
         for rho in ecfg["rho"]:
-            out = {k: run(tg, th, h, c, p, e, ans, rho, seed, cat, pcs, pol, hd, nv)
+            out = {k: run(tg, th, h, c, p, e, ans, rho, rseed, cat, pcs, pol, hd, nv)
                    for k, (th, h, c, p, e, pol, hd, nv) in systems.items()}
-            rows += [{"targets": "popularity" if popular else "uniform", "rho": rho, "system": k,
-                      **summarize(*v, ecfg["bootstrap"], seed),
-                      "p_vs_full": mcnemar(out["Full"][0], v[0]) if k != "Full" else float("nan")}
-                     for k, v in out.items()]
+            f = out["Full"].ok.astype(np.float64)
+            for k, gm in out.items():
+                d = cluster_diff(tg, f, gm.ok.astype(np.float64), boots, rseed) if k != "Full" else {
+                    "diff": NAN, "diff_ci": None, "p": NAN}
+                rows.append({"targets": tname, "rho": rho, "system": k, "shares_sim_model": shares[k],
+                             **summarize(gm, cat, boots, rseed), "diff_vs_full": d["diff"], "diff_ci": d["diff_ci"],
+                             "p_vs_full": d["p"]})
+                frames.append(trace_frame(tname, rho, k, gm))
+            if tname == pc.get("targets") and rho == pc.get("rho"):
+                for a, b in contrasts:
+                    s, q = (cluster_diff(tg, getattr(out[a], m).astype(np.float64), getattr(out[b], m).astype(
+                        np.float64), boots, rseed) for m in ("ok", "turns"))
+                    prim.append({"contrast": f"{b} - {a}", "success_b": float(out[b].ok.mean()), "diff": s["diff"],
+                                 "diff_ci": s["diff_ci"], "p": s["p"], "dq_all": q["diff"], "dq_ci": q["diff_ci"]})
+    for r, p in zip(prim, holm([r["p"] for r in prim]), strict=True):
+        r["p_holm"] = p
 
-    slug = f"-{sys.argv[1]}" if len(sys.argv) > 1 else ""
+    slug = f"-{args.slug or Path(args.study or '').stem}".rstrip("-")
     run_dir = config.ROOT / "train/runs" / f"{date.today()}-eval-{corpus.name}{slug}"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    prov = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(), "corpus": mcfg["corpus_dir"],
-            "llm": ", ".join(srcs), "sim": sim_desc,
-            "theta_sha256": hashlib.sha256(np.load(corpus / "theta.npy").tobytes()).hexdigest()}
+    (run_dir / "artifacts").mkdir(parents=True, exist_ok=True)
+    qids, theta_sha = ents["qid"].to_list(), hashlib.sha256(np.load(corpus / "theta.npy").tobytes()).hexdigest()
+    manifest = {"split_seed": seed, "tune_frac": ecfg["tune_frac"], "seeds": ecfg["seeds"],
+                "census": ecfg.get("census"),
+                "entities_sha256": schema.corpus_sha(ents), "questions_sha256": _sha(qs["question_key"].to_list()),
+                "split_sha256": _sha(["tune", *(qids[i] for i in tune), "test", *(qids[i] for i in test)]),
+                "theta_sha256": theta_sha, "labels_sha256": {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f
+                                                             in sorted(corpus.glob("labels_*.parquet"))},
+                "tune": [qids[i] for i in tune], "test": [qids[i] for i in test]}
+    prov = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(), "study": args.study,
+            "corpus": mcfg["corpus_dir"], "llm": ", ".join(srcs), "sim": sim_desc, "theta_sha256": theta_sha,
+            "split_sha256": manifest["split_sha256"], "seeds": f"split {seed}, target {tseed}, response {rseed}"}
+    (run_dir / "split.json").write_text(json.dumps(manifest, indent=1))
     (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "provenance": prov, "tuned": {
         "gamma": best["gamma"], "tau_guess": best["tau_guess"]}}, sort_keys=False))
-    (run_dir / "metrics.json").write_text(json.dumps({"provenance": prov, "tuning": grid, "test": rows}, indent=1))
-    cols = ("targets", "rho", "system", "success", "success_ci", "questions", "questions_ci", "p_vs_full")
+    (run_dir / "metrics.json").write_text(json.dumps({"provenance": prov, "tuning": grid, "test": rows,
+                                                      "primary": prim}, indent=1))
+    tr = pl.concat(frames)
+    tr.with_columns(target_qid=pl.Series(qids).gather(tr["target"])).write_parquet(run_dir / "artifacts/traces.parquet")
+    cols = ("targets", "rho", "system", "success", "success_ci", "questions_all", "questions", "diff_vs_full",
+            "diff_ci", "p_vs_full", "shares_sim_model")
+    sec = ("targets", "rho", "system", "first_guess", "success@10", "success@20", "success@30", "questions_p90",
+           "wrong_sure", "macro_entity", "all_fail", *(f"success_{c}" for c in CATEGORIES))
     (config.ROOT / "reports/eval.md").write_text("\n\n".join([
         *header("Simulated-player evaluation", "make eval", prov),
-        f"Entities: {len(tune)} tuning / {len(test)} test, stratified by category. {n} games per condition, paired "
-        "across systems. Success = correct guess within the game (category turn first, not counted; 3 guesses; "
-        f"{cfg.t_max} questions unless the system says otherwise, +{cfg.extend} per rejected guess). "
-        "Questions = mean over successful games. CIs: Wilson (success), bootstrap (questions). "
-        "`p_vs_full`: exact McNemar on paired successes. "
-        f"{int(never.sum())} questions never asked (model.yaml exclude_questions) except in `Full, all questions`; "
-        f"extra slip by question kind on top of rho: {ecfg.get('rho_kind') or {}}.",
-        f"## Tuning (tuning split, popularity targets, rho = {ecfg['tune_rho']})",
-        f"Chosen: gamma = {best['gamma']}, tau_guess = {best['tau_guess']}.",
-        md([{k: r[k] for k in ("gamma", "tau_guess", "success", "success_ci", "questions")} for r in grid]),
+        f"Entities: {len(tune)} tuning / {len(test)} test, stratified by category. {n} games per condition"
+        + (f" ({c} attempts per test entity for uniform targets)" if (c := ecfg.get("census")) else "")
+        + ". Arms share targets and keyed answer noise (common random numbers). Success = correct guess within the "
+        f"game (category turn first, not counted; 3 guesses; {cfg.t_max} questions unless the system says otherwise, "
+        f"+{cfg.extend} per rejected guess). `questions` = mean over successful games, `questions_all` over all. "
+        "CIs: Wilson (success). `diff_vs_full`: paired success difference vs Full with a target-clustered bootstrap "
+        "CI and sign-flip p, exploratory (uncorrected). `shares_sim_model`: a label profile behind this theta "
+        f"(source or reliability annotator) is the simulator's model. {int(never.sum())} questions never asked "
+        "(model.yaml exclude_questions) except in `Full, all questions`; extra slip by question kind on top of rho: "
+        f"{ecfg.get('rho_kind') or {}}.",
+        *([f"## Primary contrasts ({pc['targets']} targets, rho = {pc['rho']}; Holm over this family)", md(prim)]
+          if prim else []),
+        *([f"## Tuning (tuning split, popularity targets, rho = {ecfg['tune_rho']})",
+           f"Chosen: gamma = {best['gamma']}, tau_guess = {best['tau_guess']}.",
+           md([{k: r[k] for k in ("gamma", "tau_guess", "success", "success_ci", "questions")} for r in grid])]
+          if grid else [f"## Tuning\n\nFixed by config: gamma = {best['gamma']}, tau_guess = {best['tau_guess']}."]),
         *report, "## Test split", md([{k: r[k] for k in cols} for r in rows]),
+        "## Secondary endpoints", md([{k: r[k] for k in sec} for r in rows]),
     ]) + "\n")
     print(f"tuned gamma={best['gamma']} tau={best['tau_guess']}; reports/eval.md, {run_dir}")
     for r in rows:
-        print(f"{r['targets']:>10} rho={r['rho']:.1f} {r['system']:<26} "
-              f"success={r['success']:.3f} q={r['questions']:.1f}")
+        print(f"{r['targets']:>10} rho={r['rho']:.1f} {r['system']:<32} success={r['success']:.3f} "
+              f"q_all={r['questions_all']:.1f} d={r['diff_vs_full']:+.3f}")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
