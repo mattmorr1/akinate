@@ -1,8 +1,5 @@
-"""LLM guesser baselines (E-05): an LLM plays the asker against the article-reading player under play()'s rules.
-
-bank: picks an unasked question of the named category by id (schema enum; player answers stay cached per cell).
-free: asks anything. Guesses are free text matched to corpus labels; an unmatched guess is spent.
-"""
+"""LLM guesser baselines (E-05) against the article-reading player under play()'s budget. bank: picks unasked bank
+questions by id; free: asks anything. Guesses are matched to corpus labels; an unmatched guess is spent."""
 
 import json
 import re
@@ -98,8 +95,8 @@ def main(mode: str) -> None:
     tuned = yaml.safe_load((config.ROOT / gc["run"] / "config.yaml").read_text())["tuned"]
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     lab = config.load("labeling.yaml")
-    llm = Ollama(OllamaConfig(host=gc["host"], model=gc["model"], cache_dir=config.ROOT / lab["cache_dir"],
-                              options=gc["options"], timeout_s=lab["timeout_s"], max_retries=gc["max_retries"]))
+    llm = Ollama(OllamaConfig.from_cfg(lab, gc["model"], host=gc["host"], options=gc["options"],
+                                       max_retries=gc["max_retries"]))
     gs, pl_sim, bank = Guesser(llm, ents, qs, mode == "bank"), player.load(ents, qs, ecfg["player"]), mode == "bank"
     cat, sl, text = category_codes(ents), ents["sitelinks"].to_numpy().astype(np.float64), qs["text"].to_list()
     _, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))

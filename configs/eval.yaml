@@ -14,7 +14,7 @@ t_max: [20, 25]           # extra Full systems with another question budget (sho
 ensemble: [llm, llm_b]    # extra system: theta = mean raw map over these label profiles; null to skip
 stack: []  # [logistic, gbdt] lost 2026-11-15 (see experiments). Extra system per kind: theta from aki.model.stack (theta.stack in model.yaml)
 ablate_sources: [claude]  # extra system per source: theta refit without it (sources and annotators)
-reference: data/bundles/v1  # served bundle replayed as its own system (its theta, prior, knobs)
+reference: data/bundles/v4  # served bundle replayed as its own system (its theta, prior, knobs)
 systems: null             # null = all; a list keeps only those (Full is needed for p_vs_full)
 sim: player               # llm_b: Wikidata + LLM-B raw map x C_sim | player: dense article-reading LLM answers (E-04)
 player:                   # `make player` -> labels_player.parquet; the live one-question path serves the guesser (E-05)

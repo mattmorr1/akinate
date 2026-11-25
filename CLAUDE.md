@@ -7,9 +7,9 @@ Akinator-style Bayesian guesser over ~2k Wikidata entities (DS340). The design d
 
 | Path | What lives there | Tracked? |
 |---|---|---|
-| `planning/` | 00 overview, 01 corpus, 02 core (labels, θ, engine, eval, app). Tickets are `D-`/`L-`/`S-`/`E-`/`A-` | yes |
+| `planning/` | 00 overview, 01 corpus, 02 core (labels, θ, engine, eval, app), 03 validation and ablation protocol. Tickets are `D-`/`L-`/`S-`/`E-`/`A-` | yes |
 | `configs/` | All knobs and seeds (YAML). Code holds no tunable constants | yes |
-| `src/aki/` | Library code, one subpackage per stage (`data`, `labeling`, `model`, `eval`, `app`) | yes |
+| `src/aki/` | Library code, one subpackage per stage (`data`, `labeling`, `model`, `eval`, `app`); `net.py` (cached HTTP + retries) and `report.py` (markdown tables) are shared | yes |
 | `tests/` | pytest, one `test_<module>.py` per module | yes |
 | `data/` | **All** data artifacts: `raw/` (immutable downloads), `interim/`, `processed/`. See `data/README.md` | README only |
 | `train/` | Model fitting runs (`train/runs/<date>-<slug>/`). See `train/README.md` | notes + configs |
@@ -19,18 +19,21 @@ Akinator-style Bayesian guesser over ~2k Wikidata entities (DS340). The design d
 ## Commands
 
 ```
-make pilot   # 01 §8 pilot corpus -> data/processed/pilot/ + reports/pilot_data_card.md
-make corpus  # 01 §3 full corpus -> data/processed/full/ + reports/data_card.md
-make label   # LLM labels via Ollama on matt-pc (tunnel: ssh -N -L 11435:127.0.0.1:11434 matt-pc); label-b = simulator LLM
-make theta   # calibration + theta.npy + reports/calibration.md
-make player  # dense article-reading player answers (Ollama, hours) -> labels_player.parquet; needed by `sim: player`
-make mine    # LLM question proposals for look-alike clusters, ranked by in-cluster EIG -> data/interim/mine/ (review by hand)
-make eval    # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>/
-make bundle  # frozen serving bundle (theta + tuned knobs of one eval run) -> data/bundles/$(VERSION)/
-make serve   # local game on :8080; make upload/deploy BUCKET=... ships it to Cloud Run
-make test    # pytest
-make lint    # ruff check + pyright --strict
-make sast    # deadcode + semgrep (p/python, p/secrets, p/dockerfile; metrics off)
+make pilot       # 01 §8 pilot corpus -> data/processed/pilot/ + reports/pilot_data_card.md
+make corpus      # 01 §3 full corpus -> data/processed/full/ + reports/data_card.md
+make label       # LLM labels via Ollama on matt-pc (tunnel: ssh -N -L 11435:127.0.0.1:11434 matt-pc); label-b = simulator LLM
+make adjudicate  # blind judge CSV -> labels_claude.parquet (a theta source and Dawid-Skene annotator)
+make theta       # calibration + theta.npy + reports/calibration.md
+make audit       # offline label/question audit -> reports/label_audit.md
+make stack       # supervised-theta candidates, CV log-loss on gold cells -> reports/stack.md (negative result, kept for A8)
+make articles    # enwiki article text per entity (player sim source; cached)
+make player      # dense article-reading player answers (Ollama, hours) -> labels_player.parquet; needed by `sim: player`
+make mine        # LLM question proposals for look-alike clusters, ranked by in-cluster EIG (review by hand)
+make eval        # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>[-SLUG]/
+make guesser     # LLM-as-asker baselines vs the player sim, MODE=bank|free
+make bundle      # frozen serving bundle (theta + tuned knobs of RUN) -> data/bundles/$(VERSION)/ (default v4)
+make serve       # local game on :8080; make infra (once), upload, deploy ship it to Cloud Run
+make test lint sast  # pytest; ruff + pyright --strict; deadcode + semgrep (metrics off)
 ```
 
 Set `UV_CACHE_DIR` to a writable directory if `~/.cache/uv` is sandboxed. The Makefile defaults it to `$TMPDIR/uv-cache`.

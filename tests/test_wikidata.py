@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from aki.data import wikidata
+from aki import net
 from aki.data.wikidata import Wikidata, WikidataConfig
 
 RESP = {"results": {"bindings": [{"item": {"type": "uri", "value": "http://www.wikidata.org/entity/Q42"}}]}}
@@ -35,7 +35,7 @@ def test_cached_rerun_makes_no_network_calls(tmp_path: Path) -> None:
 
 def test_retry_after_then_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     slept: list[float] = []
-    monkeypatch.setattr(wikidata.time, "sleep", slept.append)
+    monkeypatch.setattr(net.time, "sleep", slept.append)
     replies = iter([httpx.Response(429, headers={"Retry-After": "3"}), httpx.Response(503),
                     httpx.Response(200, json=RESP)])
     wd = Wikidata(WikidataConfig(user_agent="t", cache_dir=tmp_path), client(lambda _: next(replies)))
@@ -47,7 +47,7 @@ def test_gives_up_after_max_retries(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     def no_sleep(_: float) -> None:
         return None
 
-    monkeypatch.setattr(wikidata.time, "sleep", no_sleep)
+    monkeypatch.setattr(net.time, "sleep", no_sleep)
     cfg = WikidataConfig(user_agent="t", cache_dir=tmp_path, max_retries=2)
     wd = Wikidata(cfg, client(lambda _: httpx.Response(500)))
     with pytest.raises(httpx.HTTPStatusError):
@@ -66,7 +66,7 @@ def test_cache_key_ignores_whitespace(tmp_path: Path) -> None:
 
 
 def test_api_error_body_is_retried_not_cached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(wikidata.time, "sleep", lambda _s: None)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.setattr(net.time, "sleep", lambda _s: None)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
     busy = {"error": {"code": "cirrussearch-too-busy-error"}}
     replies = iter([httpx.Response(200, json=busy), httpx.Response(200, json={"search": [{"id": "Q1"}]})])
     wd = Wikidata(WikidataConfig(user_agent="test", cache_dir=tmp_path), client(lambda _: next(replies)))

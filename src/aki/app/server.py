@@ -1,9 +1,5 @@
-"""Stateless game API (A-02): the client holds the transcript and every request replays it under the engine.
-
-Replay is strict: each event must be exactly what the engine would have asked or guessed under this bundle, so a
-logged game is one the model really played. Per-IP limits come from configs/serving.yaml. Env: AKI_BUNDLE (dir),
-AKI_COHORT, AKI_FIRESTORE (collection; unset = local JSON under AKI_GAMES_DIR). Run: `make serve` or `make deploy`.
-"""
+"""Stateless game API (A-02): every request replays the client-held transcript and must match the engine move for move,
+so a logged game is one the model really played. Env: AKI_BUNDLE, AKI_COHORT, AKI_FIRESTORE (unset = local JSON)."""
 
 import hashlib
 import hmac
@@ -170,7 +166,7 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle) 
     app.add_middleware(GZipMiddleware)
     qid, label = b.ents["qid"].to_list(), b.ents["label"].to_list()
     qkey, qtext, desc = b.qs["question_key"].to_list(), b.qs["text"].to_list(), b.ents["description"].to_list()
-    known = set(qid)
+    known, listing = set(qid), sorted(zip(label, desc, qid, strict=True))
 
     def limit(request: Request) -> str:
         if (wait := throttle(ip := client_ip(request))) > 0:
@@ -179,8 +175,7 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle) 
 
     @app.get("/api/meta", dependencies=[Depends(limit)])
     def meta() -> dict[str, Any]:
-        ents = sorted(zip(label, desc, qid, strict=True))
-        return {"version": b.manifest["version"], "cohort": cohort, "entities": ents}
+        return {"version": b.manifest["version"], "cohort": cohort, "entities": listing}
 
     @app.post("/api/step", dependencies=[Depends(limit)])
     def step(req: Step) -> dict[str, Any]:

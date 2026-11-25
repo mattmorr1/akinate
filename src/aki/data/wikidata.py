@@ -1,28 +1,22 @@
-"""Wikidata client (D-01, planning/01 §4): SPARQL and wbsearchentities behind a sha256-keyed disk cache.
+"""Wikidata client (D-01, planning/01 §4): SPARQL and wbsearchentities behind a disk cache whose keys are
+whitespace-normalized and endpoint-free, so reformatting a query or switching to QLever reuses the response."""
 
-Cache keys are whitespace-normalized and ignore the endpoint: reformatting a query or switching to QLever reuses
-the cached response.
-"""
-
-import hashlib
 import json
-import random
-import threading
-import time
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import httpx
+
+from aki.net import disk_cache, request_json
 
 ENDPOINTS = {
     "wdqs": "https://query.wikidata.org/sparql",
     "qlever": "https://qlever.dev/api/wikidata",
 }
 API = "https://www.wikidata.org/w/api.php"
-RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
 # WDQS predefines these; QLever does not, so every query carries them.
 PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -55,26 +49,8 @@ def qid(iri: str) -> str:
     return iri.removeprefix(ENTITY)
 
 
-def disk_cache(cache_dir: Path, key: str, fetch: Callable[[], Any]) -> Any:
-    """JSON file at cache_dir/sha256(key).json; fetch() runs only on a miss and failures never cache."""
-    path = cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()}.json"
-    if path.exists():
-        return json.loads(path.read_text())
-    data = fetch()
-    tmp = path.with_suffix(f".{threading.get_ident()}.tmp")  # per-thread: concurrent identical keys can't clash
-    tmp.write_text(json.dumps(data))
-    tmp.replace(path)
-    return data
-
-
 def values(qids: Iterable[str]) -> str:
     return " ".join(f"wd:{q}" for q in qids)
-
-
-def backoff_s(resp: httpx.Response | None, attempt: int, cap: float = 60.0) -> float:
-    """Honor a numeric Retry-After; otherwise full-jitter exponential backoff bounded by cap."""
-    ra = resp.headers.get("Retry-After", "") if resp is not None else ""
-    return float(ra) if ra.isdigit() else random.uniform(0, min(cap, 2.0**attempt))
 
 
 class Wikidata:
@@ -88,24 +64,7 @@ class Wikidata:
         return disk_cache(self.cfg.cache_dir, key, fetch)
 
     def _request(self, method: str, url: str, **kw: Any) -> Any:
-        for attempt in range(self.cfg.max_retries + 1):
-            resp: httpx.Response | None = None
-            try:
-                resp = self._http.request(method, url, **kw)
-                if resp.status_code not in RETRY_STATUS:
-                    data: Any = resp.raise_for_status().json()  # API errors arrive as HTTP 200
-                    err = cast("dict[str, Any]", data).get("error") if isinstance(data, dict) else None
-                    if err is None:
-                        return cast(Any, data)
-                    if attempt == self.cfg.max_retries:
-                        raise RuntimeError(f"Wikidata API error: {data['error']}")
-            except httpx.TransportError:
-                if attempt == self.cfg.max_retries:
-                    raise
-            if attempt == self.cfg.max_retries and resp is not None:
-                resp.raise_for_status()
-            time.sleep(backoff_s(resp, attempt))
-        raise AssertionError("unreachable")
+        return request_json(self._http, method, url, self.cfg.max_retries, **kw)
 
     def sparql(self, query: str) -> list[Row]:
         """Run a SELECT query; returns bindings flattened to {var: lexical value}."""

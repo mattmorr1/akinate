@@ -1,7 +1,5 @@
 """Eval runner (E-02, planning/02 §5): tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
-
-Games are paired: game k uses rng([seed, k]) in every system, so targets and answer noise draws line up.
-"""
+Games are paired: game k uses rng([seed, k]) in every system, so targets and answer noise draws line up."""
 
 import hashlib
 import json
@@ -11,6 +9,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -27,11 +26,11 @@ from aki.model import engine as en
 from aki.model import stack
 from aki.model.prior import log_prior
 from aki.model.theta import NO, applicable, assemble, fit_reliability, matrix
+from aki.report import header, md
 
 type F64 = npt.NDArray[np.float64]
-
-
 type I64 = npt.NDArray[np.int64]
+type I8 = npt.NDArray[np.int8]
 type Answer = Callable[[np.random.Generator, int, int, float], int]  # (rng, target, question, rho) -> code
 type Mask = npt.NDArray[np.bool_]
 type System = tuple[F64, F64, F64, F64, en.EngineConfig, str, bool, Mask | None]  # ..., policy, hard, never
@@ -109,14 +108,6 @@ def run(tg: I64, theta: F64, h: F64, C: F64, lp: F64, cfg: en.EngineConfig, ans:
     return np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64)
 
 
-def _md(rows: list[dict[str, Any]]) -> str:
-    def fmt(v: Any) -> str:
-        return f"{v:.3f}" if isinstance(v, float) else (f"[{v[0]:.3f}, {v[1]:.3f}]" if isinstance(v, list) else str(v))
-
-    return "\n".join(["| " + " | ".join(rows[0]) + " |", "|" + "---|" * len(rows[0])]
-                     + ["| " + " | ".join(fmt(v) for v in r.values()) + " |" for r in rows])
-
-
 def quality(theta: F64, A: npt.NDArray[np.int8], C: F64) -> dict[str, float]:
     """Label quality against player answers, no games: firm-answer agreement and mean log-likelihood under C."""
     m = A >= 0
@@ -139,6 +130,56 @@ def align(th_ref: F64, lp_ref: F64, ref_qids: list[str], qids: list[str], ref_ke
     return np.where(row[:, None] >= 0, th, na), np.where(row >= 0, lp_ref[np.maximum(row, 0)], -np.inf), col < 0
 
 
+def simulator(ecfg: dict[str, Any], ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame,
+              rd: Callable[[str], pl.DataFrame], srcs: list[str], tc: dict[str, Any]
+              ) -> tuple[Answer, str, str, I8 | None]:
+    """(answer fn, description, its model as a label source, dense player answers or None); refuses theta's model."""
+    # ponytail: per-kind slip stands in for humans who half-know numbers the hybrid sim reads off Wikidata
+    extra = qs["kind"].replace_strict(ecfg.get("rho_kind") or {}, default=0.0, return_dtype=pl.Float64).to_numpy(
+        writable=False)
+    if ecfg["sim"] == "player":
+        pl_lab = rd("player")  # `make player`
+        sim_src, pans = "llm:" + pl_lab["source"][0].removeprefix("player:"), matrix(pl_lab, qs, ents.height)
+        if hyb := bool(ecfg["player"].get("wikidata_numeric")):  # rho still models a human half-remembering the year
+            num = wd.filter(pl.col("source") == "wikidata").join(qs.filter(pl.col("kind") == "numeric"),
+                                                                on="question_key", how="semi")
+            wn = matrix(num, qs, ents.height)
+            pans = np.where(wn >= 0, wn, pans)
+        # ponytail: cells the dense run skipped answer like a cooperative player: other category -> no, else unknown
+        filled = np.where(pans >= 0, pans, np.where(applicable(ents, qs), player.UNKNOWN, NO))
+
+        def dense(rng: np.random.Generator, t: int, j: int, rho: float) -> int:
+            return int(rng.integers(5)) if rng.random() < rho + extra[j] else int(filled[t, j])
+        ans, desc = dense, f"{pl_lab['source'][0]} (enwiki article, dense labels_player)" + (
+            " + Wikidata numeric facts" if hyb else "")
+    else:
+        lab_b, pans, C_sim = rd("llm_b"), None, np.asarray(ecfg["C_sim"], np.float64)
+        sim_src, th_sim = lab_b["source"][0], sim.theta_sim(ents, qs, wd, lab_b, srcs, tc)
+
+        def llm_b(rng: np.random.Generator, t: int, j: int, rho: float) -> int:
+            return sim.answer(rng, float(th_sim[t, j]), C_sim, rho + extra[j])
+        ans, desc = llm_b, "wikidata + labels_llm_b (raw map)"
+    if sim_src in srcs:
+        raise ValueError(f"the simulator's model {sim_src} also labeled theta {srcs}; use a different family")
+    return ans, desc, sim_src, pans
+
+
+def bundle(ref: Path, ents: pl.DataFrame, qs: pl.DataFrame, na: float
+           ) -> tuple[str, F64, F64, F64, en.EngineConfig, Mask]:
+    """(name, theta, log prior, C, knobs, never-asked) of a served bundle exactly as deployed, on the current corpus."""
+    rm = json.loads((ref / "manifest.json").read_text())
+    if (rm.get("masks") or {}).get("enabled"):
+        raise ValueError(f"{ref} serves question masks, which the engine no longer has")
+    th, lp, nv = align(np.load(ref / "theta.npy").astype(np.float64), np.load(ref / "log_prior.npy"),
+                       pl.read_parquet(ref / "entities.parquet")["qid"].to_list(), ents["qid"].to_list(),
+                       pl.read_parquet(ref / "questions.parquet")["question_key"].to_list(),
+                       qs["question_key"].to_list(), na)
+    if lost := int(np.isinf(lp).sum()):
+        print(f"{ref}: {lost} current entities are not in the bundle; it can never guess them")
+    C, cfg = np.asarray(rm["C"], np.float64), en.EngineConfig.from_dict(rm["engine"])
+    return f"{rm['version']} bundle", th, lp, C, cfg, nv
+
+
 def main() -> None:
     mcfg, ecfg = config.load("model.yaml"), config.load("eval.yaml")
     corpus, tc, seed, n = config.ROOT / mcfg["corpus_dir"], mcfg["theta"], ecfg["seed"], ecfg["n_games"]
@@ -151,7 +192,7 @@ def main() -> None:
     lab = {p: rd(p) for p in sorted({*tc["sources"], *ens})}
     srcs = [lab[p]["source"][0] for p in tc["sources"]]
     floor = mcfg["emission"]["floor"]
-    C, C_sim = en.emission(mcfg["emission"]["C"], floor), np.asarray(ecfg["C_sim"], np.float64)
+    C = en.emission(mcfg["emission"]["C"], floor)
     full = schema.load_theta(corpus, ents).astype(np.float64)
     cal = assemble(ents, qs, wd, [lab[p] for p in tc["sources"]], np.load(corpus / "calibration_c.npy"), tc).astype(
         np.float64)
@@ -159,37 +200,7 @@ def main() -> None:
     rel_on = bool(tc.get("reliability", {}).get("enabled"))
     tune, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
     never = en.excluded(qs["question_key"].to_list(), mcfg.get("exclude_questions"))
-    # ponytail: per-kind slip stands in for humans who half-know numbers the hybrid sim reads off Wikidata
-    extra = qs["kind"].replace_strict(ecfg.get("rho_kind") or {}, default=0.0, return_dtype=pl.Float64).to_numpy(
-        writable=False)
-    pans: npt.NDArray[np.int8] | None = None
-    ans: Answer
-    if ecfg["sim"] == "player":
-        pl_lab = rd("player")  # `make player`
-        sim_src = "llm:" + pl_lab["source"][0].removeprefix("player:")
-        pans = matrix(pl_lab, qs, ents.height)
-        hyb = bool(ecfg["player"].get("wikidata_numeric"))
-        if hyb:  # rho still models a human who half-remembers the year
-            num = wd.filter(pl.col("source") == "wikidata").join(qs.filter(pl.col("kind") == "numeric"),
-                                                                on="question_key", how="semi")
-            wn = matrix(num, qs, ents.height)
-            pans = np.where(wn >= 0, wn, pans)
-        # ponytail: cells the dense run skipped answer like a cooperative player: other category -> no, else unknown
-        filled = np.where(pans >= 0, pans, np.where(applicable(ents, qs), player.UNKNOWN, NO))
-
-        def dense(rng: np.random.Generator, t: int, j: int, rho: float) -> int:
-            return int(rng.integers(5)) if rng.random() < rho + extra[j] else int(filled[t, j])
-        ans, sim_desc = dense, f"{pl_lab['source'][0]} (enwiki article, dense labels_player)" + (
-            " + Wikidata numeric facts" if hyb else "")
-    else:
-        lab_b = rd("llm_b")
-        sim_src, th_sim = lab_b["source"][0], sim.theta_sim(ents, qs, wd, lab_b, srcs, tc)
-
-        def llm_b(rng: np.random.Generator, t: int, j: int, rho: float) -> int:
-            return sim.answer(rng, float(th_sim[t, j]), C_sim, rho + extra[j])
-        ans, sim_desc = llm_b, "wikidata + labels_llm_b (raw map)"
-    if sim_src in srcs:
-        raise ValueError(f"the simulator's model {sim_src} also labeled theta {srcs}; use a different family")
+    ans, sim_desc, sim_src, pans = simulator(ecfg, ents, qs, wd, rd, srcs, tc)
     sl = ents["sitelinks"].to_numpy().astype(np.float64)
     base = en.EngineConfig.from_dict(mcfg["engine"])
     cat, pcs, eps = category_codes(ents), ecfg["p_cat_sim"], mcfg["prior"]["epsilon"]
@@ -235,36 +246,23 @@ def main() -> None:
     if pans is not None:  # theta -> player-answer channel, fit on tuning entities only
         C_fit = en.fit_emission(full[tune], pans[tune], floor)
         systems["Full, fitted C"] = system(c=C_fit)
-        report += ["## Fitted emission (tuning entities; rows: truth no, yes)", _md(
+        report += ["## Fitted emission (tuning entities; rows: truth no, yes)", md(
             [{"C": k, **{a: float(v) for a, v in zip(ANSWERS, r, strict=True)}}
              for k, m in (("config", C), ("fit", C_fit)) for r in m])]
     if ens:  # mean of the raw map over several labelers; flagged when one of them is the simulator's own model
         th_e = assemble(ents, qs, wd, [lab[p] for p in ens], tc["raw_map"], tc).astype(np.float64)
         leak = " (shares the simulator's model)" if sim_src in [lab[p]["source"][0] for p in ens] else ""
         systems["Ensemble " + "+".join(ens) + leak] = system(th_e)
-    if ref := ecfg.get("reference"):  # a served bundle exactly as deployed: its theta, prior, knobs
-        rm = json.loads((config.ROOT / ref / "manifest.json").read_text())
-        th_ref = np.load(config.ROOT / ref / "theta.npy").astype(np.float64)
-        if (rm.get("masks") or {}).get("enabled"):
-            raise ValueError(f"{ref} serves question masks, which the engine no longer has")
-        rq = pl.read_parquet(config.ROOT / ref / "entities.parquet")["qid"].to_list()
-        rkeys = pl.read_parquet(config.ROOT / ref / "questions.parquet")["question_key"].to_list()
-        th_al, lp_al, nv_ref = align(th_ref, np.load(config.ROOT / ref / "log_prior.npy"), rq, ents["qid"].to_list(),
-                                     rkeys, qs["question_key"].to_list(), float(tc["na"]))
-        if lost := int(np.isinf(lp_al).sum()):
-            print(f"{ref}: {lost} current entities are not in the bundle; it can never guess them")
-        systems[f"{rm['version']} bundle"] = system(
-            th_al,
-            p=lp_al,
-            c=np.asarray(rm["C"], np.float64) if "C" in rm else C,
-            e=en.EngineConfig.from_dict(rm["engine"]), nv=nv_ref)
+    if ref := ecfg.get("reference"):
+        name, th_ref, lp_ref, C_ref, e_ref, nv_ref = bundle(config.ROOT / ref, ents, qs, float(tc["na"]))
+        systems[name] = system(th_ref, C_ref, lp_ref, e_ref, nv=nv_ref)
     if keep := ecfg.get("systems"):
         systems = {k: v for k, v in systems.items() if k in keep}
     if pans is not None:
         thetas = {k: v[0] for k, v in systems.items()
                   if k == "Full" or k.startswith(("Calibrated", "Ensemble", "Raw", "Full, no "))}
         report += ["## Label quality vs player (test entities, applicable cells)",
-                   _md([{"theta": k, **quality(th[test], pans[test], C)} for k, th in thetas.items()])]
+                   md([{"theta": k, **quality(th[test], pans[test], C)} for k, th in thetas.items()])]
 
     rows: list[dict[str, Any]] = []
     for popular in (True, False):
@@ -288,8 +286,7 @@ def main() -> None:
     (run_dir / "metrics.json").write_text(json.dumps({"provenance": prov, "tuning": grid, "test": rows}, indent=1))
     cols = ("targets", "rho", "system", "success", "success_ci", "questions", "questions_ci", "p_vs_full")
     (config.ROOT / "reports/eval.md").write_text("\n\n".join([
-        "# Simulated-player evaluation", "Generated by `make eval`. Do not edit by hand.",
-        "\n".join(f"- **{k}**: `{v}`" for k, v in prov.items()),
+        *header("Simulated-player evaluation", "make eval", prov),
         f"Entities: {len(tune)} tuning / {len(test)} test, stratified by category. {n} games per condition, paired "
         "across systems. Success = correct guess within the game (category turn first, not counted; 3 guesses; "
         f"{cfg.t_max} questions unless the system says otherwise, +{cfg.extend} per rejected guess). "
@@ -299,8 +296,8 @@ def main() -> None:
         f"extra slip by question kind on top of rho: {ecfg.get('rho_kind') or {}}.",
         f"## Tuning (tuning split, popularity targets, rho = {ecfg['tune_rho']})",
         f"Chosen: gamma = {best['gamma']}, tau_guess = {best['tau_guess']}.",
-        _md([{k: r[k] for k in ("gamma", "tau_guess", "success", "success_ci", "questions")} for r in grid]),
-        *report, "## Test split", _md([{k: r[k] for k in cols} for r in rows]),
+        md([{k: r[k] for k in ("gamma", "tau_guess", "success", "success_ci", "questions")} for r in grid]),
+        *report, "## Test split", md([{k: r[k] for k in cols} for r in rows]),
     ]) + "\n")
     print(f"tuned gamma={best['gamma']} tau={best['tau_guess']}; reports/eval.md, {run_dir}")
     for r in rows:

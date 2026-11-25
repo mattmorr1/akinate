@@ -1,7 +1,5 @@
-"""Serving bundle (A-02): theta, prior and the tuned engine knobs of one eval run, frozen as data/bundles/<version>/.
-
-`make bundle VERSION=v1 RUN=train/runs/2026-11-02-eval-full`, then `gcloud storage cp -r` it to gs://<bucket>/.
-"""
+"""Serving bundle (A-02): theta, prior and tuned knobs of one eval run, frozen as data/bundles/<version>/.
+`make bundle VERSION=v4 RUN=train/runs/<run>`, then `make upload`. Versions are immutable."""
 
 import hashlib
 import json

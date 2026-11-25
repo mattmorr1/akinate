@@ -1,14 +1,14 @@
 """Ollama chat client (planning/02 §1): JSON-schema-constrained answers, disk-cached per (model digest, prompt)."""
 
 import json
-import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import httpx
 
-from aki.data.wikidata import RETRY_STATUS, backoff_s, disk_cache
+from aki import config
+from aki.net import disk_cache, request_json
 
 ANSWERS = ("yes", "probably", "unknown", "probably_not", "no")  # index = answer code in A
 
@@ -21,6 +21,13 @@ class OllamaConfig:
     options: dict[str, Any]
     timeout_s: float = 300.0
     max_retries: int = 4
+
+    @classmethod
+    def from_cfg(cls, lab: dict[str, Any], model: str, **over: Any) -> "OllamaConfig":
+        """labeling.yaml connection settings for `model`; `over` replaces fields whole (merge options before)."""
+        kw: dict[str, Any] = {"host": lab["host"], "model": model, "cache_dir": config.ROOT / lab["cache_dir"],
+                              "options": lab["options"], "timeout_s": lab["timeout_s"], **over}
+        return cls(**kw)
 
 
 def schema(keys: list[str]) -> dict[str, Any]:
@@ -43,23 +50,10 @@ class Ollama:
         self.cfg = cfg
         cfg.cache_dir.mkdir(parents=True, exist_ok=True)
         self._http = client or httpx.Client(base_url=cfg.host, timeout=cfg.timeout_s)
-        tags = self._post_retry("GET", "/api/tags")["models"]
+        tags = request_json(self._http, "GET", "/api/tags", cfg.max_retries)["models"]
         if (m := next((t for t in tags if t["name"] == cfg.model), None)) is None:
             raise ValueError(f"{cfg.model} not on {cfg.host}; have {[t['name'] for t in tags]}")
         self.digest: str = m["digest"]
-
-    def _post_retry(self, method: str, url: str, **kw: Any) -> Any:
-        for attempt in range(self.cfg.max_retries + 1):
-            resp: httpx.Response | None = None
-            try:
-                resp = self._http.request(method, url, **kw)
-                if resp.status_code not in RETRY_STATUS or attempt == self.cfg.max_retries:
-                    return resp.raise_for_status().json()
-            except httpx.TransportError:
-                if attempt == self.cfg.max_retries:
-                    raise
-            time.sleep(backoff_s(resp, attempt))
-        raise AssertionError("unreachable")
 
     def chat(self, system: str, user: str, keys: list[str], fmt: dict[str, Any] | None = None) -> str:
         """Raw JSON content of the reply; cached so a rerun makes zero LLM calls. fmt overrides the answer schema."""
@@ -67,8 +61,8 @@ class Ollama:
                 "format": fmt or schema(keys), "messages": [{"role": "system", "content": system},
                                                             {"role": "user", "content": user}]}
         key = json.dumps([self.digest, self.cfg.options, system, user, keys, *([fmt] if fmt else [])])
-        fetch = lambda: self._post_retry("POST", "/api/chat", json=body)["message"]["content"]  # noqa: E731
-        return disk_cache(self.cfg.cache_dir, key, fetch)
+        return disk_cache(self.cfg.cache_dir, key, lambda: request_json(
+            self._http, "POST", "/api/chat", self.cfg.max_retries, json=body)["message"]["content"])
 
     def answer(self, system: str, user: str, keys: list[str]) -> dict[str, int]:
         return parse(self.chat(system, user, keys), keys)

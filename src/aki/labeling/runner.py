@@ -1,7 +1,5 @@
 """Labeling runner (L-01, planning/02 §1): `python -m aki.labeling.runner <profile>` -> labels_<profile>.parquet.
-
-One call per (entity, chunk of <= batch applicable questions). Missing answers get one retry with only those keys.
-"""
+One call per (entity, chunk of <= batch applicable questions); missing answers get one retry with only those keys."""
 
 import sys
 from collections.abc import Iterator
@@ -42,8 +40,7 @@ def label(llm: Ollama, e: Row, qs: list[Row], system: str | None = None) -> list
 def main(profile: str) -> None:
     cfg = config.load("labeling.yaml")
     prof, corpus = cfg["profiles"][profile], config.ROOT / cfg["corpus_dir"]
-    llm = Ollama(OllamaConfig(host=cfg["host"], model=prof["model"], cache_dir=config.ROOT / cfg["cache_dir"],
-                              options=cfg["options"], timeout_s=cfg["timeout_s"]))
+    llm = Ollama(OllamaConfig.from_cfg(cfg, prof["model"]))
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     work = list(tasks(ents, qs, cfg["batch"]))
     with ThreadPoolExecutor(cfg["workers"]) as ex:

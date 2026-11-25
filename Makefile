@@ -1,5 +1,6 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
-.PHONY: stack pilot corpus label label-b adjudicate theta articles player mine eval guesser infra bundle serve upload deploy test lint sast
+.PHONY: pilot corpus label label-b adjudicate theta stack audit articles player mine eval guesser infra bundle serve upload \
+	deploy test lint sast
 
 pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot
@@ -22,6 +23,9 @@ adjudicate:  ## blind judge CSV (configs/labeling.yaml adjudicate) -> labels_cla
 theta:  ## 02 §2 calibration + theta.npy, reports/calibration.md
 	uv run python -m aki.model.theta
 
+audit:  ## offline label audit (no LLM/network) -> reports/label_audit.md, data/interim/audit/questions.parquet
+	uv run python -m aki.labeling.audit
+
 articles:  ## E-04 enwiki article text per entity -> data/raw/wikipedia/ (player sim source; free, cached)
 	uv run python -m aki.data.wikipedia
 
@@ -37,8 +41,8 @@ eval:  ## 02 §5 simulated players, reports/eval.md; SLUG=x -> train/runs/<date>
 guesser:  ## E-05 LLM guesser vs the player sim: MODE=bank|free -> train/runs/<date>-guesser-<mode>/
 	uv run python -m aki.eval.guesser $(MODE)
 
-VERSION ?= v1
-RUN ?= train/runs/2026-11-02-eval-full
+VERSION ?= v4
+RUN ?= train/runs/2026-11-15-eval-full-tmax30
 SERVICE ?= aki
 COHORT ?= open
 REGION ?= us-east1
@@ -76,10 +80,10 @@ deploy:  ## Cloud Run, scale-to-zero: make deploy VERSION=v1 [SERVICE=aki-study 
 	  --add-volume-mount volume=bundles,mount-path=/bundles \
 	  --set-env-vars AKI_BUNDLE=/bundles/$(VERSION),AKI_COHORT=$(COHORT),AKI_FIRESTORE=games
 
-test:
+test:  ## pytest
 	uv run pytest -q
 
-lint:
+lint:  ## ruff + pyright --strict
 	uv run ruff check src tests && uv run pyright
 
 sast:  # dead code + semgrep rules, metrics off (no project data leaves the machine)

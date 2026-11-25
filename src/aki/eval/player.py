@@ -1,9 +1,5 @@
-"""LLM player sim (E-04): the player reads its target's Wikipedia article and answers bank questions.
-
-`make player` labels every applicable cell once (batched) into labels_player.parquet, so evals are pure NumPy. The
-live one-question path stays for free-text questions (E-05 guesser). No Wikidata override: the model's template labels
-come from Wikidata, so the player must not.
-"""
+"""Article-reading LLM player (E-04). `make player` answers every applicable cell once into labels_player.parquet so
+evals are pure NumPy; never overridden by Wikidata, since theta's template labels already come from it."""
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -39,9 +35,6 @@ class Player:
                 self.failed.add((t, text))
         return got.get("answer", UNKNOWN)
 
-    def __call__(self, t: int, j: int) -> int:
-        return self.ask(t, self.text[j])
-
     def answer(self, rng: np.random.Generator, t: int, q: int | str, rho: float) -> int:
         """Bank question id or free text; same rho slip as sim.answer, the player's own hedging replaces C_sim."""
         return int(rng.integers(5)) if rng.random() < rho else self.ask(t, q if isinstance(q, str) else self.text[q])
@@ -50,9 +43,8 @@ class Player:
 def load(ents: pl.DataFrame, qs: pl.DataFrame, pcfg: dict[str, Any], **options: Any) -> Player:
     """options override labeling.yaml's Ollama options (the dense run needs a larger num_ctx for 40 questions)."""
     lab = config.load("labeling.yaml")
-    llm = Ollama(OllamaConfig(host=lab["host"], model=pcfg["model"], cache_dir=config.ROOT / lab["cache_dir"],
-                              options=lab["options"] | options, timeout_s=lab["timeout_s"],
-                              max_retries=pcfg["max_retries"]))
+    llm = Ollama(OllamaConfig.from_cfg(lab, pcfg["model"], options=lab["options"] | options,
+                                       max_retries=pcfg["max_retries"]))
     arts = wikipedia.articles(wikipedia.client(), ents["qid"].to_list(), ents["label"].to_list())
     return Player(llm, ents, qs, arts, pcfg["article_chars"])
 
