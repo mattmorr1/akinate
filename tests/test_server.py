@@ -15,18 +15,20 @@ from aki.app.server import Bundle, Throttle, create_app, local_sink
 from aki.model import engine as en
 
 
-def client(tmp: Path, cap: int = 5, burst: int = 1000) -> TestClient:
+def client(tmp: Path, cap: int = 5, burst: int = 1000, deal: tuple[int, float] | None = None) -> TestClient:
     rng = np.random.default_rng(0)
     n, m = 8, 6
     ents = pl.DataFrame({"qid": [f"Q{k}" for k in range(n)], "label": [f"e{k}" for k in range(n)],
-                         "description": ["d"] * n, "category": ["person", "place", "thing", "person"] * 2})
+                         "description": ["d"] * n, "category": ["person", "place", "thing", "person"] * 2,
+                         "sitelinks": [100 * (k + 1) for k in range(n)]})
     qs = pl.DataFrame({"question_key": [f"k{j}" for j in range(m)], "text": [f"q{j}?" for j in range(m)],
                        "applies_to": [["person"]] * 4 + [["thing"]] * 2})
     cfg = en.EngineConfig(tau_guess=0.99, t_max=3, max_guesses=2, extend=1)
     write(tmp / "b", ents, qs, rng.uniform(0.05, 0.95, (n, m)), np.full(n, -np.log(n)), {
-        "version": "t1", "config_hash": "h", "engine": asdict(cfg),
+        "version": "t1", "config_hash": "h", "engine": asdict(cfg), "deal_pool": ["Q1", "Q3", "Q5", "Q6"],
         "C": en.emission([[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]], 1e-3).tolist()})
-    return TestClient(create_app(Bundle.load(tmp / "b"), "test", *local_sink(tmp / "games", cap), Throttle(60, burst)))
+    return TestClient(create_app(Bundle.load(tmp / "b"), "test", *local_sink(tmp / "games", cap), Throttle(60, burst),
+                                 deal))
 
 
 def test_game_to_loss_logs_once_and_rejects_forgery(tmp_path: Path) -> None:
@@ -48,6 +50,31 @@ def test_game_to_loss_logs_once_and_rejects_forgery(tmp_path: Path) -> None:
     assert c.post("/api/step", json={"events": events[1:]}).status_code == 422  # category turn is mandatory
     assert c.post("/api/step", json={"events": [{"kind": "c", "i": 3}]}).status_code == 422
     assert c.post("/api/finish", json={**body, "target_qid": "Q99"}).status_code == 422
+
+
+def test_card_mode_deals_held_out_and_checks_target(tmp_path: Path) -> None:
+    c: Any = client(tmp_path, deal=(3, 0.7))
+    gid = str(uuid.uuid4())
+    d = c.get("/api/deal", params={"game_id": gid}).json()
+    cards = [x["qid"] for x in d["cards"]]
+    assert len(set(cards)) == 3 and set(cards) <= {"Q1", "Q3", "Q5", "Q6"}
+    events = lost_game(c)
+    body = {"game_id": gid, "events": events, "won": False, "mode": "card", "dealt": cards, "deal_token": d["token"],
+            "redeals": 2}
+    assert c.post("/api/finish", json={**body, "target_qid": "Q0"}).status_code == 422  # not a dealt card
+    assert c.post("/api/finish", json={**body, "target_qid": cards[0], "dealt": [*cards[1:], "Q0"]}).status_code == 422
+    assert c.post("/api/finish", json={**body, "target_qid": cards[0]}).json()["logged"]
+    doc = json.loads((tmp_path / "games" / f"{gid}.json").read_text())
+    assert doc["mode"] == "card" and doc["dealt"] == cards and doc["redeals"] == 2 and doc["target_qid"] == cards[0]
+    assert client(tmp_path / "x").get("/api/deal", params={"game_id": gid}).status_code == 404
+
+
+def test_free_mode_logs_unlisted_name(tmp_path: Path) -> None:
+    c: Any = client(tmp_path)
+    body = {"game_id": str(gid := uuid.uuid4()), "events": lost_game(c), "won": False, "target_name": " Ada Lovelace "}
+    assert c.post("/api/finish", json=body).json()["logged"]
+    doc = json.loads((tmp_path / "games" / f"{gid}.json").read_text())
+    assert doc["target_name"] == "Ada Lovelace" and doc["target_qid"] is None and doc["mode"] == "free"
 
 
 def test_static_page_served(tmp_path: Path) -> None:

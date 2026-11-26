@@ -40,6 +40,12 @@ def emission(rows: Any, floor: float) -> F64:
     return c / c.sum(axis=1, keepdims=True)
 
 
+def temper(C: F64, beta: float) -> F64:
+    """Flattened channel C^beta, rows renormalized: evidence from a question that mostly repeats an earlier one."""
+    t = C**beta
+    return t / t.sum(1, keepdims=True)
+
+
 def normalize(log_pi: F64) -> F64:
     m = log_pi[np.isfinite(log_pi)].max()
     return log_pi - (m + np.log(np.exp(log_pi - m).sum()))

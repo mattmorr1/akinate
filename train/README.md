@@ -9,6 +9,7 @@ train/runs/<YYYY-MM-DD>-eval-<corpus>[-<slug>]/
   metrics.json       # tuning grid, test rows and primary contrasts (tracked)
   split.json         # tuning/test QIDs, seeds, entity/question/label/theta hashes (eval runs, tracked)
   compare-<A>.md     # `make compare A=<A> B=<this run>` paired differences (tracked)
+  report.md          # study runs: copy of the reports/eval.md they generated (tracked; reports/ keeps the main run)
   transcripts.jsonl  # guesser runs only (tracked)
   artifacts/         # gitignored: traces.parquet, one row per game (asked, answers, target rank per turn, guesses)
 ```

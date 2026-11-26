@@ -1,6 +1,7 @@
 """Article-reading LLM player (E-04). `make player` answers every applicable cell once into labels_player.parquet so
 evals are pure NumPy; never overridden by Wikidata, since theta's template labels already come from it."""
 
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -50,8 +51,12 @@ def load(ents: pl.DataFrame, qs: pl.DataFrame, pcfg: dict[str, Any], **options: 
     return Player(llm, ents, qs, arts, pcfg["article_chars"])
 
 
-def main() -> None:
-    mcfg, pcfg = config.load("model.yaml"), config.load("eval.yaml")["player"]
+def main(name: str = "") -> None:
+    """Dense player labels -> labels_player.parquet; a profile name merges eval.players[name] over eval.player and
+    writes labels_player_<name>.parquet (an independent simulator family for the A1 leak check)."""
+    ecfg = config.load("eval.yaml")
+    pcfg: dict[str, Any] = {**ecfg["player"], **(ecfg["players"][name] if name else {})}
+    mcfg = config.load("model.yaml")
     corpus = config.ROOT / mcfg["corpus_dir"]
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     p, work = load(ents, qs, pcfg, num_ctx=pcfg["dense_ctx"]), list(runner.tasks(ents, qs, pcfg["batch"]))
@@ -69,10 +74,10 @@ def main() -> None:
         pl.lit(f"player:{pcfg['model']}").alias("source"))
     prov = {"config_hash": config.config_hash(pcfg), "git_sha": config.git_sha(), "model_digest": p.llm.digest,
             "entities_sha256": schema.corpus_sha(ents)}
-    schema.write(df, corpus / "labels_player.parquet", schema.LABELS, **prov)
+    schema.write(df, corpus / f"labels_player{'_' + name if name else ''}.parquet", schema.LABELS, **prov)
     dist = np.bincount(df["answer"].to_numpy(), minlength=5) / max(len(rows), 1)
     print(f"player ({pcfg['model']}): {len(work)} calls, {len(rows)}/{asked} cells; answers {dist.round(3).tolist()}")
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])

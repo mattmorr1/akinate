@@ -30,7 +30,7 @@ articles:  ## E-04 enwiki article text per entity -> data/raw/wikipedia/ (player
 	uv run python -m aki.data.wikipedia
 
 player:  ## E-04 dense player answers (Ollama on matt-pc, hours) -> labels_player.parquet; `sim: player` evals need it
-	uv run python -m aki.eval.player
+	uv run python -m aki.eval.player $(PLAYER)
 
 mine:  ## question mining: LLM proposals for look-alike clusters, ranked by in-cluster EIG -> data/interim/mine/
 	uv run python -m aki.labeling.mine

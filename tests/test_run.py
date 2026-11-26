@@ -4,9 +4,10 @@ from dataclasses import replace
 
 import numpy as np
 import numpy.typing as npt
+import polars as pl
 
 from aki.eval import sim
-from aki.eval.run import Answer, Games, align, attempts, draws, eliminate, play, run, summarize
+from aki.eval.run import Answer, Games, align, attempts, draws, eliminate, families, play, run, summarize
 from aki.eval.stats import cluster_diff, holm
 from aki.model import engine as en
 
@@ -71,7 +72,7 @@ def test_arms_share_answer_noise_per_question() -> None:
 
     def rec(pol: str) -> Answer:
         def ans(u: npt.NDArray[np.float64], t: int, j: int, _rho: float) -> int:
-            a = sim.answer(u, float(THETA[t, j]), C, 0.5)
+            a = sim.answer(u[j], float(THETA[t, j]), C, 0.5)
             seen[pol][t, j] = a
             return a
         return ans
@@ -80,6 +81,28 @@ def test_arms_share_answer_noise_per_question() -> None:
         run(tg, THETA, en.h_theta(THETA, C), C, np.zeros(3), cfg, rec(pol), 0.5, 0, np.zeros(3, np.int64), 1.0, pol)
     shared = seen["eig"].keys() & seen["half"].keys()
     assert shared and all(seen["eig"][k] == seen["half"][k] for k in shared)
+
+
+def test_temper_and_families() -> None:
+    assert np.allclose(en.temper(C, 1.0), C) and np.allclose(en.temper(C, 0.0), 0.2)
+    t = en.temper(C, 0.5)
+    assert np.allclose(t.sum(1), 1) and t[1, 0] < C[1, 0] and t[0, 0] > C[0, 0]
+    qs = pl.DataFrame({"kind": ["numeric", "category", "numeric", "numeric"], "template_id": ["b", "c", "a", "b"]})
+    f = families(qs)
+    assert f[1] == -1 and f[0] == f[3] != f[2] >= 0
+
+
+def test_tempered_siblings_update_less() -> None:
+    th = np.array([[0.9, 0.9], [0.1, 0.1], [0.5, 0.5]])
+    cfg, tg, fam = replace(en.EngineConfig(), t_max=2, extend=0, tau_guess=0.999), np.array([0]), np.array([0, 0])
+    full, temp = (run(tg, th, en.h_theta(th, C), C, np.zeros(3), cfg, yes, 0.0, 0, np.zeros(3, np.int64), 1.0, "eig",
+                      beta=b, fam=fam) for b in (1.0, 0.5))
+    assert full.ok.shape == temp.ok.shape == (1,)
+    g1, g2 = en.new_game(np.zeros(3), 2, cfg), en.new_game(np.zeros(3), 2, cfg)
+    for g, c in ((g1, C), (g2, en.temper(C, 0.5))):
+        en.observe(g, th, C, 0, 0)
+        en.observe(g, th, c, 1, 0)
+    assert np.exp(g2.log_pi)[0] < np.exp(g1.log_pi)[0]
 
 
 def test_summarize_and_cluster_stats() -> None:

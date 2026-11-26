@@ -122,8 +122,8 @@ def main(mode: str) -> None:
                 res = list(ex.map(one, range(len(tg))))
             na = np.full(len(tg), -1, np.int64)
             llm_g = Games(tg, rep, np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64), na, na, [])
-            full_g = run(tg, full, en.h_theta(full, C), C, lp, cfg, pl_sim.answer, rho, rseed, cat, ecfg["p_cat_sim"],
-                         workers=ecfg["player"]["workers"])
+            full_g = run(tg, full, en.h_theta(full, C), C, lp, cfg, lambda u, t, j, r: pl_sim.answer(u[j], t, j, r),
+                         rho, rseed, cat, ecfg["p_cat_sim"], workers=ecfg["player"]["workers"])
             d = cluster_diff(tg, full_g.ok.astype(np.float64), llm_g.ok.astype(np.float64), ecfg["bootstrap"], rseed)
             tag = {"targets": "popularity" if popular else "uniform", "rho": rho}
             rows += [{**tag, "system": f"LLM guesser ({mode})", **summarize(llm_g, cat, ecfg["bootstrap"], rseed),

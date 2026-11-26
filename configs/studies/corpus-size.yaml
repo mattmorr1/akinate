@@ -1,0 +1,13 @@
+# Success vs corpus size: the prior is cut to the n most-linked entities (theta and question bank fixed). Pairs with
+# free-mode coverage from human games: expected real success ~ coverage(n) x success_covered(n).
+eval:
+  fixed: {gamma: 0.0, tau_guess: 0.8}
+  reference: null
+  stack: []
+  t_max: []
+  rho: [0.0, 0.1]
+  corpus_n: [100, 200, 400, 800, 1200]
+  theta_variants: []
+  systems: [Full, "Full, corpus top 100", "Full, corpus top 200", "Full, corpus top 400", "Full, corpus top 800",
+            "Full, corpus top 1200"]
+  primary: {contrasts: []}

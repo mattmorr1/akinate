@@ -122,12 +122,16 @@ def _log_odds(A: npt.NDArray[np.int8], p: F64, sens: F64, spec: F64) -> F64:
             + (n * np.log((1 - sens) / spec)).sum(-1))
 
 
-def reliability(A: npt.NDArray[np.int8], iters: int, strength: float, clip: Sequence[float]) -> Rel:
+def reliability(A: npt.NDArray[np.int8], iters: int, strength: float, clip: Sequence[float],
+                Z: npt.NDArray[np.int8] | None = None) -> Rel:
     """Two-coin Dawid-Skene per question on A[N, M, S] (EM over the latent truth). Per-question rates shrink toward the
-    source's pooled rate with `strength` pseudo-counts; clipping keeps every source at least a coin flip."""
+    source's pooled rate with `strength` pseudo-counts; clipping keeps every source at least a coin flip.
+    Z[N, M] (1 yes, 0 no, -1 unknown) pins the latent truth where known: rates are scored against it, not consensus."""
     obs = ((A >= 0) & (A != 2)).astype(np.float64)
     y, n, any_obs = ((A >= 0) & (A <= 1)).astype(np.float64), (A >= 3).astype(np.float64), obs.max(-1)
-    w = (y.sum(-1) + 0.5) / (obs.sum(-1) + 1) * any_obs
+    def pin(w: F64) -> F64:
+        return w if Z is None else np.where(Z >= 0, Z.astype(np.float64), w) * any_obs
+    w = pin((y.sum(-1) + 0.5) / (obs.sum(-1) + 1) * any_obs)
     p = sens = spec = np.empty(0)
     lo, hi = float(clip[0]), float(clip[1])
     for _ in range(iters):
@@ -136,7 +140,7 @@ def reliability(A: npt.NDArray[np.int8], iters: int, strength: float, clip: Sequ
         a0, b0 = ((1 - w)[..., None] * n).sum(0), ((1 - w)[..., None] * obs).sum(0)
         sens = np.clip((a1 + strength * a1.sum(0) / b1.sum(0)) / (b1 + strength), lo, hi)
         spec = np.clip((a0 + strength * a0.sum(0) / b0.sum(0)) / (b0 + strength), lo, hi)
-        w = 1 / (1 + np.exp(-_log_odds(A, p, sens, spec))) * any_obs
+        w = pin(1 / (1 + np.exp(-_log_odds(A, p, sens, spec))) * any_obs)
     return p, sens, spec
 
 
@@ -168,14 +172,18 @@ def assemble(ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame, llms: Seque
 
 def fit_reliability(ents: pl.DataFrame, qs: pl.DataFrame, corpus: Path, sources: Sequence[str], rc: dict[str, Any],
                     ecfg: dict[str, Any]) -> Rel:
-    """Fit on the eval's tuning entities only, over rc['annotators']; return the rates of theta's own `sources`."""
+    """Fit on the eval's tuning entities only, over rc['annotators']; return the rates of theta's own `sources`.
+    rc['anchor']: pin the latent truth to Wikidata's yes/no on the tuning cells it decides."""
     tune, _ = schema.split(ents, ecfg["tune_frac"], np.random.default_rng(ecfg["seed"]))
     ann = list[str](rc["annotators"])
     if missing := [s for s in sources if s not in ann]:
         raise ValueError(f"theta sources {missing} are not among reliability annotators {ann}")
     A = np.stack([matrix(schema.read_labels(corpus / f"labels_{a}.parquet", ents), qs, ents.height)[tune] for a in ann],
                  -1)
-    p, sens, spec = reliability(A, rc["iters"], rc["strength"], rc["clip"])
+    wd = schema.read_labels(corpus / "labels_wikidata.parquet", ents).filter(pl.col("source") == "wikidata")
+    Z = np.where((W := matrix(wd, qs, ents.height)[tune]) < 0, -1, (W == YES).astype(np.int8)).astype(np.int8) \
+        if rc.get("anchor") else None
+    p, sens, spec = reliability(A, rc["iters"], rc["strength"], rc["clip"], Z)
     k = [ann.index(s) for s in sources]
     return p, sens[:, k], spec[:, k]
 

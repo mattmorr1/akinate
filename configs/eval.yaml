@@ -29,7 +29,11 @@ systems: null             # null = all; a list keeps only those (Full is require
 sim: player               # llm_b: Wikidata + LLM-B raw map x C_sim | player: dense article-reading LLM answers (E-04)
 player:                   # `make player` -> labels_player.parquet; the live one-question path serves the guesser (E-05)
   {model: "llama3.1:8b", article_chars: 8000, batch: 40, dense_ctx: 8192, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10,
-   wikidata_numeric: true}  # numeric cells Wikidata decides answer from the fact: the 8B player misreads years
+   wikidata_numeric: true,  # numeric cells Wikidata decides answer from the fact: the 8B player misreads years
+   labels: player, numeric_shift: 0.0}  # sim reads labels_<labels>; shift: P(a family's step moves one threshold per game)
+players:                  # `make player PLAYER=x` -> labels_player_x: a sim family outside theta's (qwen3, llama, claude)
+  {gemma: {model: "gemma3:12b", workers: 1}, granite: {model: "granite3.3:8b"}}
+beta_sibling: []          # extra "Full, sibling beta b" systems: numeric siblings after the first use C^b (R2 tempering)
 guesser:                  # LLM guesser baselines (E-05) vs the player; qwen3 on matt-pc CPU so the 8 GB GPU keeps the player
   model: "qwen3:8b"       # the labeler's family: same knowledge as theta, different search
   host: http://localhost:11434
@@ -39,3 +43,4 @@ guesser:                  # LLM guesser baselines (E-05) vs the player; qwen3 on
   workers: 2
   max_retries: 10        # jittered backoff capped at 60 s: rides out a few minutes of tunnel or WSL restarts
   run: train/runs/2026-11-03-eval-full-player   # tuned gamma/tau for the paired Full games
+corpus_n: []               # extra "Full, corpus top n" systems: prior cut to the n most-linked entities (corpus-size study)

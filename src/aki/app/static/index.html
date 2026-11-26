@@ -37,6 +37,9 @@
   .err { border: var(--b); padding: 10px; margin-top: 18px; font-family: var(--mono); background:
     repeating-linear-gradient(45deg, var(--paper) 0 8px, #eee 8px 16px); }
   footer { margin-top: 22px; display: flex; justify-content: space-between; font: 12px var(--mono); }
+  .you { font: 700 13px var(--mono); border: 1.5px dashed var(--ink); padding: 6px 10px; margin: 0 0 16px; }
+  .deck button { text-transform: none; text-align: left; font-weight: 400; }
+  .deck b { display: block; font: 700 18px var(--serif); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -44,19 +47,23 @@
 <main>
   <header><h1>akinate</h1></header>
   <div class="dots" id="dots" aria-hidden="true"></div>
-  <p class="prompt" id="prompt" aria-live="polite">Think of a famous person, place or thing.</p>
+  <p class="you" id="you" hidden></p>
+  <p class="prompt" id="prompt" aria-live="polite">Think of a famous person, place or thing, or take a card.</p>
   <p class="desc" id="desc"></p>
+  <div class="row deck" id="deck" hidden></div>
   <div class="row cats" id="cats" hidden></div>
   <div class="row" id="answers" hidden></div>
   <div class="row" id="guess" hidden>
     <button data-guess="1">Yes<kbd>Y</kbd></button><button data-guess="0">No<kbd>N</kbd></button>
   </div>
   <form id="lost" hidden>
-    <input id="pick" list="ents" placeholder="Search, or leave blank if not listed" autocomplete="off">
+    <input id="pick" list="ents" placeholder="Search, or type the name if it is not listed" autocomplete="off"
+      maxlength="120">
     <datalist id="ents"></datalist>
     <div class="row"><button type="submit">Submit</button></div>
   </form>
-  <div class="row" id="ctl"><button id="start">Start</button><button class="ghost" id="undo" hidden>Undo</button></div>
+  <div class="row" id="ctl"><button id="start">Your pick</button><button id="card">Take a card</button>
+    <button class="ghost" id="undo" hidden>Undo</button></div>
   <div class="err" id="err" role="alert" hidden></div>
   <footer><span id="turn"></span></footer>
 </main>
@@ -64,6 +71,7 @@
 const ANSWERS = ["Yes", "Probably", "Don't know", "Probably not", "No"];
 const $ = id => document.getElementById(id);
 let events = [], gameId = null, cur = null, byLabel = new Map();
+let mode = "free", dealt = [], token = null, card = null, redeals = 0;
 
 async function api(path, body) {
   const r = await fetch(path, body ? {method: "POST", headers: {"content-type": "application/json"},
@@ -73,7 +81,8 @@ async function api(path, body) {
   return r.json();
 }
 const fail = e => { $("err").hidden = false; $("err").textContent = e.message; };
-const show = (...ids) => ["cats", "answers", "guess", "lost", "undo"].forEach(id => $(id).hidden = !ids.includes(id));
+const show = (...ids) => ["deck", "cats", "answers", "guess", "lost", "undo"].forEach(id => $(id).hidden = !ids.includes(id));
+const ctl = on => ["start", "card"].forEach(id => $(id).hidden = !on);
 
 function render(s) {
   cur = s;
@@ -89,13 +98,31 @@ function render(s) {
   } else if (s.kind === "q") { $("prompt").textContent = s.text; show("answers", ...canUndo); }
   else if (s.kind === "g") { $("prompt").textContent = `Is it ${s.label}?`; $("desc").textContent = s.description;
     show("guess", ...canUndo); }
+  else if (mode === "card") return finish(false, card.qid);
   else { $("prompt").textContent = "You win. Who was it?"; show("lost"); $("pick").focus(); }
 }
-async function step() { $("err").hidden = true; render(await api("/api/step", {events})); }
-async function finish(won, target_qid = null) {
-  const {logged} = await api("/api/finish", {game_id: gameId, events, won, target_qid});
-  show(); $("prompt").textContent = won ? "Got it." : "Thanks.";
-  $("desc").textContent = logged ? "" : "Daily limit reached for your network: this game was not recorded."; $("start").hidden = false; $("start").textContent = "Play again";
+async function step() { $("err").hidden = true; return render(await api("/api/step", {events})); }
+async function finish(won, target_qid = null, target_name = null) {
+  const card_ = mode === "card" ? {dealt, deal_token: token, redeals} : {};
+  const {logged} = await api("/api/finish", {game_id: gameId, events, won, target_qid, target_name, mode, ...card_});
+  show(); $("prompt").textContent = won ? "Got it." : mode === "card" ? `You win. It was ${card.label}.` : "Thanks.";
+  $("desc").textContent = logged ? "" : "Daily limit reached for your network: this game was not recorded.";
+  $("you").hidden = true; ctl(true);
+}
+async function deal() {
+  const d = await api(`/api/deal?game_id=${gameId}`);
+  [dealt, token] = [d.cards.map(c => c.qid), d.token];
+  $("prompt").textContent = "Pick one you know well. Answer from memory, no looking things up.";
+  $("deck").replaceChildren(...d.cards.map(c => Object.assign(document.createElement("button"), {
+    innerHTML: `<b></b>`, onclick: act(() => begin(c))})), Object.assign(document.createElement("button"), {
+    className: "ghost", textContent: "Redeal", onclick: act(() => (redeals++, deal()))}));
+  [...$("deck").children].slice(0, -1).forEach((b, k) => (b.firstChild.textContent = d.cards[k].label,
+    b.append(d.cards[k].description)));
+  show("deck");
+}
+function begin(c) {
+  card = c; $("you").hidden = false; $("you").textContent = `You are: ${c.label} (${c.description})`;
+  return step();
 }
 const act = f => () => f().catch(fail);
 
@@ -104,8 +131,15 @@ $("answers").append(...ANSWERS.map((t, a) => Object.assign(document.createElemen
 document.querySelectorAll("[data-guess]").forEach(b => b.onclick = act(() => b.dataset.guess === "1" ? finish(true)
   : (events.push({kind: "g", i: cur.i}), step())));
 $("undo").onclick = act(() => (events.pop(), step()));
-$("start").onclick = act(() => { events = []; gameId = crypto.randomUUID(); $("start").hidden = true; return step(); });
-$("lost").onsubmit = e => { e.preventDefault(); act(() => finish(false, byLabel.get($("pick").value) ?? null))(); };
+const fresh = m => { events = []; gameId = crypto.randomUUID(); mode = m; dealt = []; token = card = null; redeals = 0;
+  ctl(false); $("desc").textContent = ""; $("pick").value = ""; };
+$("start").onclick = act(() => (fresh("free"), step()));
+$("card").onclick = act(() => (fresh("card"), deal()));
+$("lost").onsubmit = e => {
+  e.preventDefault();
+  const v = $("pick").value.trim(), q = byLabel.get(v) ?? null;
+  act(() => finish(false, q, q ? null : v || null))();
+};
 document.onkeydown = e => {
   if (e.target.tagName === "INPUT" || !cur) return;
   const k = e.key.toLowerCase(), btn = !$("cats").hidden && "123".includes(k) ? $("cats").children[+k - 1]
