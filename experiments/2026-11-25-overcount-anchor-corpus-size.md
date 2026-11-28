@@ -78,5 +78,36 @@ correctly. The bundle now carries `sitelinks` and `deal_pool`, so v4 has no card
 - The human study uses card mode for the sim-vs-human check: same targets, so the comparison is paired. Free mode
   measures coverage, and expected real success is about coverage(n) x success_covered(n).
 - "Keeps learning the more you play" was removed from the readme. Nothing consumes logged games until A-03.
-- Open: a gemma3:12b dense player (`make player PLAYER=gemma`) and A1 + anchored rerun with `player.labels:
-  player_gemma`.
+- gemma3:12b projected about 71 h (47 s per uncached batch on the 8 GB GPU), so it was dropped for granite3.3:8b (below).
+
+## Follow-up 2026-11-27: A1 against an independent simulator
+**Setup.** `make player PLAYER=granite` ran as a tmux job on matt-pc (`~/jobs/akinate-granite`, git 6e5fdf1 with only
+the Ollama host changed): 5455 calls, 190,440/190,440 cells, about 13 h. granite3.3:8b is outside every family behind
+theta (qwen3, llama, claude). It agrees with the llama player on 79.8% of cells and says "don't know" more (11.6% vs
+3.5%). Then `make eval STUDY=configs/studies/a1-granite.yaml`, which writes `train/runs/2026-11-27-eval-full-a1-granite`.
+
+| Contrast (popularity, rho 0.1) | llama sim | granite sim [95% CI] | p_holm (granite) |
+|---|---|---|---|
+| Full | 0.725 | 0.644 | - |
+| Raw map - Full | -0.028 | -0.004 [-0.029, 0.022] | 1.0 |
+| Consensus without llm_b and player - Full | -0.084 | **-0.042 [-0.065, -0.018]** | 0.004 |
+| Anchored, 4 annotators - Full | +0.014 | +0.004 [-0.016, 0.026] | 1.0 |
+| Anchored without llm_b and player - Full | -0.092 | **-0.039 [-0.067, -0.011]** | 0.042 |
+
+**Reading.**
+- About half of the llama annotators' game value is leakage: dropping them costs 8.4 points against llama and 4.2
+  against granite.
+- The other half is real. They still help against a simulator they share nothing with, so they stay as annotators.
+- Reliability's edge over the raw map disappears against granite (-0.004). Against an independent player, DS weighting
+  is a tie, not a win.
+- The best Wikidata-truth labels (anchored without llama) still lose 3.9 points. Wikidata-decided cells are overridden
+  by Wikidata in theta anyway, so scoring on them says little about the undecided cells games depend on (the MNAR
+  problem from the stack entry). Label quality on Wikidata cells is not a proxy for game value.
+- Full falls 8 points from the llama sim to the granite sim. Treat the llama-sim absolute numbers as optimistic. Some
+  of the gap is granite's extra "don't know" answers, so the difference is an upper bound on leakage, not a measurement
+  of it.
+
+**Decision.** Keep consensus Full as the default: anchoring ties it in games under both simulators. Report it as an
+alternative with far better calibrated labels (logloss 0.911 -> 0.569). The writeup's headline numbers should come
+from the independent (granite) simulator, with llama-sim results labelled as same-family.
+
