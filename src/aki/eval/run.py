@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -247,9 +247,21 @@ def align(th_ref: F64, lp_ref: F64, ref_qids: list[str], qids: list[str], ref_ke
     return np.where(row[:, None] >= 0, th, na), np.where(row >= 0, lp_ref[np.maximum(row, 0)], -np.inf), col < 0
 
 
+def check_independence(sim_src: str, model_sources: Sequence[str], annotator_sources: Sequence[str] = ()) -> None:
+    """Refuse any simulator model that also feeds theta directly or through Dawid-Skene reliability annotators."""
+    def norm(s: str) -> str:
+        return "llm:" + s.removeprefix("player:") if s.startswith("player:") else s
+    s = norm(sim_src)
+    if s in {norm(x) for x in model_sources}:
+        raise ValueError(f"the simulator's model {sim_src} also labeled theta {model_sources}; use a different family")
+    if s in {norm(x) for x in annotator_sources}:
+        raise ValueError(f"the simulator's model {sim_src} is a reliability annotator {annotator_sources}; leakage")
+
+
+
 def simulator(ecfg: dict[str, Any], ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame,
-              rd: Callable[[str], pl.DataFrame], srcs: list[str], tc: dict[str, Any]
-              ) -> tuple[Answer, str, str, I8 | None]:
+              rd: Callable[[str], pl.DataFrame], srcs: list[str], tc: dict[str, Any],
+              ann_srcs: Sequence[str] = ()) -> tuple[Answer, str, str, I8 | None]:
     """(answer fn, description, its model as a label source, dense player answers or None); refuses theta's model."""
     # ponytail: per-kind slip stands in for humans who half-know numbers the hybrid sim reads off Wikidata
     extra = qs["kind"].replace_strict(ecfg.get("rho_kind") or {}, default=0.0, return_dtype=pl.Float64).to_numpy(
@@ -290,8 +302,7 @@ def simulator(ecfg: dict[str, Any], ents: pl.DataFrame, qs: pl.DataFrame, wd: pl
         def llm_b(u: F64, t: int, j: int, rho: float) -> int:
             return sim.answer(u[j], float(th_sim[t, j]), C_sim, rho + extra[j])
         ans, desc = llm_b, "wikidata + labels_llm_b (raw map)"
-    if sim_src in srcs:
-        raise ValueError(f"the simulator's model {sim_src} also labeled theta {srcs}; use a different family")
+    check_independence(sim_src, srcs, ann_srcs)
     return ans, desc, sim_src, pans
 
 
@@ -336,9 +347,10 @@ def main(argv: list[str]) -> None:
     floor = mcfg["emission"]["floor"]
     C = en.emission(mcfg["emission"]["C"], floor)
     full = schema.load_theta(corpus, ents).astype(np.float64)
+    ann_srcs = [rd(a)["source"][0] for a in list[str](rc.get("annotators") or [])] if rel_on else []
     tune, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
     never, fam = en.excluded(qs["question_key"].to_list(), mcfg.get("exclude_questions")), families(qs)
-    ans, sim_desc, sim_src, pans = simulator(ecfg, ents, qs, wd, rd, srcs, tc)
+    ans, sim_desc, sim_src, pans = simulator(ecfg, ents, qs, wd, rd, srcs, tc, ann_srcs)
     sl = ents["sitelinks"].to_numpy().astype(np.float64)
     base = en.EngineConfig.from_dict(mcfg["engine"])
     base = replace(base, p_cat=p_cat(base.p_cat))

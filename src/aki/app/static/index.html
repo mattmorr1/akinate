@@ -70,13 +70,14 @@
 <script>
 const ANSWERS = ["Yes", "Probably", "Don't know", "Probably not", "No"];
 const $ = id => document.getElementById(id);
-let events = [], gameId = null, cur = null, byLabel = new Map();
+let events = [], gameId = null, cur = null, byLabel = new Map(), bundleVersion = null;
 let mode = "free", dealt = [], token = null, card = null, redeals = 0, busy = false;
 
 async function api(path, body) {
   const r = await fetch(path, body ? {method: "POST", headers: {"content-type": "application/json"},
                                       body: JSON.stringify(body)} : {});
   if (r.status === 429) throw new Error(`Too fast. Try again in ${r.headers.get("retry-after") ?? 60} s.`);
+  if (r.status === 409) throw new Error("A new model version was deployed. Refresh the page to start a new game.");
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.json();
 }
@@ -86,6 +87,7 @@ const ctl = on => ["start", "card"].forEach(id => $(id).hidden = !on);
 
 function render(s) {
   cur = s;
+  if (s.version) bundleVersion = s.version;
   $("dots").textContent = "●".repeat(s.turn) + "○".repeat(Math.max(s.t_max - s.turn, 0));
   $("turn").textContent = `Q${s.turn} / ${s.t_max} · guesses left ${s.guesses_left}`;
   $("desc").textContent = "";
@@ -101,10 +103,13 @@ function render(s) {
   else if (mode === "card") { show(); return finish(false, card.qid).catch(e => (ctl(true), fail(e))); }
   else { $("prompt").textContent = "You win. Who was it?"; show("lost"); $("pick").focus(); }
 }
-async function step() { $("err").hidden = true; return render(await api("/api/step", {events})); }
+async function step() {
+  $("err").hidden = true; return render(await api("/api/step", {events, bundle_version: bundleVersion}));
+}
 async function finish(won, target_qid = null, target_name = null) {
   const card_ = mode === "card" ? {dealt, deal_token: token, redeals} : {};
-  const {logged} = await api("/api/finish", {game_id: gameId, events, won, target_qid, target_name, mode, ...card_});
+  const {logged} = await api("/api/finish", {game_id: gameId, events, won, target_qid, target_name, mode, ...card_,
+    bundle_version: bundleVersion});
   show(); $("prompt").textContent = won ? "Got it." : mode === "card" ? `You win. It was ${card.label}.` : "Thanks.";
   $("desc").textContent = logged ? "" : "Daily limit reached for your network: this game was not recorded.";
   $("you").hidden = true; ctl(true);
@@ -127,7 +132,7 @@ function begin(c) {
 // one request at a time: a second tap or key while one is in flight would answer a stale question
 const act = f => () => { if (busy) return; busy = true; f().catch(fail).finally(() => busy = false); };
 const push = ev => { events.push(ev); $("err").hidden = true;  // roll back only if the server rejects the step itself
-  return api("/api/step", {events}).then(render, e => { events.pop(); throw e; }); };
+  return api("/api/step", {events, bundle_version: bundleVersion}).then(render, e => { events.pop(); throw e; }); };
 
 $("answers").append(...ANSWERS.map((t, a) => Object.assign(document.createElement("button"), {
   innerHTML: `${t}<kbd>${a + 1}</kbd>`, onclick: act(() => push({kind: "q", i: cur.i, a}))})));
@@ -144,13 +149,14 @@ $("lost").onsubmit = e => {
   act(() => finish(false, q, q ? null : v || null))();
 };
 document.onkeydown = e => {
-  if (e.target.tagName === "INPUT" || !cur) return;
+  if (e.target.tagName === "INPUT" || !cur || busy) return;
   const k = e.key.toLowerCase(), btn = !$("cats").hidden && "123".includes(k) ? $("cats").children[+k - 1]
     : !$("answers").hidden && "12345".includes(k) ? $("answers").children[+k - 1]
     : !$("guess").hidden && (k === "y" || k === "n") ? $("guess").children[k === "y" ? 0 : 1] : null;
   btn?.click();
 };
 api("/api/meta").then(m => {
+  bundleVersion = m.version;
   const key = (l, d) => d ? `${l} — ${d}` : l;  // labels are not unique; the description disambiguates
   byLabel = new Map(m.entities.map(([l, d, q]) => [key(l, d), q]));
   $("ents").append(...[...byLabel.keys()].map(value => Object.assign(document.createElement("option"), {value})));

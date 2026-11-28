@@ -10,11 +10,29 @@ theta:
   sources: [llm, claude]  # labels_<profile>.parquet averaged per cell; the first one is the calibration report's
   raw_map: [0.95, 0.75, 0.5, 0.25, 0.05]   # LLM answer -> theta (when reliability is off)
   reliability:            # two-coin Dawid-Skene per question, fit on the eval's tuning entities (02 §2)
-    enabled: true
-    annotators: [llm, llm_b, player, claude]   # theta uses only `sources`; the others just identify the latent truth
+    enabled: false        # disabled until >= 3 simulator-independent annotators exist (llama3.1:8b leakage fix)
+    annotators: [llm, claude]
     iters: 50
     strength: 20          # pseudo-counts shrinking a question's rates toward the source's pooled rate
     clip: [0.5, 0.99]     # sens / spec bounds: no source is worse than a coin flip
+  manual_wikidata:        # positive-only Wikidata P279/P31/P186 facts mapped to manual thing questions (open world)
+    "manual:is_fruit": {pids: [P279, P31], qids: [Q3314483, Q13184, Q844144, Q140646522]}
+    "manual:is_vegetable": {pids: [P279, P31], qids: [Q11004, Q140358161]}
+    "manual:is_furniture": {pids: [P279, P31], qids: [Q14745]}
+    "manual:is_tool": {pids: [P279, P31], qids: [Q39546, Q2578402, Q123588392]}
+    "manual:musical_instrument": {pids: [P279, P31], qids: [Q110295396, Q34379]}
+    "manual:is_vehicle": {pids: [P279, P31], qids: [Q15618781, Q140424465, Q124315169, Q42889]}
+    "manual:is_worn": {pids: [P279, P31], qids: [Q11460, Q1065579]}
+    "manual:is_bird": {pids: [P279, P31], qids: [Q5113]}
+    "manual:is_container": {pids: [P279, P31], qids: [Q987767]}
+    "manual:used_in_sport": {pids: [P279, P31], qids: [Q768186]}
+    "manual:is_food_dish": {pids: [P279, P31], qids: [Q19861951]}
+    "manual:can_eat": {pids: [P279, P31], qids: [Q2095, Q3314483, Q11004, Q19861951, Q25403900]}
+    "manual:made_of_wood": {pids: [P186], qids: [Q287]}
+    "manual:made_of_metal": {pids: [P186], qids: [Q11426, Q11427, Q663]}
+    "manual:made_of_glass": {pids: [P186], qids: [Q11469]}
+    "manual:made_of_plastic": {pids: [P186], qids: [Q11474]}
+    "manual:made_of_fabric": {pids: [P186], qids: [Q28823, Q42329, Q5856]}
   stack:                  # supervised theta (`make stack`): calibrated model over labeler answers, fit on gold cells
     sources: [llm]        # feature labelers. Never llm_b or player: they share the simulator's model
     judge: claude         # judge labels are a target and an override, never a feature
@@ -76,3 +94,13 @@ exclude_questions:
   - "award_received|P166|Q126418747|"  # Did your person receive the doctor honoris causa from the University of Paris?
   - "position_held|P39|Q19969187|"  # Did your person hold the position of UNICEF Goodwill Ambassador?
   - "manual:tourist_destination"  # Is it a popular tourist destination?
+  - "manual:has_feathers"  # Does it have feathers? (r=1.000 duplicate of manual:is_bird)
+  - "manual:has_fur"  # Does it have fur? (r=0.979 duplicate of manual:is_mammal)
+  - "occupation_is|P106|Q33231|"  # Is your person a photographer? (err 0.962)
+  - "occupation_is|P106|Q201788|"  # Is your person a historian? (err 0.831)
+  - "occupation_is|P106|Q1930187|"  # Is your person a journalist? (err 0.854)
+  - "occupation_is|P106|Q43845|"  # Is your person a businessperson? (err 0.733)
+  - "occupation_is|P106|Q131524|"  # Is your person an entrepreneur? (err 0.687)
+  - "occupation_is|P106|Q3391743|"  # Is your person a visual artist? (err 0.658; duplicates manual:painter)
+  - "occupation_is|P106|Q901|"  # Is your person a scientist? (err 0.544; duplicates manual:scientist)
+  - "founded_before|P571||1960"  # Was it founded or built before 1960? (err 0.672)

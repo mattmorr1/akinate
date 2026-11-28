@@ -43,7 +43,7 @@ def main(profile: str) -> None:
     llm = Ollama(OllamaConfig.from_cfg(cfg, prof["model"]))
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     work = list(tasks(ents, qs, cfg["batch"]))
-    with ThreadPoolExecutor(cfg["workers"]) as ex:
+    with ThreadPoolExecutor(prof.get("workers", cfg["workers"])) as ex:
         rows = [r for rs in ex.map(label, [llm] * len(work), *zip(*work, strict=True)) for r in rs]
     asked = sum(len(q) for _, q in work)
     df = pl.DataFrame(rows, schema=["entity_id", "question_key", "answer"], orient="row").with_columns(
