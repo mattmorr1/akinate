@@ -30,9 +30,22 @@ FMT = {"type": "object", "properties": {"questions": {"type": "array", "items": 
 
 
 def clusters(T: F64, n: int, size: int, rng: np.random.Generator) -> list[I64]:
-    """n random seed rows, each with its size-1 nearest rows by L1 distance over theta: what the bank splits worst."""
-    seeds = rng.choice(len(T), min(n, len(T)), replace=False)
-    return [np.argsort(np.abs(T - T[s]).sum(axis=1), kind="stable")[:size] for s in seeds]
+    """Up to n tightest collision clusters (smallest L1 distance to size-1 nearest rows), deduplicated by membership."""
+    k = min(size, len(T))
+    D = np.abs(T[:, None, :] - T[None, :, :]).sum(axis=2)
+    nbrs = np.argsort(D, axis=1, kind="stable")[:, :k]
+    radii = D[np.arange(len(T)), nbrs[:, -1]]
+    order = np.lexsort((rng.random(len(T)), radii))
+    seen: set[frozenset[int]] = set()
+    out: list[I64] = []
+    for s in order:
+        g = nbrs[s]
+        if (key := frozenset(g.tolist())) not in seen:
+            seen.add(key)
+            out.append(g)
+            if len(out) >= n:
+                break
+    return out
 
 
 def propose(llm: Ollama, category: str, names: list[str], goal: str, n: int) -> list[str]:
@@ -65,6 +78,7 @@ def main() -> None:
     tune, _ = split(ents, ecfg["tune_frac"], np.random.default_rng(ecfg["seed"]))  # mining never sees test entities
     C, raw = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"]), np.asarray(mcfg["theta"]["raw_map"])
     app, cat = en.applies(qs["applies_to"].to_list(), CATEGORIES), category_codes(ents)
+    active = ~en.excluded(qs["question_key"].to_list(), mcfg.get("exclude_questions"))
     rows, text = ents.to_dicts(), qs["text"].to_list()
     have, blocked, rng = {t.casefold() for t in text}, re.compile("|".join(mc["blocked_terms"]), re.I), \
         np.random.default_rng(mc["seed"])
@@ -73,7 +87,7 @@ def main() -> None:
     def name(i: int) -> str:
         return f"{rows[i]['label']} ({rows[i]['description']})"
     for k, c in enumerate(CATEGORIES):
-        ids, J = tune[cat[tune] == k], np.flatnonzero(app[k])
+        ids, J = tune[cat[tune] == k], np.flatnonzero(app[k] & active)
         T = theta[np.ix_(ids, J)]
         cl = clusters(T, mc["n_clusters"], mc["cluster_size"], rng)
         props = [propose(llm, c, [name(int(ids[i])) for i in g], "narrow", mc["per_cluster"]) for g in cl]

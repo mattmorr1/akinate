@@ -31,10 +31,10 @@ def _derived(f: pl.DataFrame) -> dict[str, pl.DataFrame]:
     }
 
 
-def wikidata_labels(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, templates: list[dict[str, Any]]
-                    ) -> pl.DataFrame:
+def wikidata_labels(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, templates: list[dict[str, Any]],
+                    manual_map: dict[str, dict[str, list[str]]] | None = None) -> pl.DataFrame:
     """Labels on applicable cells: categorical match -> yes (other values only -> wikidata_absent no), numeric vs
-    threshold, derived booleans per 01 §6.3. `facts` should already be class-closed (closure.expand)."""
+    threshold, derived booleans per 01 §6.3, and positive-only manual_wikidata hits. `facts` should be class-closed."""
     cells = (qs.explode("applies_to").join(ents.select("entity_id", "category"), left_on="applies_to",
                                            right_on="category")
              .select("entity_id", "question_key", "template_id", "kind", "pid", "value_qid", "threshold"))
@@ -63,10 +63,16 @@ def wikidata_labels(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, t
     derived = _derived(facts)
     boo = [cells.filter(pl.col("template_id") == t).join(d, on="entity_id").select("entity_id", "question_key", "yes")
            for t, d in derived.items()]
+    man_rules = [(k, p, q) for k, spec in (manual_map or {}).items() for p in spec["pids"] for q in spec["qids"]]
+    man = ([items.join(pl.DataFrame(man_rules, schema=dict.fromkeys(["question_key", "pid", "value_qid"], pl.String),
+                                    orient="row"), on=["pid", "value_qid"])
+            .select("entity_id", "question_key").unique()
+            .join(cells.select("entity_id", "question_key"), on=["entity_id", "question_key"], how="semi")
+            .with_columns(yes=pl.lit(True))] if man_rules else [])
     out = pl.concat([
         cat.with_columns(source=pl.when(pl.col("yes") | pl.col("template_id").is_in(exclusive)).then(pl.lit("wikidata"))
                          .otherwise(pl.lit("wikidata_absent"))).drop("template_id"),
-        *(d.with_columns(source=pl.lit("wikidata")) for d in [num, *boo]),
+        *(d.with_columns(source=pl.lit("wikidata")) for d in [num, *boo, *man]),
     ])
     return out.select("entity_id", "question_key", "source",
                       pl.when("yes").then(YES).otherwise(NO).cast(pl.Int8).alias("answer")).sort("entity_id",
@@ -226,7 +232,7 @@ def main() -> None:
         facts = closure.expand(facts, pl.read_parquet(anc_path))
     tc = cfg["theta"]
     llms = [schema.read_labels(corpus / f"labels_{p}.parquet", ents) for p in tc["sources"]]
-    wd = wikidata_labels(ents, facts, qs, tmpl)
+    wd = wikidata_labels(ents, facts, qs, tmpl, tc.get("manual_wikidata"))
     c, rep = calibrate(wd, llms[0], tc["holdout_frac"], np.random.default_rng(cfg["seed"]), tc["raw_map"])
     rc: dict[str, Any] = tc.get("reliability") or {}
     ecfg = config.load("eval.yaml")

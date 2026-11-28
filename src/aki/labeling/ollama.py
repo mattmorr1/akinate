@@ -1,6 +1,7 @@
 """Ollama chat client (planning/02 §1): JSON-schema-constrained answers, disk-cached per (model digest, prompt)."""
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -25,8 +26,9 @@ class OllamaConfig:
     @classmethod
     def from_cfg(cls, lab: dict[str, Any], model: str, **over: Any) -> "OllamaConfig":
         """labeling.yaml connection settings for `model`; `over` replaces fields whole (merge options before)."""
-        kw: dict[str, Any] = {"host": lab["host"], "model": model, "cache_dir": config.ROOT / lab["cache_dir"],
-                              "options": lab["options"], "timeout_s": lab["timeout_s"], **over}
+        kw: dict[str, Any] = {"host": os.environ.get("AKI_OLLAMA_HOST", lab["host"]), "model": model,
+                              "cache_dir": config.ROOT / lab["cache_dir"], "options": lab["options"],
+                              "timeout_s": lab["timeout_s"], **over}
         return cls(**kw)
 
 

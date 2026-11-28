@@ -106,3 +106,22 @@ def test_throttle_429s_past_burst(tmp_path: Path) -> None:
     codes = [c.get("/api/meta").status_code for _ in range(4)]
     assert codes == [200, 200, 200, 429]
     assert int(c.get("/api/meta").headers["retry-after"]) >= 1
+
+
+def test_bundle_version_mismatch_and_target_name_resolution(tmp_path: Path) -> None:
+    c: Any = client(tmp_path)
+    assert c.post("/api/step", json={"events": [], "bundle_version": "old"}).status_code == 409
+    assert c.post("/api/step", json={"events": [], "bundle_version": "t1"}).json()["version"] == "t1"
+    ev = lost_game(c)
+    assert c.post("/api/finish", json={"game_id": str(uuid.uuid4()), "events": ev, "won": False,
+                                       "bundle_version": "old"}).status_code == 409
+    gid1, gid2 = str(uuid.uuid4()), str(uuid.uuid4())
+    r1 = c.post("/api/finish", json={"game_id": gid1, "events": ev, "won": False, "target_name": " e3 ",
+                                     "bundle_version": "t1"})
+    assert r1.json() == {"ok": True, "logged": True}
+    d1 = json.loads((tmp_path / "games" / f"{gid1}.json").read_text())
+    assert d1["target_qid"] == "Q3" and d1["target_name"] == "e3"
+    assert c.post("/api/finish", json={"game_id": gid2, "events": ev, "won": False,
+                                       "target_name": "Unlisted Thing", "bundle_version": "t1"}).json()["logged"]
+    d2 = json.loads((tmp_path / "games" / f"{gid2}.json").read_text())
+    assert d2["target_qid"] is None and d2["target_name"] == "Unlisted Thing"

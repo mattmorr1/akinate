@@ -91,3 +91,15 @@ def test_overlapping_value_leaves_cell_unknown() -> None:
     wd = wikidata_labels(ents, facts, qs, tm)
     assert {(e, k): a for e, k, a in wd.select("entity_id", "question_key", "answer").iter_rows()} == {
         (0, "eu"): 4, (0, "as"): 4, (1, "eu"): 0, (1, "sa"): 4, (1, "na"): 4}
+
+
+def test_manual_wikidata_emits_positive_only_thing_labels() -> None:
+    ents = pl.DataFrame({"entity_id": [0, 1, 2], "category": ["thing", "thing", "person"]})
+    qs = pl.DataFrame({"question_key": ["manual:is_fruit"], "template_id": ["manual_feature"], "kind": ["boolean"],
+                       "pid": [None], "value_qid": [None], "threshold": [None], "applies_to": [["thing"]]},
+                      schema_overrides={"pid": pl.String, "value_qid": pl.String, "threshold": pl.Float64})
+    facts = pl.DataFrame({"entity_id": [0, 1, 2], "pid": ["P279", "P279", "P279"],
+                          "value_qid": ["Q3314483", "Q11004", "Q3314483"], "value_num": [None, None, None]},
+                         schema_overrides={"value_num": pl.Float64})
+    wd = wikidata_labels(ents, facts, qs, [], {"manual:is_fruit": {"pids": ["P279"], "qids": ["Q3314483"]}})
+    assert wd.to_dicts() == [{"entity_id": 0, "question_key": "manual:is_fruit", "source": "wikidata", "answer": 0}]

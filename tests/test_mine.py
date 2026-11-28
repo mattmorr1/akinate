@@ -14,8 +14,9 @@ C = en.emission([[0.03, 0.04, 0.08, 0.15, 0.70], [0.70, 0.15, 0.08, 0.04, 0.03]]
 
 
 def test_clusters_are_nearest_rows() -> None:
-    T = np.array([[0.95, 0.95], [0.95, 0.75], [0.05, 0.05], [0.05, 0.25], [0.5, 0.5]])
+    T = np.array([[0.95, 0.95], [0.95, 0.95], [0.05, 0.05], [0.05, 0.25], [0.5, 0.5]])
     cl = clusters(T, 5, 2, np.random.default_rng(0))
+    assert frozenset(cl[0].tolist()) == frozenset({0, 1})  # exact collision ranked first
     assert {frozenset(g.tolist()) for g in cl} >= {frozenset({0, 1}), frozenset({2, 3})}
     assert all(len(g) == 2 for g in cl)
 

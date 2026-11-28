@@ -5,9 +5,22 @@ from dataclasses import replace
 import numpy as np
 import numpy.typing as npt
 import polars as pl
+import pytest
 
 from aki.eval import sim
-from aki.eval.run import Answer, Games, align, attempts, draws, eliminate, families, play, run, summarize
+from aki.eval.run import (
+    Answer,
+    Games,
+    align,
+    attempts,
+    check_independence,
+    draws,
+    eliminate,
+    families,
+    play,
+    run,
+    summarize,
+)
 from aki.eval.stats import cluster_diff, holm
 from aki.model import engine as en
 
@@ -116,3 +129,11 @@ def test_summarize_and_cluster_stats() -> None:
     assert d["diff"] == 0.5 and d["diff_ci"][0] >= 0 and d["p"] <= 1
     assert cluster_diff(tg, ok.astype(float), ok.astype(float), 200, 0)["p"] == 1.0
     assert np.allclose(holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
+
+
+def test_check_independence_rejects_annotator_leakage() -> None:
+    check_independence("llm:llama3.1:8b", ["llm:qwen3:8b"], ["llm:qwen3:8b", "judge:claude"])
+    with pytest.raises(ValueError, match="reliability annotator"):
+        check_independence("llm:llama3.1:8b", ["llm:qwen3:8b"], ["llm:qwen3:8b", "player:llama3.1:8b"])
+    with pytest.raises(ValueError, match="also labeled theta"):
+        check_independence("player:qwen3:8b", ["llm:qwen3:8b"], [])

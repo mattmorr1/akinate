@@ -9,6 +9,7 @@ import os
 import secrets
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
@@ -63,6 +64,7 @@ class Ev(BaseModel):
 
 class Step(BaseModel):
     events: list[Ev] = Field(max_length=256)
+    bundle_version: str | None = None
 
 
 class Finish(Step):
@@ -182,6 +184,14 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle,
     def sign(gid: UUID, cards: list[str]) -> str:
         return hmac.new(salt.encode(), f"{gid}|{','.join(cards)}".encode(), hashlib.sha256).hexdigest()[:64]
 
+    counts = Counter(x.strip().casefold() for x in label)
+    by_label_ci = {k: q for x, q in zip(label, qid, strict=True) if counts[k := x.strip().casefold()] == 1}
+    ver = str(b.manifest["version"])
+
+    def check_ver(got: str | None) -> None:
+        if got is not None and got != ver:
+            raise HTTPException(409, f"bundle version mismatch: client has {got}, server has {ver}")
+
     def limit(request: Request) -> str:
         if (wait := throttle(ip := client_ip(request))) > 0:
             raise HTTPException(429, "too many requests", headers={"Retry-After": str(math.ceil(wait))})
@@ -189,7 +199,7 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle,
 
     @app.get("/api/meta", dependencies=[Depends(limit)])
     def meta() -> dict[str, Any]:
-        return {"version": b.manifest["version"], "cohort": cohort, "entities": listing}
+        return {"version": ver, "cohort": cohort, "entities": listing}
 
     @app.get("/api/deal", dependencies=[Depends(limit)])
     def deal_cards(game_id: UUID) -> dict[str, Any]:
@@ -202,9 +212,10 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle,
 
     @app.post("/api/step", dependencies=[Depends(limit)])
     def step(req: Step) -> dict[str, Any]:
+        check_ver(req.bundle_version)
         g, (kind, i) = replay(b, req.events)
         out: dict[str, Any] = {"kind": kind, "i": i, "turn": g.turn, "t_max": g.t_max,
-                               "guesses_left": g.guesses_left}
+                               "guesses_left": g.guesses_left, "version": ver}
         if kind == "c":
             out["options"] = CATEGORIES
         elif kind == "q":
@@ -215,6 +226,7 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle,
 
     @app.post("/api/finish")
     def finish(req: Finish, ip: Annotated[str, Depends(limit)]) -> dict[str, bool]:
+        check_ver(req.bundle_version)
         g, (kind, i) = replay(b, req.events)
         if kind != ("g" if req.won else "over"):
             raise HTTPException(422, f"won={req.won} but the engine is at {kind}")
@@ -227,12 +239,13 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle,
                 raise HTTPException(422, f"target {req.target_qid} is not the dealt card the game ended on")
         free_miss = req.mode == "free" and not req.won and req.target_qid is None
         name = (req.target_name or "").strip() or None if free_miss else None
+        resolved = qid[i] if req.won else req.target_qid or (by_label_ci.get(name.casefold()) if name else None)
         h = hmac.new(salt.encode(), ip.encode(), hashlib.sha256).hexdigest()[:32]
         day = datetime.now(UTC).date().isoformat()
         logged = put(str(req.game_id), {
-            "game_id": str(req.game_id), "ip_hash": h, "model_version": b.manifest["version"],
+            "game_id": str(req.game_id), "ip_hash": h, "model_version": ver,
             "config_hash": b.manifest["config_hash"], "cohort": cohort, "won": req.won,
-            "target_qid": qid[i] if req.won else req.target_qid, "n_questions": g.turn, "mode": req.mode,
+            "target_qid": resolved, "n_questions": g.turn, "mode": req.mode,
             "dealt": req.dealt, "redeals": req.redeals, "target_name": name,
             "events": [{"c": CATEGORIES[e.i]} if e.kind == "c" else {"q": qkey[e.i], "a": e.a} if e.kind == "q"
                        else {"g": qid[e.i]} for e in req.events],
