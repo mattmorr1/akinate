@@ -30,7 +30,8 @@ sim: player               # llm_b: Wikidata + LLM-B raw map x C_sim | player: de
 player:                   # `make player` -> labels_player.parquet; the live one-question path serves the guesser (E-05)
   {model: "llama3.1:8b", article_chars: 8000, batch: 40, dense_ctx: 8192, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10,
    wikidata_numeric: true,  # numeric cells Wikidata decides answer from the fact: the 8B player misreads years
-   labels: player, numeric_shift: 0.0}  # sim reads labels_<labels>; shift: P(a family's step moves one threshold per game)
+   labels: player_granite,  # sim reads labels_<labels>: granite3.3:8b is outside theta's families (experiments 11-25)
+   numeric_shift: 0.0}      # P(a numeric family's yes/no step moves one threshold for a whole game)
 players:                  # `make player PLAYER=x` -> labels_player_x: a sim family outside theta's (qwen3, llama, claude)
   {gemma: {model: "gemma3:12b", workers: 1}, granite: {model: "granite3.3:8b"}}
 beta_sibling: []          # extra "Full, sibling beta b" systems: numeric siblings after the first use C^b (R2 tempering)

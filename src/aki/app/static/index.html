@@ -71,7 +71,7 @@
 const ANSWERS = ["Yes", "Probably", "Don't know", "Probably not", "No"];
 const $ = id => document.getElementById(id);
 let events = [], gameId = null, cur = null, byLabel = new Map();
-let mode = "free", dealt = [], token = null, card = null, redeals = 0;
+let mode = "free", dealt = [], token = null, card = null, redeals = 0, busy = false;
 
 async function api(path, body) {
   const r = await fetch(path, body ? {method: "POST", headers: {"content-type": "application/json"},
@@ -93,12 +93,12 @@ function render(s) {
   if (s.kind === "c") {
     $("prompt").textContent = "Is it a person, a place or a thing?";
     $("cats").replaceChildren(...s.options.map((t, i) => Object.assign(document.createElement("button"), {
-      innerHTML: `${t}<kbd>${i + 1}</kbd>`, onclick: act(() => (events.push({kind: "c", i}), step()))})));
+      innerHTML: `${t}<kbd>${i + 1}</kbd>`, onclick: act(() => push({kind: "c", i}))})));
     show("cats");
   } else if (s.kind === "q") { $("prompt").textContent = s.text; show("answers", ...canUndo); }
   else if (s.kind === "g") { $("prompt").textContent = `Is it ${s.label}?`; $("desc").textContent = s.description;
     show("guess", ...canUndo); }
-  else if (mode === "card") return finish(false, card.qid);
+  else if (mode === "card") { show(); return finish(false, card.qid).catch(e => (ctl(true), fail(e))); }
   else { $("prompt").textContent = "You win. Who was it?"; show("lost"); $("pick").focus(); }
 }
 async function step() { $("err").hidden = true; return render(await api("/api/step", {events})); }
@@ -124,12 +124,15 @@ function begin(c) {
   card = c; $("you").hidden = false; $("you").textContent = `You are: ${c.label} (${c.description})`;
   return step();
 }
-const act = f => () => f().catch(fail);
+// one request at a time: a second tap or key while one is in flight would answer a stale question
+const act = f => () => { if (busy) return; busy = true; f().catch(fail).finally(() => busy = false); };
+const push = ev => { events.push(ev); $("err").hidden = true;  // roll back only if the server rejects the step itself
+  return api("/api/step", {events}).then(render, e => { events.pop(); throw e; }); };
 
 $("answers").append(...ANSWERS.map((t, a) => Object.assign(document.createElement("button"), {
-  innerHTML: `${t}<kbd>${a + 1}</kbd>`, onclick: act(() => (events.push({kind: "q", i: cur.i, a}), step()))})));
+  innerHTML: `${t}<kbd>${a + 1}</kbd>`, onclick: act(() => push({kind: "q", i: cur.i, a}))})));
 document.querySelectorAll("[data-guess]").forEach(b => b.onclick = act(() => b.dataset.guess === "1" ? finish(true)
-  : (events.push({kind: "g", i: cur.i}), step())));
+  : push({kind: "g", i: cur.i})));
 $("undo").onclick = act(() => (events.pop(), step()));
 const fresh = m => { events = []; gameId = crypto.randomUUID(); mode = m; dealt = []; token = card = null; redeals = 0;
   ctl(false); $("desc").textContent = ""; $("pick").value = ""; };
