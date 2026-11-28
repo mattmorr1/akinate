@@ -1,6 +1,9 @@
 # Simulated-player evaluation (planning/02 §5). Model knobs come from model.yaml; tuned ones are overridden here.
-seed: 0
-n_games: 1000             # per condition; games are paired across systems by (seed, game index)
+seed: 0                   # entity split (tuning/test) and the reliability fit's split: changing it changes theta's fit
+seeds: {target: 0, response: 0}  # target draws; answer/category noise keyed by (response, attempt, target, question)
+census: null              # k: uniform targets = every test entity k times (finalist census, 03); null = n_games draws
+fixed: null               # {gamma, tau_guess}: skip the tuning grid (sensitivity studies must not retune per arm)
+n_games: 1000             # per condition; arms share targets and keyed noise draws
 tune_frac: 0.3            # entities in the tuning split, stratified by category
 gamma_sim: 0.7            # popularity of simulated targets (fixed; the model's gamma is tuned)
 rho: [0.0, 0.1, 0.2]      # prob. an answer is replaced by a uniform random one
@@ -13,13 +16,25 @@ bootstrap: 1000
 t_max: [20, 25]           # extra Full systems with another question budget (shorter since t_max 30, 2026-11-15)
 ensemble: [llm, llm_b]    # extra system: theta = mean raw map over these label profiles; null to skip
 stack: []  # [logistic, gbdt] lost 2026-11-15 (see experiments). Extra system per kind: theta from aki.model.stack (theta.stack in model.yaml)
-ablate_sources: [claude]  # extra system per source: theta refit without it (sources and annotators)
-reference: data/bundles/v1  # served bundle replayed as its own system (its theta, prior, knobs)
-systems: null             # null = all; a list keeps only those (Full is needed for p_vs_full)
+theta_variants:           # extra systems with theta rebuilt in memory; theta.npy untouched. drop: sources + annotators
+  - {name: Calibrated c, map: calibrated, reliability: false}   # map: raw | calibrated; reliability defaults to model's
+  - {name: Raw map (no reliability), reliability: false}
+  - {name: "Full, no claude labels", drop: [claude]}             # drop_annotators: reliability evidence only
+p_cat: []                 # extra Full systems with the model's p_cat replaced; 1/3 = no category evidence (03 A7)
+primary:                  # predeclared contrast family, Holm-corrected; every other comparison is exploratory
+  {targets: popularity, rho: 0.1, contrasts: [[Full, Raw map (no reliability)], [Full, B4 half-split question],
+                                              [Full, B0 random question]]}
+reference: data/bundles/v4  # served bundle replayed as its own system (its theta, prior, knobs)
+systems: null             # null = all; a list keeps only those (Full is required: differences are against it)
 sim: player               # llm_b: Wikidata + LLM-B raw map x C_sim | player: dense article-reading LLM answers (E-04)
 player:                   # `make player` -> labels_player.parquet; the live one-question path serves the guesser (E-05)
   {model: "llama3.1:8b", article_chars: 8000, batch: 40, dense_ctx: 8192, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10,
-   wikidata_numeric: true}  # numeric cells Wikidata decides answer from the fact: the 8B player misreads years
+   wikidata_numeric: true,  # numeric cells Wikidata decides answer from the fact: the 8B player misreads years
+   labels: player_granite,  # sim reads labels_<labels>: granite3.3:8b is outside theta's families (experiments 11-25)
+   numeric_shift: 0.0}      # P(a numeric family's yes/no step moves one threshold for a whole game)
+players:                  # `make player PLAYER=x` -> labels_player_x: a sim family outside theta's (qwen3, llama, claude)
+  {gemma: {model: "gemma3:12b", workers: 1}, granite: {model: "granite3.3:8b"}}
+beta_sibling: []          # extra "Full, sibling beta b" systems: numeric siblings after the first use C^b (R2 tempering)
 guesser:                  # LLM guesser baselines (E-05) vs the player; qwen3 on matt-pc CPU so the 8 GB GPU keeps the player
   model: "qwen3:8b"       # the labeler's family: same knowledge as theta, different search
   host: http://localhost:11434
@@ -29,3 +44,4 @@ guesser:                  # LLM guesser baselines (E-05) vs the player; qwen3 on
   workers: 2
   max_retries: 10        # jittered backoff capped at 60 s: rides out a few minutes of tunnel or WSL restarts
   run: train/runs/2026-11-03-eval-full-player   # tuned gamma/tau for the paired Full games
+corpus_n: []               # extra "Full, corpus top n" systems: prior cut to the n most-linked entities (corpus-size study)

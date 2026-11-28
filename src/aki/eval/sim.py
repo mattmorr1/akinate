@@ -19,16 +19,16 @@ def theta_sim(ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame, llm_b: pl.
     return assemble(ents, qs, wd, [llm_b], theta_cfg["raw_map"], theta_cfg).astype(np.float64)
 
 
-def answer(rng: np.random.Generator, p_true: float, C_sim: F64, rho: float) -> int:
-    """z ~ Bernoulli(theta_sim), a ~ C_sim[z]; with prob. rho the answer is uniform noise."""
-    if rng.random() < rho:
-        return int(rng.integers(C_sim.shape[1]))
-    k, row = int(C_sim.shape[1]), C_sim[int(rng.random() < p_true)]
-    return int(rng.choice(k, p=row))
+def answer(u: F64, p_true: float, C_sim: F64, rho: float) -> int:
+    """z ~ Bernoulli(theta_sim), a ~ C_sim[z]; with prob. rho uniform noise. u: this (game, question)'s 3 uniforms."""
+    if u[0] < rho:
+        return int(u[1] * C_sim.shape[1])
+    row: F64 = C_sim[int(u[1] < p_true)]
+    return min(int((row.cumsum() <= u[2]).sum()), C_sim.shape[1] - 1)
 
 
-def category(rng: np.random.Generator, k: int, n_cat: int, p: float, rho: float) -> int:
+def category(u: F64, k: int, n_cat: int, p: float, rho: float) -> int:
     """The target's category with prob. p, else one of the others; with prob. rho uniform noise, as in answer()."""
-    if rng.random() < rho:
-        return int(rng.integers(n_cat))
-    return k if rng.random() < p else int((k + 1 + rng.integers(n_cat - 1)) % n_cat)
+    if u[0] < rho:
+        return int(u[1] * n_cat)
+    return k if u[1] < p else (k + 1 + int(u[2] * (n_cat - 1))) % n_cat

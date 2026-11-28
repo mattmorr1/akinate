@@ -1,7 +1,5 @@
-"""Theta table (L-03, planning/02 §2): Wikidata labels, the LLM-vs-Wikidata calibration report, theta.npy assembly.
-
-Open world: absence of a claim never yields a Wikidata 'no'. `wikidata_absent` rows feed calibration only.
-"""
+"""Theta table (L-03, planning/02 §2): Wikidata labels, LLM-vs-Wikidata calibration report, theta.npy assembly.
+Open world: a missing claim never yields a Wikidata no; `wikidata_absent` rows feed calibration only."""
 
 from collections.abc import Sequence
 from pathlib import Path
@@ -13,6 +11,7 @@ import polars as pl
 
 from aki import config
 from aki.data import closure, schema
+from aki.report import header, md
 
 ALIVE_BORN_AFTER = 1910  # 01 §6.3: no P570 and born after this -> alive; earlier -> unknown
 YES, NO = 0, 4
@@ -123,12 +122,16 @@ def _log_odds(A: npt.NDArray[np.int8], p: F64, sens: F64, spec: F64) -> F64:
             + (n * np.log((1 - sens) / spec)).sum(-1))
 
 
-def reliability(A: npt.NDArray[np.int8], iters: int, strength: float, clip: Sequence[float]) -> Rel:
+def reliability(A: npt.NDArray[np.int8], iters: int, strength: float, clip: Sequence[float],
+                Z: npt.NDArray[np.int8] | None = None) -> Rel:
     """Two-coin Dawid-Skene per question on A[N, M, S] (EM over the latent truth). Per-question rates shrink toward the
-    source's pooled rate with `strength` pseudo-counts; clipping keeps every source at least a coin flip."""
+    source's pooled rate with `strength` pseudo-counts; clipping keeps every source at least a coin flip.
+    Z[N, M] (1 yes, 0 no, -1 unknown) pins the latent truth where known: rates are scored against it, not consensus."""
     obs = ((A >= 0) & (A != 2)).astype(np.float64)
     y, n, any_obs = ((A >= 0) & (A <= 1)).astype(np.float64), (A >= 3).astype(np.float64), obs.max(-1)
-    w = (y.sum(-1) + 0.5) / (obs.sum(-1) + 1) * any_obs
+    def pin(w: F64) -> F64:
+        return w if Z is None else np.where(Z >= 0, Z.astype(np.float64), w) * any_obs
+    w = pin((y.sum(-1) + 0.5) / (obs.sum(-1) + 1) * any_obs)
     p = sens = spec = np.empty(0)
     lo, hi = float(clip[0]), float(clip[1])
     for _ in range(iters):
@@ -137,7 +140,7 @@ def reliability(A: npt.NDArray[np.int8], iters: int, strength: float, clip: Sequ
         a0, b0 = ((1 - w)[..., None] * n).sum(0), ((1 - w)[..., None] * obs).sum(0)
         sens = np.clip((a1 + strength * a1.sum(0) / b1.sum(0)) / (b1 + strength), lo, hi)
         spec = np.clip((a0 + strength * a0.sum(0) / b0.sum(0)) / (b0 + strength), lo, hi)
-        w = 1 / (1 + np.exp(-_log_odds(A, p, sens, spec))) * any_obs
+        w = pin(1 / (1 + np.exp(-_log_odds(A, p, sens, spec))) * any_obs)
     return p, sens, spec
 
 
@@ -169,24 +172,20 @@ def assemble(ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame, llms: Seque
 
 def fit_reliability(ents: pl.DataFrame, qs: pl.DataFrame, corpus: Path, sources: Sequence[str], rc: dict[str, Any],
                     ecfg: dict[str, Any]) -> Rel:
-    """Fit on the eval's tuning entities only, over rc['annotators']; return the rates of theta's own `sources`."""
+    """Fit on the eval's tuning entities only, over rc['annotators']; return the rates of theta's own `sources`.
+    rc['anchor']: pin the latent truth to Wikidata's yes/no on the tuning cells it decides."""
     tune, _ = schema.split(ents, ecfg["tune_frac"], np.random.default_rng(ecfg["seed"]))
     ann = list[str](rc["annotators"])
     if missing := [s for s in sources if s not in ann]:
         raise ValueError(f"theta sources {missing} are not among reliability annotators {ann}")
     A = np.stack([matrix(schema.read_labels(corpus / f"labels_{a}.parquet", ents), qs, ents.height)[tune] for a in ann],
                  -1)
-    p, sens, spec = reliability(A, rc["iters"], rc["strength"], rc["clip"])
+    wd = schema.read_labels(corpus / "labels_wikidata.parquet", ents).filter(pl.col("source") == "wikidata")
+    Z = np.where((W := matrix(wd, qs, ents.height)[tune]) < 0, -1, (W == YES).astype(np.int8)).astype(np.int8) \
+        if rc.get("anchor") else None
+    p, sens, spec = reliability(A, rc["iters"], rc["strength"], rc["clip"], Z)
     k = [ann.index(s) for s in sources]
     return p, sens[:, k], spec[:, k]
-
-
-def _md(rows: list[dict[str, Any]]) -> str:
-    def fmt(v: object) -> str:
-        return f"{v:.3f}" if isinstance(v, float) else str(v)
-
-    return "\n".join(["| " + " | ".join(rows[0]) + " |", "|" + "---|" * len(rows[0])]
-                     + ["| " + " | ".join(fmt(v) for v in r.values()) + " |" for r in rows])
 
 
 def report(rep: dict[str, Any], wd: pl.DataFrame, theta: npt.NDArray[np.float32], qs: pl.DataFrame,
@@ -196,20 +195,19 @@ def report(rep: dict[str, Any], wd: pl.DataFrame, theta: npt.NDArray[np.float32]
     agree = pl.when(pl.col("z")).then(pl.col("answer") <= 1).otherwise(pl.col("answer") >= 3)
 
     def by(k: str) -> str:
-        return _md(j.group_by(k).agg(pl.len().alias("n"), agree.mean().alias("agreement"),
+        return md(j.group_by(k).agg(pl.len().alias("n"), agree.mean().alias("agreement"),
                                      pl.col("z").mean().alias("frac_true")).sort(k).to_dicts())
 
     src = wd.group_by("source").len().sort("source").to_dicts()
     return "\n\n".join([
-        "# LLM calibration against Wikidata", "Generated by `make theta`. Do not edit by hand.",
-        "\n".join(f"- **{k}**: `{v}`" for k, v in prov.items()),
+        *header("LLM calibration against Wikidata", "make theta", prov),
         f"Overlap cells: {rep['n_overlap']} ({rep['n_train']} fit, {rep['n_test']} held out). `c[a]` = P(Wikidata "
         "true | LLM answered a), add-one smoothed; reported only, theta maps LLM answers through `raw_map`. "
         "Answer codes: 0 yes, 1 probably, 2 unknown, 3 probably not, 4 no.",
-        "## Held-out log-loss (lower is better)", _md([{k: round(v, 4) for k, v in rep["logloss"].items()}]),
-        "## Reliability", _md(rep["reliability"]),
+        "## Held-out log-loss (lower is better)", md([{k: round(v, 4) for k, v in rep["logloss"].items()}]),
+        "## Reliability", md(rep["reliability"]),
         "## Agreement by question kind", by("kind"), "## Agreement by category", by("category"),
-        "## Wikidata labels by source", _md(src),
+        "## Wikidata labels by source", md(src),
         f"## Theta coverage\n{theta.shape[0]} entities x {theta.shape[1]} questions; mean theta {theta.mean():.3f}.",
     ]) + "\n"
 

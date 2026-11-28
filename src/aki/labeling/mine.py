@@ -1,8 +1,5 @@
-"""Question mining: an LLM proposes questions for clusters of look-alike entities; rank by EIG inside the cluster.
-
-`make mine` -> data/interim/mine/candidates.yaml for review. Nothing enters the bank until a person pastes it into
-configs/manual_questions.yaml: proposals are unreviewed text, and 01 §2 sensitive topics need a human screen.
-"""
+"""Question mining (`make mine`): an LLM proposes questions for look-alike clusters, ranked by in-cluster EIG. Output
+is for human review only; nothing enters the bank until pasted into configs/manual_questions.yaml (01 §2 screen)."""
 
 import json
 import re
@@ -64,8 +61,7 @@ def main() -> None:
     mcfg, ecfg, lcfg = config.load("model.yaml"), config.load("eval.yaml"), config.load("labeling.yaml")
     mc, corpus, b = lcfg["mine"], config.ROOT / mcfg["corpus_dir"], int(lcfg["batch"])
     ents, qs, theta = th.load(corpus)
-    llm = Ollama(OllamaConfig(host=lcfg["host"], model=lcfg["profiles"]["llm"]["model"], timeout_s=lcfg["timeout_s"],
-                              cache_dir=config.ROOT / lcfg["cache_dir"], options=lcfg["options"] | mc["options"]))
+    llm = Ollama(OllamaConfig.from_cfg(lcfg, lcfg["profiles"]["llm"]["model"], options=lcfg["options"] | mc["options"]))
     tune, _ = split(ents, ecfg["tune_frac"], np.random.default_rng(ecfg["seed"]))  # mining never sees test entities
     C, raw = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"]), np.asarray(mcfg["theta"]["raw_map"])
     app, cat = en.applies(qs["applies_to"].to_list(), CATEGORIES), category_codes(ents)

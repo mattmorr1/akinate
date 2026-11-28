@@ -1,0 +1,18 @@
+# 03 A1 follow-up: reliability with the latent truth pinned to Wikidata on tuning cells, so llama-family consensus
+# cannot define "truth". Compare in games and on the simulator-free Wikidata-truth table.
+eval:
+  fixed: {gamma: 0.0, tau_guess: 0.8}
+  reference: null
+  stack: []
+  t_max: []
+  rho: [0.1]
+  theta_variants:
+    - {name: "Reliability anchored", anchor: true}
+    - {name: "Reliability anchored -llm_b -player", anchor: true, drop_annotators: [llm_b, player]}
+    - {name: "Reliability -llm_b -player", drop_annotators: [llm_b, player]}
+    - {name: Raw map (no reliability), reliability: false}
+  systems: [Full, "Reliability anchored", "Reliability anchored -llm_b -player", "Reliability -llm_b -player",
+            Raw map (no reliability)]
+  primary: {targets: popularity, rho: 0.1, contrasts: [[Full, "Reliability anchored"],
+                                                       [Full, "Reliability anchored -llm_b -player"],
+                                                       [Full, Raw map (no reliability)]]}

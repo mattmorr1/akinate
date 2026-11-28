@@ -23,7 +23,7 @@ mine:                     # `make mine`: question proposals for look-alike clust
   options: {num_ctx: 8192}
   blocked_terms: [religio, christian, muslim, jewish, ethnic, racial, sexual, gay, lesbian, disease, illness, disabilit,
                   "died of", "cause of death", suicide]   # 01 §2 screen before the human review, not instead of it
-audit:                    # `python -m aki.labeling.audit`: offline label accuracy / question specificity audit
+audit:                    # `make audit`: offline label accuracy / question specificity audit
   out_md: reports/label_audit.md
   out_table: data/interim/audit/questions.parquet
   min_cells: 20           # fewer claim / evidence cells than this -> the rate is reported as missing

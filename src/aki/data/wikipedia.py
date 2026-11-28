@@ -1,7 +1,5 @@
-"""Article text per entity for the player sim (E-04): QID -> enwiki title (sitelinks) -> plain-text extract.
-
-All responses cache under the player cache_dir, so player evals rebuild offline. `make articles` warms it.
-"""
+"""Article text per entity for the player sim (E-04): QID -> enwiki title -> plain-text extract.
+Responses cache under the player cache_dir, so player evals rebuild offline; `make articles` warms it."""
 
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor

@@ -1,0 +1,11 @@
+# 03 A7: soft category evidence vs none (model p_cat 1/3) when the player names the stored category with prob. 0.9.
+eval:
+  fixed: {gamma: 0.0, tau_guess: 0.8}   # v4 knobs (train/runs/2026-11-15-eval-full-tmax30): no per-arm retuning
+  reference: null
+  stack: []
+  t_max: []
+  rho: [0.1]
+  p_cat_sim: 0.9
+  p_cat: [0.333]
+  systems: [Full, "Full, p_cat 0.333"]
+  primary: {targets: popularity, rho: 0.1, contrasts: [[Full, "Full, p_cat 0.333"]]}

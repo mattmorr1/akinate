@@ -1,7 +1,5 @@
-"""Game engine (S-01, planning/02 §3): Bayes update over entities, EIG question selection, guess policy.
-
-theta and C are fixed, so per-cell answer entropies h_theta are computed once; a turn is two mat-vecs, O(N·M).
-"""
+"""Game engine (S-01, planning/02 §3): Bayes update over entities, EIG question selection, guess policy. theta and C
+are fixed, so per-cell answer entropies are computed once and a turn is two mat-vecs, O(N·M)."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -40,6 +38,12 @@ def emission(rows: Any, floor: float) -> F64:
     """C[z, a], floored so no single answer can zero out an entity, then row-normalized."""
     c = np.maximum(np.asarray(rows, np.float64), floor)
     return c / c.sum(axis=1, keepdims=True)
+
+
+def temper(C: F64, beta: float) -> F64:
+    """Flattened channel C^beta, rows renormalized: evidence from a question that mostly repeats an earlier one."""
+    t = C**beta
+    return t / t.sum(1, keepdims=True)
 
 
 def normalize(log_pi: F64) -> F64:

@@ -1,9 +1,5 @@
-"""Stateless game API (A-02): the client holds the transcript and every request replays it under the engine.
-
-Replay is strict: each event must be exactly what the engine would have asked or guessed under this bundle, so a
-logged game is one the model really played. Per-IP limits come from configs/serving.yaml. Env: AKI_BUNDLE (dir),
-AKI_COHORT, AKI_FIRESTORE (collection; unset = local JSON under AKI_GAMES_DIR). Run: `make serve` or `make deploy`.
-"""
+"""Stateless game API (A-02): every request replays the client-held transcript and must match the engine move for move,
+so a logged game is one the model really played. Env: AKI_BUNDLE, AKI_COHORT, AKI_FIRESTORE (unset = local JSON)."""
 
 import hashlib
 import hmac
@@ -32,6 +28,7 @@ from pydantic import BaseModel, Field
 from aki import config
 from aki.data.schema import CATEGORIES, category_codes
 from aki.model import engine as en
+from aki.model.prior import log_prior
 
 type Put = Callable[[str, dict[str, Any], str], bool]  # (game_id, doc, quota key) -> logged
 STATIC = Path(__file__).parent / "static"
@@ -72,6 +69,11 @@ class Finish(Step):
     game_id: UUID
     won: bool
     target_qid: str | None = None
+    target_name: str | None = Field(None, max_length=120)  # free mode: what the player meant when it is not listed
+    mode: Literal["free", "card"] = "free"
+    dealt: list[str] = Field([], max_length=8)  # card mode: the cards shown, signed by /api/deal
+    deal_token: str | None = Field(None, max_length=64)
+    redeals: int = Field(0, ge=0, le=1000)
 
 
 type Kind = Literal["c", "q", "g", "over"]
@@ -165,12 +167,20 @@ def firestore_sink(collection: str, cap: int) -> tuple[str, Put]:
     return salt, lambda gid, doc, key: bool(txn(db.transaction(), gid, doc, key))
 
 
-def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle) -> FastAPI:
+def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle,
+               deal: tuple[int, float] | None = None) -> FastAPI:
+    """deal = (cards, gamma): card mode draws from manifest deal_pool with the eval's popularity weighting."""
     app = FastAPI(title="akinate", docs_url=None, redoc_url=None)
     app.add_middleware(GZipMiddleware)
     qid, label = b.ents["qid"].to_list(), b.ents["label"].to_list()
     qkey, qtext, desc = b.qs["question_key"].to_list(), b.qs["text"].to_list(), b.ents["description"].to_list()
-    known = set(qid)
+    known, listing = set(qid), sorted(zip(label, desc, qid, strict=True))
+    pool = np.flatnonzero(np.isin(qid, b.manifest.get("deal_pool") or qid))
+    w = np.exp(log_prior(b.ents["sitelinks"].to_numpy()[pool].astype(np.float64), deal[1], 0.0)) \
+        if deal and "sitelinks" in b.ents.columns else None
+
+    def sign(gid: UUID, cards: list[str]) -> str:
+        return hmac.new(salt.encode(), f"{gid}|{','.join(cards)}".encode(), hashlib.sha256).hexdigest()[:64]
 
     def limit(request: Request) -> str:
         if (wait := throttle(ip := client_ip(request))) > 0:
@@ -179,8 +189,16 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle) 
 
     @app.get("/api/meta", dependencies=[Depends(limit)])
     def meta() -> dict[str, Any]:
-        ents = sorted(zip(label, desc, qid, strict=True))
-        return {"version": b.manifest["version"], "cohort": cohort, "entities": ents}
+        return {"version": b.manifest["version"], "cohort": cohort, "entities": listing}
+
+    @app.get("/api/deal", dependencies=[Depends(limit)])
+    def deal_cards(game_id: UUID) -> dict[str, Any]:
+        if deal is None or w is None:
+            raise HTTPException(404, "card mode is off (serving.yaml card) or the bundle has no sitelinks")
+        idx = np.random.default_rng().choice(pool, deal[0], replace=False, p=w)
+        cards = [qid[k] for k in idx]
+        return {"cards": [{"qid": qid[k], "label": label[k], "description": desc[k]} for k in idx],
+                "token": sign(game_id, cards)}
 
     @app.post("/api/step", dependencies=[Depends(limit)])
     def step(req: Step) -> dict[str, Any]:
@@ -202,12 +220,20 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle) 
             raise HTTPException(422, f"won={req.won} but the engine is at {kind}")
         if not req.won and req.target_qid is not None and req.target_qid not in known:
             raise HTTPException(422, f"unknown target_qid {req.target_qid}")
+        if req.mode == "card":
+            if not req.deal_token or not hmac.compare_digest(req.deal_token, sign(req.game_id, req.dealt)):
+                raise HTTPException(422, "card mode needs the deal token /api/deal issued for this game")
+            if req.target_qid not in req.dealt or (req.won and qid[i] != req.target_qid):
+                raise HTTPException(422, f"target {req.target_qid} is not the dealt card the game ended on")
+        free_miss = req.mode == "free" and not req.won and req.target_qid is None
+        name = (req.target_name or "").strip() or None if free_miss else None
         h = hmac.new(salt.encode(), ip.encode(), hashlib.sha256).hexdigest()[:32]
         day = datetime.now(UTC).date().isoformat()
         logged = put(str(req.game_id), {
             "game_id": str(req.game_id), "ip_hash": h, "model_version": b.manifest["version"],
             "config_hash": b.manifest["config_hash"], "cohort": cohort, "won": req.won,
-            "target_qid": qid[i] if req.won else req.target_qid, "n_questions": g.turn,
+            "target_qid": qid[i] if req.won else req.target_qid, "n_questions": g.turn, "mode": req.mode,
+            "dealt": req.dealt, "redeals": req.redeals, "target_name": name,
             "events": [{"c": CATEGORIES[e.i]} if e.kind == "c" else {"q": qkey[e.i], "a": e.a} if e.kind == "q"
                        else {"g": qid[e.i]} for e in req.events],
             "created_at": datetime.now(UTC).isoformat()}, f"{h}_{day}")
@@ -222,4 +248,5 @@ def from_env() -> FastAPI:
     salt, put = firestore_sink(c, s["games_per_day"]) if (c := os.environ.get("AKI_FIRESTORE")) else local_sink(
         Path(os.environ.get("AKI_GAMES_DIR", config.ROOT / "data/games")), s["games_per_day"])
     return create_app(Bundle.load(Path(os.environ["AKI_BUNDLE"])), os.environ.get("AKI_COHORT", "dev"), salt, put,
-                      Throttle(s["rate"]["per_min"], s["rate"]["burst"]))
+                      Throttle(s["rate"]["per_min"], s["rate"]["burst"]),
+                      (int(cd["cards"]), float(cd["gamma"])) if (cd := s.get("card")) else None)

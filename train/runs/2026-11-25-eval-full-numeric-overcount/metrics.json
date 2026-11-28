@@ -1,0 +1,254 @@
+{
+ "provenance": {
+  "config_hash": "8ad0efa76d3c4b82",
+  "git_sha": "c82cce5-dirty",
+  "study": "configs/studies/numeric-overcount.yaml",
+  "corpus": "data/processed/full",
+  "llm": "llm:qwen3:8b, judge:claude-opus-5-5",
+  "sim": "player:llama3.1:8b (enwiki article, dense labels_player) + Wikidata numeric facts, numeric step shift p=0.2",
+  "theta_sha256": "af5ec6bef5ebd859aa2622800f184a27a8d0fd06f93df9c59c0afce3d1bf91da",
+  "split_sha256": "5376d8a92e7543f6405d32fccc9bc2e1481506d24559ebd6ec48376faf659349",
+  "seeds": "split 0, target 0, response 0"
+ },
+ "tuning": [],
+ "test": [
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full",
+   "shares_sim_model": true,
+   "n": 1000,
+   "success": 0.73,
+   "success_ci": [
+    0.7016415229860244,
+    0.756598103664236
+   ],
+   "questions": 24.827397260273973,
+   "questions_ci": [
+    24.2,
+    25.463390410958905
+   ],
+   "questions_all": 28.424,
+   "questions_p90": 40.0,
+   "first_guess": 0.451,
+   "success@10": 0.03,
+   "success@20": 0.263,
+   "success@30": 0.555,
+   "wrong_sure": 0.361,
+   "macro_entity": 0.7129518072289156,
+   "all_fail": 0.24849397590361447,
+   "success_person": 0.6453900709219859,
+   "success_place": 0.8293963254593176,
+   "success_thing": 0.7193877551020408,
+   "diff_vs_full": NaN,
+   "diff_ci": null,
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, sibling beta 0.5",
+   "shares_sim_model": true,
+   "n": 1000,
+   "success": 0.699,
+   "success_ci": [
+    0.6698526127145599,
+    0.7266242816480566
+   ],
+   "questions": 26.587982832618025,
+   "questions_ci": [
+    25.955650929899857,
+    27.19599427753934
+   ],
+   "questions_all": 30.165,
+   "questions_p90": 40.0,
+   "first_guess": 0.389,
+   "success@10": 0.02,
+   "success@20": 0.192,
+   "success@30": 0.48,
+   "wrong_sure": 0.368,
+   "macro_entity": 0.6870481927710842,
+   "all_fail": 0.2740963855421687,
+   "success_person": 0.5839243498817966,
+   "success_place": 0.8188976377952756,
+   "success_thing": 0.7142857142857143,
+   "diff_vs_full": -0.031,
+   "diff_ci": [
+    -0.048808951266432796,
+    -0.012940957688234412
+   ],
+   "p_vs_full": 0.001998001998001998
+  },
+  {
+   "targets": "popularity",
+   "rho": 0.1,
+   "system": "Full, sibling beta 0.75",
+   "shares_sim_model": true,
+   "n": 1000,
+   "success": 0.71,
+   "success_ci": [
+    0.6811142525473722,
+    0.7372784500463437
+   ],
+   "questions": 25.677464788732394,
+   "questions_ci": [
+    25.01943661971831,
+    26.287535211267603
+   ],
+   "questions_all": 29.39,
+   "questions_p90": 40.0,
+   "first_guess": 0.414,
+   "success@10": 0.021,
+   "success@20": 0.224,
+   "success@30": 0.524,
+   "wrong_sure": 0.353,
+   "macro_entity": 0.6958835341365461,
+   "all_fail": 0.2680722891566265,
+   "success_person": 0.6099290780141844,
+   "success_place": 0.8188976377952756,
+   "success_thing": 0.7142857142857143,
+   "diff_vs_full": -0.02,
+   "diff_ci": [
+    -0.03506217094208581,
+    -0.004147892642279528
+   ],
+   "p_vs_full": 0.012987012987012988
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full",
+   "shares_sim_model": true,
+   "n": 1000,
+   "success": 0.712,
+   "success_ci": [
+    0.6831639454351635,
+    0.7392134495642069
+   ],
+   "questions": 25.617977528089888,
+   "questions_ci": [
+    24.936692415730338,
+    26.309129213483146
+   ],
+   "questions_all": 29.287,
+   "questions_p90": 40.0,
+   "first_guess": 0.42,
+   "success@10": 0.025,
+   "success@20": 0.234,
+   "success@30": 0.52,
+   "wrong_sure": 0.398,
+   "macro_entity": 0.7197428139183056,
+   "all_fail": 0.24205748865355523,
+   "success_person": 0.6445916114790287,
+   "success_place": 0.8161993769470405,
+   "success_thing": 0.6991150442477876,
+   "diff_vs_full": NaN,
+   "diff_ci": null,
+   "p_vs_full": NaN
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, sibling beta 0.5",
+   "shares_sim_model": true,
+   "n": 1000,
+   "success": 0.686,
+   "success_ci": [
+    0.6565682399199134,
+    0.7140081538059494
+   ],
+   "questions": 26.941690962099127,
+   "questions_ci": [
+    26.249161807580172,
+    27.596246355685132
+   ],
+   "questions_all": 30.577,
+   "questions_p90": 40.0,
+   "first_guess": 0.371,
+   "success@10": 0.014,
+   "success@20": 0.18,
+   "success@30": 0.46,
+   "wrong_sure": 0.406,
+   "macro_entity": 0.6959152798789713,
+   "all_fail": 0.26777609682299547,
+   "success_person": 0.5761589403973509,
+   "success_place": 0.8317757009345794,
+   "success_thing": 0.6991150442477876,
+   "diff_vs_full": -0.026,
+   "diff_ci": [
+    -0.043044121275584206,
+    -0.009124819545712043
+   ],
+   "p_vs_full": 0.005994005994005994
+  },
+  {
+   "targets": "uniform",
+   "rho": 0.1,
+   "system": "Full, sibling beta 0.75",
+   "shares_sim_model": true,
+   "n": 1000,
+   "success": 0.709,
+   "success_ci": [
+    0.6800896533984124,
+    0.7363107029924763
+   ],
+   "questions": 26.315937940761636,
+   "questions_ci": [
+    25.64724964739069,
+    26.953596614950637
+   ],
+   "questions_all": 29.865,
+   "questions_p90": 40.0,
+   "first_guess": 0.401,
+   "success@10": 0.013,
+   "success@20": 0.206,
+   "success@30": 0.499,
+   "wrong_sure": 0.387,
+   "macro_entity": 0.713262733232476,
+   "all_fail": 0.24962178517397882,
+   "success_person": 0.6225165562913907,
+   "success_place": 0.8348909657320872,
+   "success_thing": 0.7035398230088495,
+   "diff_vs_full": -0.003,
+   "diff_ci": [
+    -0.01729685111105427,
+    0.012858874166348384
+   ],
+   "p_vs_full": 0.8001998001998002
+  }
+ ],
+ "primary": [
+  {
+   "contrast": "Full, sibling beta 0.5 - Full",
+   "success_b": 0.699,
+   "diff": -0.031,
+   "diff_ci": [
+    -0.048808951266432796,
+    -0.012940957688234412
+   ],
+   "p": 0.001998001998001998,
+   "dq_all": 1.741,
+   "dq_ci": [
+    1.329428842029462,
+    2.143627510899238
+   ],
+   "p_holm": 0.003996003996003996
+  },
+  {
+   "contrast": "Full, sibling beta 0.75 - Full",
+   "success_b": 0.71,
+   "diff": -0.02,
+   "diff_ci": [
+    -0.03506217094208581,
+    -0.004147892642279528
+   ],
+   "p": 0.012987012987012988,
+   "dq_all": 0.966,
+   "dq_ci": [
+    0.6563343440155134,
+    1.2749693701544385
+   ],
+   "p_holm": 0.012987012987012988
+  }
+ ]
+}

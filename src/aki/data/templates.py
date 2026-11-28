@@ -1,7 +1,5 @@
-"""Template engine (D-06, planning/01 §6): facts + templates.yaml -> question rows.
-
-Thresholds are rounded to human-friendly values before anything else uses them, so text and logic agree.
-"""
+"""Template engine (D-06, planning/01 §6): facts + templates.yaml -> question rows. Thresholds are rounded to
+human-friendly values before anything else uses them, so question text and labeling logic agree."""
 
 import math
 from datetime import UTC, datetime

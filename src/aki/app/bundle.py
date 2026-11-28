@@ -1,7 +1,5 @@
-"""Serving bundle (A-02): theta, prior and the tuned engine knobs of one eval run, frozen as data/bundles/<version>/.
-
-`make bundle VERSION=v1 RUN=train/runs/2026-11-02-eval-full`, then `gcloud storage cp -r` it to gs://<bucket>/.
-"""
+"""Serving bundle (A-02): theta, prior and tuned knobs of one eval run, frozen as data/bundles/<version>/.
+`make bundle VERSION=v4 RUN=train/runs/<run>`, then `make upload`. Versions are immutable."""
 
 import hashlib
 import json
@@ -26,7 +24,8 @@ def write(out: Path, ents: pl.DataFrame, qs: pl.DataFrame, theta: en.F64, lp: en
     out.mkdir(parents=True, exist_ok=False)
     np.save(out / "theta.npy", theta.astype(np.float32))
     np.save(out / "log_prior.npy", lp)
-    ents.select("qid", "label", "description", "category").write_parquet(out / "entities.parquet")
+    ents.select(c for c in ("qid", "label", "description", "category", "sitelinks") if c in ents.columns).write_parquet(
+        out / "entities.parquet")  # sitelinks: card-mode deal weights
     qs.select("question_key", "text", "applies_to").write_parquet(out / "questions.parquet")
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     return out
@@ -42,6 +41,8 @@ def build(version: str, run: Path) -> Path:
         raise ValueError(f"{corpus / 'theta.npy'} is not the theta {run} evaluated; rerun make theta with its rule")
     lp = log_prior(ents["sitelinks"].to_numpy().astype(np.float64), tuned["gamma"], m["prior"]["epsilon"])
     cfg = replace(en.EngineConfig.from_dict(m["engine"]), tau_guess=tuned["tau_guess"])
+    _, test = schema.split(ents, rc["eval"]["tune_frac"], np.random.default_rng(rc["eval"]["seed"]))
+    qids = ents["qid"].to_list()
     keep = ~en.excluded(qs["question_key"].to_list(), drop := m.get("exclude_questions"))
     return write(config.ROOT / "data/bundles" / version, ents, qs.filter(pl.Series(keep)),
                  theta[:, keep].astype(np.float64), lp, {
@@ -49,6 +50,7 @@ def build(version: str, run: Path) -> Path:
         "git_sha": config.git_sha(), "theta_sha256": hashlib.sha256(theta.tobytes()).hexdigest(),
         "excluded_questions": drop or [],  # theta_sha256 is the evaluated theta, before these columns are dropped
         "created_at": datetime.now(UTC).isoformat(), "engine": asdict(cfg),
+        "deal_pool": [qids[k] for k in test],  # card mode deals the run's held-out entities only
         "C": en.emission(m["emission"]["C"], m["emission"]["floor"]).tolist()})
 
 

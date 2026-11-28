@@ -3,6 +3,7 @@
 Run from the repo root: .venv/bin/python experiments/2026-11-15-capability-audit.py
 Outputs: data/interim/capability_audit/{summary.json,entities.csv} (gitignored).
 The alternatives are sensitivity checks on the existing test set, not a new validation set.
+Runs against the eval API of commit 054bdec; keyed noise (2026-11-25) changed run() and the answer signature.
 """
 
 import hashlib

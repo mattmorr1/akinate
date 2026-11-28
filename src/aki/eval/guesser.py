@@ -1,8 +1,5 @@
-"""LLM guesser baselines (E-05): an LLM plays the asker against the article-reading player under play()'s rules.
-
-bank: picks an unasked question of the named category by id (schema enum; player answers stay cached per cell).
-free: asks anything. Guesses are free text matched to corpus labels; an unmatched guess is spent.
-"""
+"""LLM guesser baselines (E-05) against the article-reading player under play()'s budget. bank: picks unasked bank
+questions by id; free: asks anything. Guesses are matched to corpus labels; an unmatched guess is spent."""
 
 import json
 import re
@@ -24,14 +21,15 @@ from aki import config
 from aki.data import schema
 from aki.data.schema import CATEGORIES, category_codes, split
 from aki.eval import player, sim
-from aki.eval.run import I64, N_CAT, mcnemar, run, summarize, targets
+from aki.eval.run import F64, I64, N_CAT, Games, attempts, draws, run, summarize, targets
+from aki.eval.stats import cluster_diff
 from aki.labeling.ollama import Ollama, OllamaConfig
 from aki.model import engine as en
 from aki.model.prior import log_prior
 
 SYSTEM = (Path(__file__).parent / "guesser_prompt.txt").read_text()
 SAY = ("Yes", "Probably", "Don't know", "Probably not", "No")
-type Ask = Callable[[np.random.Generator, int, int | str, float], int]  # bank question id or free text
+type Ask = Callable[[F64, int, int | str, float], int]  # keyed uniforms, target, bank question id or free text
 type Move = Callable[[int, list[str], list[int], int, int], tuple[str, str, str]]  # category, transcript, allowed, q, g
 
 
@@ -72,15 +70,16 @@ class Guesser:
 
 
 def play_llm(move: Move, match: Callable[[str], list[int]], ans: Ask, text: list[str], bank: bool,
-             target: int, k: int, cfg: en.EngineConfig, rho: float, rng: np.random.Generator,
+             target: int, k: int, cfg: en.EngineConfig, rho: float, u: F64, rng: np.random.Generator,
              allowed: list[int]) -> tuple[bool, int, list[str]]:
-    """Same budget as play(): t_max questions, max_guesses, +extend per wrong guess. Category k is already named."""
+    """Same budget as play(): t_max questions, max_guesses, +extend per wrong guess. Category k is already named.
+    Bank answers use play()'s keyed draws u; free-text questions draw from rng."""
     log, asked, turn, t_max, g_left = list[str](), set[int](), 0, cfg.t_max, cfg.max_guesses
     while g_left > 0:
         act, q, g = move(k, log, [j for j in allowed if j not in asked], t_max - turn, g_left)
         if act == "ask" and turn < t_max:
             j = int(q[1:]) if bank else -1
-            a = ans(rng, target, j if bank else q, rho)
+            a = ans(u[j] if bank else rng.random(3), target, j if bank else q, rho)
             asked.add(j)
             log.append(f"Q{turn + 1}: {text[j] if bank else q} -> {SAY[a]}")
             turn += 1
@@ -95,11 +94,12 @@ def play_llm(move: Move, match: Callable[[str], list[int]], ans: Ask, text: list
 def main(mode: str) -> None:
     mcfg, ecfg = config.load("model.yaml"), config.load("eval.yaml")
     gc, corpus, seed = ecfg["guesser"], config.ROOT / mcfg["corpus_dir"], ecfg["seed"]
+    tseed, rseed = ecfg["seeds"]["target"], ecfg["seeds"]["response"]
     tuned = yaml.safe_load((config.ROOT / gc["run"] / "config.yaml").read_text())["tuned"]
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     lab = config.load("labeling.yaml")
-    llm = Ollama(OllamaConfig(host=gc["host"], model=gc["model"], cache_dir=config.ROOT / lab["cache_dir"],
-                              options=gc["options"], timeout_s=lab["timeout_s"], max_retries=gc["max_retries"]))
+    llm = Ollama(OllamaConfig.from_cfg(lab, gc["model"], host=gc["host"], options=gc["options"],
+                                       max_retries=gc["max_retries"]))
     gs, pl_sim, bank = Guesser(llm, ents, qs, mode == "bank"), player.load(ents, qs, ecfg["player"]), mode == "bank"
     cat, sl, text = category_codes(ents), ents["sitelinks"].to_numpy().astype(np.float64), qs["text"].to_list()
     _, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
@@ -109,25 +109,29 @@ def main(mode: str) -> None:
         np.float64)
     rows, games = list[dict[str, Any]](), list[dict[str, Any]]()
     for popular in (True, False):
-        tg: I64 = targets(test, sl, ecfg["gamma_sim"], ecfg["n_games"], seed, popular)[: gc["n_games"]]
+        tg: I64 = targets(test, sl, ecfg["gamma_sim"], ecfg["n_games"], tseed, popular)[: gc["n_games"]]
         for rho in gc["rho"]:
-            def one(i: int, tg: I64 = tg, rho: float = rho) -> tuple[bool, int, list[str]]:
-                rng = np.random.default_rng([seed, i])
-                k = sim.category(rng, int(cat[tg[i]]), N_CAT, ecfg["p_cat_sim"], rho)
-                return play_llm(gs.move, gs.match, pl_sim.answer, text, bank, int(tg[i]), k, cfg, rho, rng, gs.app[k])
+            rep = attempts(tg)
+
+            def one(i: int, tg: I64 = tg, rho: float = rho, rep: I64 = rep) -> tuple[bool, int, list[str]]:
+                u, rng = draws(rseed, int(rep[i]), int(tg[i]), qs.height)
+                k = sim.category(u[-1], int(cat[tg[i]]), N_CAT, ecfg["p_cat_sim"], rho)
+                return play_llm(gs.move, gs.match, pl_sim.answer, text, bank, int(tg[i]), k, cfg, rho, u, rng,
+                                gs.app[k])
             with ThreadPoolExecutor(gc["workers"]) as ex:
                 res = list(ex.map(one, range(len(tg))))
-            ok, qn = np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64)
-            fok, fqn = run(tg, full, en.h_theta(full, C), C, lp, cfg, pl_sim.answer, rho, seed, cat,
-                           ecfg["p_cat_sim"], workers=ecfg["player"]["workers"])
+            na = np.full(len(tg), -1, np.int64)
+            llm_g = Games(tg, rep, np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64), na, na, [])
+            full_g = run(tg, full, en.h_theta(full, C), C, lp, cfg, lambda u, t, j, r: pl_sim.answer(u[j], t, j, r),
+                         rho, rseed, cat, ecfg["p_cat_sim"], workers=ecfg["player"]["workers"])
+            d = cluster_diff(tg, full_g.ok.astype(np.float64), llm_g.ok.astype(np.float64), ecfg["bootstrap"], rseed)
             tag = {"targets": "popularity" if popular else "uniform", "rho": rho}
-            rows += [{**tag, "system": f"LLM guesser ({mode})", **summarize(ok, qn, ecfg["bootstrap"], seed),
-                      "p_vs_full": mcnemar(fok, ok)},
-                     {**tag, "system": "Full", **summarize(fok, fqn, ecfg["bootstrap"], seed),
-                      "p_vs_full": float("nan")}]
+            rows += [{**tag, "system": f"LLM guesser ({mode})", **summarize(llm_g, cat, ecfg["bootstrap"], rseed),
+                      "diff_vs_full": d["diff"], "diff_ci": d["diff_ci"], "p_vs_full": d["p"]},
+                     {**tag, "system": "Full", **summarize(full_g, cat, ecfg["bootstrap"], rseed)}]
             games += [{**tag, "target": str(ents["qid"][int(t)]), "label": str(ents["label"][int(t)]),
                        "won": bool(r[0]), "log": r[2]} for t, r in zip(tg, res, strict=True)]
-            print(f"{tag} LLM={ok.mean():.3f} Full={fok.mean():.3f} p={mcnemar(fok, ok):.3g}", flush=True)
+            print(f"{tag} LLM={llm_g.ok.mean():.3f} Full={full_g.ok.mean():.3f} p={d['p']:.3g}", flush=True)
     run_dir = config.ROOT / "train/runs" / f"{date.today()}-guesser-{mode}"
     run_dir.mkdir(parents=True, exist_ok=True)
     prov = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(), "guesser": gc["model"],

@@ -1,0 +1,14 @@
+# V2/R2: sibling numeric questions share one fact. Correlated sim (a family's step shifts one threshold per game, replacing
+# the extra per-question numeric slip) exposes the overcount; "Full, sibling beta b" tempers siblings after the first answer.
+eval:
+  fixed: {gamma: 0.0, tau_guess: 0.8}
+  reference: null
+  stack: []
+  t_max: []
+  rho: [0.1]
+  rho_kind: {numeric: 0.0}
+  player: {numeric_shift: 0.2}
+  beta_sibling: [0.5, 0.75]
+  theta_variants: []
+  systems: [Full, "Full, sibling beta 0.5", "Full, sibling beta 0.75"]
+  primary: {targets: popularity, rho: 0.1, contrasts: [[Full, "Full, sibling beta 0.5"], [Full, "Full, sibling beta 0.75"]]}

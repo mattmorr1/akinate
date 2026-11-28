@@ -1,0 +1,19 @@
+# 03 A1 arbiter: the same arms against a granite3.3:8b player, a family outside theta's (qwen3, llama, claude). If the
+# llama annotators' gain is leakage, it shrinks here; anchored reliability should hold or improve.
+eval:
+  fixed: {gamma: 0.0, tau_guess: 0.8}
+  reference: null
+  stack: []
+  t_max: []
+  rho: [0.1]
+  player: {labels: player_granite}
+  theta_variants:
+    - {name: "Reliability -llm_b -player", drop_annotators: [llm_b, player]}
+    - {name: "Reliability anchored", anchor: true}
+    - {name: "Reliability anchored -llm_b -player", anchor: true, drop_annotators: [llm_b, player]}
+    - {name: Raw map (no reliability), reliability: false}
+  systems: [Full, "Reliability -llm_b -player", "Reliability anchored", "Reliability anchored -llm_b -player",
+            Raw map (no reliability), B0 random question]
+  primary: {targets: popularity, rho: 0.1, contrasts: [[Full, "Reliability -llm_b -player"], [Full, "Reliability anchored"],
+                                                       [Full, "Reliability anchored -llm_b -player"],
+                                                       [Full, Raw map (no reliability)]]}
