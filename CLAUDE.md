@@ -7,7 +7,7 @@ Akinator-style Bayesian guesser over ~2k Wikidata entities (DS340). The design d
 
 | Path | What lives there | Tracked? |
 |---|---|---|
-| `planning/` | 00 overview, 01 corpus, 02 core (labels, θ, engine, eval, app), 03 validation and ablation protocol. Tickets are `D-`/`L-`/`S-`/`E-`/`A-` | yes |
+| `planning/` | 00 overview, 01 corpus, 02 core (labels, θ, engine, eval, app), 03 validation and ablation protocol, 04 final report. Tickets are `D-`/`L-`/`S-`/`E-`/`A-` | yes |
 | `configs/` | All knobs and seeds (YAML). Code holds no tunable constants. `studies/` = 03 ablation overlays | yes |
 | `src/aki/` | Library code, one subpackage per stage (`data`, `labeling`, `model`, `eval`, `app`); `net.py` (cached HTTP + retries) and `report.py` (markdown tables) are shared | yes |
 | `tests/` | pytest, one `test_<module>.py` per module | yes |

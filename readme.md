@@ -1,10 +1,11 @@
 # akinate
 
-An Akinator-style guesser for DS340. It keeps a Bayesian belief over ~1,600 famous people, places and things, asks
+An Akinator-style guesser for DS340 project. It keeps a Bayesian belief over approx. 1,600 famous people, places and things, asks
 the question with the highest expected information gain, and treats LLM labels as noisy annotators that are
-reconciled with Wikidata.
+reconciled with Wikidata. Finished games are logged (a "take a card" mode for evaluation, free play for coverage) so
+the model can be refit from human play once enough games exist.
 
-## How it works
+**makefile housekeeping:**
 
 | Stage | Command | Produces |
 |---|---|---|
@@ -16,16 +17,15 @@ reconciled with Wikidata.
 
 At game time a turn is one Bayes update and one EIG argmax over the theta table, O(N·M), about 1 ms per step.
 
-Current results (v4 bundle, 1,000 paired test games, 30 questions plus 5 per wrong guess, 3 guesses):
+Current results (v5 bundle, `train/runs/2026-11-27-eval-full-granite`: 1,000 paired test games against a granite3.3:8b
+article-reading player, a model family outside every labeler; 30 questions plus 5 per wrong guess, 3 guesses):
 
 | Targets | Answer noise rho | Success | Random-question baseline |
 |---|---|---|---|
-| popularity-weighted | 0.0 | 0.792 | 0.142 |
-| popularity-weighted | 0.1 | 0.725 | 0.116 |
-| uniform | 0.0 | 0.763 | 0.118 |
+| popularity-weighted | 0.0 | 0.724 | 0.125 |
+| popularity-weighted | 0.1 | 0.644 | 0.088 |
+| uniform | 0.0 | 0.712 | 0.103 |
 
-These are simulator numbers from `train/runs/2026-11-25-eval-full-crn`. `planning/03` explains why they are development
-diagnostics, not an independent test; its ablations run as `make eval STUDY=configs/studies/<arm>.yaml`.
 
 ## Setup
 
@@ -36,7 +36,4 @@ make test lint
 ```
 
 Labeling and the player need Ollama on a GPU host (see `configs/labeling.yaml` for the SSH tunnel).
-
-- Design, contracts and tickets: [`planning/`](planning/00-architecture-overview.md)
-- Conventions and every `make` target: [`CLAUDE.md`](CLAUDE.md)
 - Experiment log: [`experiments/`](experiments/README.md); data layout: [`data/README.md`](data/README.md)
