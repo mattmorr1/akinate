@@ -29,7 +29,7 @@ from aki.model import engine as en
 from aki.model import stack
 from aki.model.prior import log_prior
 from aki.model.theta import NO, applicable, assemble, fit_reliability, matrix
-from aki.report import header, md
+from aki.report import header, md, rows_json
 
 type F64 = npt.NDArray[np.float64]
 type I64 = npt.NDArray[np.int64]
@@ -503,11 +503,11 @@ def main(argv: list[str]) -> None:
     prov = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(), "study": args.study,
             "corpus": mcfg["corpus_dir"], "llm": ", ".join(srcs), "sim": sim_desc, "theta_sha256": theta_sha,
             "split_sha256": manifest["split_sha256"], "seeds": f"split {seed}, target {tseed}, response {rseed}"}
-    (run_dir / "split.json").write_text(json.dumps(manifest, indent=1))
+    (run_dir / "split.json").write_text(rows_json(manifest))
     (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "provenance": prov, "tuned": {
         "gamma": best["gamma"], "tau_guess": best["tau_guess"]}}, sort_keys=False))
-    (run_dir / "metrics.json").write_text(json.dumps({"provenance": prov, "tuning": grid, "test": rows,
-                                                      "primary": prim, "scaling": scale}, indent=1))
+    (run_dir / "metrics.json").write_text(rows_json({"provenance": prov, "tuning": grid, "test": rows,
+                                                     "primary": prim, "scaling": scale}))
     tr = pl.concat(frames)
     tr.with_columns(target_qid=pl.Series(qids).gather(tr["target"])).write_parquet(run_dir / "artifacts/traces.parquet")
     cols = ("targets", "rho", "system", "success", "success_ci", "questions_all", "questions", "diff_vs_full",

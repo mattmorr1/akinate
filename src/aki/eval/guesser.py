@@ -26,6 +26,7 @@ from aki.eval.stats import cluster_diff
 from aki.labeling.ollama import Ollama, OllamaConfig
 from aki.model import engine as en
 from aki.model.prior import log_prior
+from aki.report import rows_json
 
 SYSTEM = (Path(__file__).parent / "guesser_prompt.txt").read_text()
 SAY = ("Yes", "Probably", "Don't know", "Probably not", "No")
@@ -139,7 +140,7 @@ def main(mode: str) -> None:
             "player_digest": pl_sim.llm.digest, "player_parse_failures": len(pl_sim.failed), "tuned_from": gc["run"]}
     (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "provenance": prov},
                                                         sort_keys=False))
-    (run_dir / "metrics.json").write_text(json.dumps({"provenance": prov, "test": rows}, indent=1))
+    (run_dir / "metrics.json").write_text(rows_json({"provenance": prov, "test": rows}))
     (run_dir / "transcripts.jsonl").write_text("".join(json.dumps(g) + "\n" for g in games))
     print(f"-> {run_dir}")
 

@@ -1,0 +1,2 @@
+# generated run outputs: tracked for provenance, collapsed in GitHub diffs and excluded from language stats
+train/runs/** linguist-generated=true -diff
