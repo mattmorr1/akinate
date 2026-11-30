@@ -38,8 +38,13 @@
     repeating-linear-gradient(45deg, var(--paper) 0 8px, #eee 8px 16px); }
   footer { margin-top: 22px; display: flex; justify-content: space-between; font: 12px var(--mono); }
   .you { font: 700 13px var(--mono); border: 1.5px dashed var(--ink); padding: 6px 10px; margin: 0 0 16px; }
-  .deck button { text-transform: none; text-align: left; font-weight: 400; }
-  .deck b { display: block; font: 700 18px var(--serif); }
+  .deck { grid-template-columns: 1fr; }
+  .deck button { text-transform: none; text-align: left; font-weight: 400; padding: 14px 16px; }
+  .deck b { display: block; font: 700 18px var(--serif); margin-bottom: 2px; }
+  .deck .actions { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .deck .actions button { text-align: center; text-transform: uppercase; font-weight: 700; }
+  button:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  button:disabled:hover { background: var(--paper); color: var(--ink); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -98,8 +103,11 @@ function render(s) {
       innerHTML: `${t}<kbd>${i + 1}</kbd>`, onclick: act(() => push({kind: "c", i}))})));
     show("cats");
   } else if (s.kind === "q") { $("prompt").textContent = s.text; show("answers", ...canUndo); }
-  else if (s.kind === "g") { $("prompt").textContent = `Is it ${s.label}?`; $("desc").textContent = s.description;
-    show("guess", ...canUndo); }
+  else if (s.kind === "g") {
+    $("prompt").textContent = `Is it ${s.label}?`; $("desc").textContent = s.description;
+    document.querySelector('[data-guess="1"]').disabled = mode === "card" && !!s.qid && s.qid !== card.qid;
+    show("guess", ...canUndo);
+  }
   else if (mode === "card") { show(); return finish(false, card.qid).catch(e => (ctl(true), fail(e))); }
   else { $("prompt").textContent = "You win. Who was it?"; show("lost"); $("pick").focus(); }
 }
@@ -107,22 +115,28 @@ async function step() {
   $("err").hidden = true; return render(await api("/api/step", {events, bundle_version: bundleVersion}));
 }
 async function finish(won, target_qid = null, target_name = null) {
+  const qid_ = mode === "card" ? card.qid : target_qid;
   const card_ = mode === "card" ? {dealt, deal_token: token, redeals} : {};
-  const {logged} = await api("/api/finish", {game_id: gameId, events, won, target_qid, target_name, mode, ...card_,
+  const {logged} = await api("/api/finish", {game_id: gameId, events, won, target_qid: qid_, target_name, mode, ...card_,
     bundle_version: bundleVersion});
   show(); $("prompt").textContent = won ? "Got it." : mode === "card" ? `You win. It was ${card.label}.` : "Thanks.";
   $("desc").textContent = logged ? "" : "Daily limit reached for your network: this game was not recorded.";
   $("you").hidden = true; ctl(true);
 }
 async function deal() {
+  $("err").hidden = true;
   const d = await api(`/api/deal?game_id=${gameId}`);
   [dealt, token] = [d.cards.map(c => c.qid), d.token];
   $("prompt").textContent = "Pick one you know well. Answer from memory, no looking things up.";
-  $("deck").replaceChildren(...d.cards.map(c => Object.assign(document.createElement("button"), {
-    innerHTML: `<b></b>`, onclick: act(() => begin(c))})), Object.assign(document.createElement("button"), {
-    className: "ghost", textContent: "Redeal", onclick: act(() => (redeals++, deal()))}));
-  [...$("deck").children].slice(0, -1).forEach((b, k) => (b.firstChild.textContent = d.cards[k].label,
-    b.append(d.cards[k].description)));
+  const btn = (props, ...kids) => (b => (b.append(...kids), b))(Object.assign(document.createElement("button"), props));
+  const actions = Object.assign(document.createElement("div"), {className: "actions"});
+  actions.append(btn({className: "ghost", textContent: "Redeal", onclick: act(() => (redeals++, deal()))}),
+    btn({className: "ghost", textContent: "Back", onclick: () => (show(), $("you").hidden = $("err").hidden = true,
+      $("prompt").textContent = "Think of a famous person, place or thing, or take a card.", $("desc").textContent = "",
+      ctl(true))}));
+  $("deck").replaceChildren(...d.cards.map((c, k) => btn({onclick: act(() => begin(c))},
+    Object.assign(document.createElement("b"), {textContent: c.label}), c.description || "")), actions);
+  [...$("deck").children].slice(0, -1).forEach((b, k) => b.dataset.card = String(k + 1));
   show("deck");
 }
 function begin(c) {
@@ -138,22 +152,25 @@ $("answers").append(...ANSWERS.map((t, a) => Object.assign(document.createElemen
   innerHTML: `${t}<kbd>${a + 1}</kbd>`, onclick: act(() => push({kind: "q", i: cur.i, a}))})));
 document.querySelectorAll("[data-guess]").forEach(b => b.onclick = act(() => b.dataset.guess === "1" ? finish(true)
   : push({kind: "g", i: cur.i})));
-$("undo").onclick = act(() => (events.pop(), step()));
+$("undo").onclick = act(() => (prev => step().catch(e => { if (prev) events.push(prev); throw e; }))(events.pop()));
 const fresh = m => { events = []; gameId = crypto.randomUUID(); mode = m; dealt = []; token = card = null; redeals = 0;
   ctl(false); $("desc").textContent = ""; $("pick").value = ""; };
-$("start").onclick = act(() => (fresh("free"), step()));
-$("card").onclick = act(() => (fresh("card"), deal()));
+$("start").onclick = act(() => (fresh("free"), step().catch(e => { ctl(true); throw e; })));
+$("card").onclick = act(() => (fresh("card"), deal().catch(e => { ctl(true); throw e; })));
 $("lost").onsubmit = e => {
   e.preventDefault();
   const v = $("pick").value.trim(), q = byLabel.get(v) ?? null;
   act(() => finish(false, q, q ? null : v || null))();
 };
 document.onkeydown = e => {
-  if (e.target.tagName === "INPUT" || !cur || busy) return;
-  const k = e.key.toLowerCase(), btn = !$("cats").hidden && "123".includes(k) ? $("cats").children[+k - 1]
+  if (e.target.tagName === "INPUT" || busy) return;
+  const k = e.key.toLowerCase();
+  if (!$("deck").hidden && "123".includes(k)) { $("deck").querySelector(`[data-card="${k}"]`)?.click(); return; }
+  if (!cur) return;
+  const btn = !$("cats").hidden && "123".includes(k) ? $("cats").children[+k - 1]
     : !$("answers").hidden && "12345".includes(k) ? $("answers").children[+k - 1]
     : !$("guess").hidden && (k === "y" || k === "n") ? $("guess").children[k === "y" ? 0 : 1] : null;
-  btn?.click();
+  if (btn && !btn.disabled) btn.click();
 };
 api("/api/meta").then(m => {
   bundleVersion = m.version;

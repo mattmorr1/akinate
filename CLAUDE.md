@@ -32,7 +32,7 @@ make mine        # LLM question proposals for look-alike clusters, ranked by in-
 make eval        # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>[-SLUG]/; STUDY=configs/studies/x.yaml
 make compare     # paired B - A between two eval runs' traces (A=run B=run), e.g. the A2 player arms
 make guesser     # LLM-as-asker baselines vs the player sim, MODE=bank|free
-make bundle      # frozen serving bundle (theta + tuned knobs of RUN) -> data/bundles/$(VERSION)/ (default v4)
+make bundle      # frozen serving bundle (theta + tuned knobs of RUN) -> data/bundles/$(VERSION)/ (default v6)
 make serve       # local game on :8080; make infra (once), upload, deploy ship it to Cloud Run
 make test lint sast  # pytest; ruff + pyright --strict; deadcode + semgrep (metrics off)
 ```

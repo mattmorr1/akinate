@@ -36,6 +36,7 @@ def test_game_to_loss_logs_once_and_rejects_forgery(tmp_path: Path) -> None:
     assert c.post("/api/step", json={"events": []}).json()["kind"] == "c"
     events: list[dict[str, int | str]] = [{"kind": "c", "i": 0}]
     while (s := c.post("/api/step", json={"events": events}).json())["kind"] != "over":
+        assert s["kind"] != "g" or str(s["qid"]).startswith("Q")  # card mode disables "yes" on a non-card guess
         events.append({"kind": "q", "i": s["i"], "a": 4} if s["kind"] == "q" else {"kind": "g", "i": s["i"]})
     assert sum(e["kind"] == "g" for e in events) == 2 and s["guesses_left"] == 0
     assert c.post("/api/finish", json={"game_id": str(uuid.uuid4()), "events": events, "won": True}).status_code == 422
