@@ -1,23 +1,19 @@
 \section{Related Work}\label{sec:related}
 
-\paragraph{Bayesian experimental design and active search.}
-Choosing queries by expected information gain goes back to \citet{lindley1956} and Shannon's entropy \citep{shannon1948}; \citet{chaloner1995} and \citet{rainforth2024} review the Bayesian design literature.
-In machine learning the same criterion drives active learning \citep{mackay1992,houlsby2011,settles2009}.
-\citet{golovin2010} give near-optimality guarantees for adaptive policies with noisy observations, and \citet{dasgupta2005} analyzes greedy splitting.
-\citet{jedynak2012} show that for twenty questions with symmetric noise and entropy loss, the greedy entropy-reduction policy is Bayes-optimal.
-Searching with lies is surveyed by \citet{pelc2002}. Our engine is the textbook greedy EIG policy on a learned five-answer channel; our contribution is the measurement around it.
+\paragraph{Choosing questions by information gain.}
+Choosing queries by expected information gain goes back to \citet{lindley1956} and Shannon's entropy \citep{shannon1948}; \citet{chaloner1995} and \citet{rainforth2024} review Bayesian experimental design.
+The same criterion drives active learning \citep{mackay1992,houlsby2011,settles2009}.
+Building an optimal decision tree is NP-complete \citep{hyafil1976}, so greedy one-step selection is the practical default. \citet{dasgupta2005} analyzes greedy splitting, and \citet{golovin2010} give near-optimality guarantees for adaptive policies with noisy observations.
+\citet{jedynak2012} show that for twenty questions with symmetric noise the greedy entropy-reducing policy is Bayes-optimal, and \citet{pelc2002} surveys searching with lies.
+Our engine is the textbook greedy EIG policy. What we add is a measurement of how much it, and each other component, is worth in a realistic game.
 
 \paragraph{Combining noisy annotators.}
-\citet{dawid1979} estimate per-annotator confusion matrices with EM, and the two-coin special case parameterizes each annotator by sensitivity and specificity \citep{raykar2010}.
+\citet{dawid1979} estimate a confusion matrix per annotator with EM; the two-coin special case describes each annotator by its sensitivity and specificity \citep{raykar2010}.
 \citet{whitehill2009} add item difficulty, and \citet{snow2008} show that a few non-expert labels can match an expert.
-All assume conditionally independent annotator errors, which a simulator sharing a family with an annotator violates (\autoref{sec:leak}).
+These models assume that annotators err independently. We find that with only four annotators and graded answers, a plain average is better.
 
-\paragraph{LLMs as annotators and judges.}
+\paragraph{LLMs as annotators and players.}
 LLM labels can rival crowd workers on some text-annotation tasks \citep{wang2021,gilardi2023}.
-LLM-as-a-judge setups \citep{zheng2023} are known to favor outputs from their own family \citep{panickssery2024}.
-That self-preference bias is the same mechanism as our simulator leakage.
-We use open-weight labelers \citep{qwen3,llama3,gemma2} so that every label is reproducible on one local GPU.
-
-\paragraph{LLMs playing twenty questions.}
-\citet{zhang2024twenty} probe the multi-turn planning of LLMs with twenty-questions games and find that even strong models plan poorly when they must both ask and deduce.
-We include an LLM-as-asker baseline (\autoref{sec:guesser}). A small local model playing the asker, with or without our bank, scores far below the Bayesian engine on identical games.
+LLM judges tend to favor outputs from their own model family \citep{zheng2023,panickssery2024}; the simulator leakage in \autoref{sec:robust} is the same mechanism.
+We use open-weight labelers \citep{qwen3,llama3,gemma2} so that every label can be regenerated on one local GPU.
+\citet{zhang2024twenty} use twenty questions to probe LLM planning and find that even strong models plan poorly when they must both ask and deduce; our small-LLM asker baseline (\autoref{sec:rq1}) agrees.

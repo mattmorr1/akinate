@@ -1,13 +1,14 @@
 \begin{abstract}
-We build and evaluate an Akinator-style guesser that identifies one of $N=1{,}585$ popular Wikidata entities (700 people, 500 places, 385 things) by asking yes/no-style questions with five graded answers.
-The game is a noisy Bayesian search: a matrix $\theta\in[0,1]^{N\times M}$ gives the probability that a typical player calls question $q$ true of entity $e$, a fixed answer channel turns $\theta$ into likelihoods, and the asker picks the question with the largest expected information gain (EIG) and guesses once the posterior is confident.
-Wikidata fills only 26{,}212 cells of $\theta$ directly, and a missing claim means \emph{unknown}, not \emph{false}.
-The remaining cells come from three open-weight LLM labelers (qwen3:8b, llama3.1:8b, gemma2:9b) and a blind Claude judge.
-We evaluate with paired simulated games against a granite3.3:8b player that reads each entity's English Wikipedia article, a model family deliberately disjoint from every $\theta$ source.
-The frozen system wins 72.7\% of 1{,}000 popularity-weighted test games at 10\% answer noise (95\% CI $[0.699, 0.754]$), against 69.9\% for a half-split asker (paired $-0.028$ $[-0.048,-0.009]$, Holm $p=0.020$) and 13.0\% for random questions.
-Three findings matter more than the headline.
-(i) Our earlier simulator shared a model family with two reliability annotators. Under that simulator, removing those annotators cost 8.4 points; under the independent player the cost fell to 4.2 points, and the raw-average-minus-Dawid--Skene difference moved from $-2.8$ to $-0.4$ points ($[-2.9, 2.2]$).
-(ii) With four independent annotators, a plain average of mapped answers beats two-coin Dawid--Skene by 4.0 points (paired $[0.009,0.069]$).
-(iii) EIG beats half-splitting by 8.4 points under a strict 20-question cap but only 1.1 points at 30.
-We report every ablation in our protocol, including two that we could not run, and the negative results that shaped the final system.
+The obvious way to build an Akinator-style twenty-questions guesser today is to ask an LLM to play.
+We measured that bar: a local 8B model (qwen3:8b) asking its own questions identified the target in 5\% of 100 games, and 4\% when restricted to our question bank.
+This paper asks whether a \emph{small, transparent} Bayesian guesser can clear that bar by a wide margin, and what each part of the work contributes.
+Our system, Akinate, covers 1{,}585 popular Wikidata entities and 282 questions.
+It stores one number per (entity, question) cell, the probability $\theta$ that a typical player says \emph{yes}; Wikidata facts fill 26{,}212 cells and the average answer of three local LLMs (qwen3, llama3.1, gemma2) fills the rest.
+The asker updates a posterior over entities with Bayes' rule, picks the question with the largest expected information gain (EIG), and guesses once one entity holds 80\% of the belief.
+On the same 100 targets and simulated player, an early version of this engine already won 36\% against the LLM's 5\% (McNemar $p<10^{-5}$). That comparison is from an earlier simulator, and we state its caveats.
+Our main evaluation uses one setting: 1{,}000 paired games per condition against a simulated player (granite3.3:8b reading the target's Wikipedia article) from a model family that built none of the labels.
+There the final system wins 72.7\% of popularity-weighted games at 10\% answer noise (95\% CI $[0.699, 0.754]$), against 13.0\% for random questions.
+Ranked by effect, the parts buy: soft Bayesian updating instead of elimination, $+19.3$ points; a knowledge base from several LLM families, $+8.3$ over our previous release; plain averaging instead of Dawid--Skene, $+4.0$; EIG instead of half-splitting, $+2.8$ and 2.7 fewer questions per game.
+A fitted answer channel, calibrated label maps, supervised stacking, a popularity prior and a judge model did not help.
+Finally, an earlier simulator that shared a model with our labelers made one choice look twice as valuable as it is, which is why the evaluator must be independent.
 \end{abstract}

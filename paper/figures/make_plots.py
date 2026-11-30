@@ -110,34 +110,6 @@ def rho_plot():
     ax.write("plot_rho")
 
 
-def leak_plot():
-    pairs = [("Raw map (no reliability) - Full", "raw map"),
-             ("Reliability -llm_b -player - Full", "DS, no llama annot."),
-             ("Reliability anchored - Full", "DS anchored"),
-             ("Reliability anchored -llm_b -player - Full", "anchored, no llama")]
-    sims = [("2026-11-25-eval-full-a1-anchored", "llama3.1 player (same family)", "c4"),
-            ("2026-11-27-eval-full-a1-granite", "granite3.3 player (independent)", "c1")]
-    prim = {run: {p["contrast"]: p for p in metrics(run)["primary"]} for run, _, _ in sims}
-    prim["2026-11-25-eval-full-a1-anchored"] |= {p["contrast"]: p for p in metrics(
-        "2026-11-25-eval-full-a1-independence")["primary"]}
-    ax = Axes((-0.13, 0.05), (0, 4), w=W, h=H)
-    ax.frame([(v / 100, f"{v:+d}" if v else "0") for v in range(-12, 5, 4)], [], r"paired success difference vs Full (points $\times 10^{-2}$)", "", grid=True)
-    o = ax.out
-    o.append(rf"\draw[black!60] ({ax.X(0):.3f},0) -- ({ax.X(0):.3f},{ax.h});")
-    for i, (c, lab) in enumerate(pairs):
-        yc = ax.Y(3.5 - i)
-        o.append(rf"\node[anchor=east,font=\scriptsize,align=right] at ({ax.X(-0.13) - 0.08:.3f},{yc:.3f}) {{{lab}}};")
-        for k, (run, _, col) in enumerate(sims):
-            p, y = prim[run][c], yc + (0.17 if k == 0 else -0.17)
-            o.append(rf"\fill[{col}!70] ({ax.X(0):.3f},{y - 0.13:.3f}) rectangle ({ax.X(p['diff']):.3f},{y + 0.13:.3f});")
-            lo, hi = p["diff_ci"]
-            o.append(rf"\draw[black] ({ax.X(lo):.3f},{y:.3f}) -- ({ax.X(hi):.3f},{y:.3f}) "
-                     rf"({ax.X(lo):.3f},{y - 0.07:.3f}) -- ({ax.X(lo):.3f},{y + 0.07:.3f}) "
-                     rf"({ax.X(hi):.3f},{y - 0.07:.3f}) -- ({ax.X(hi):.3f},{y + 0.07:.3f});")
-    ax.legend([(lab, f"{col}!70,line width=4pt", None) for _, lab, col in sims], f"({W - 0.1},0.1)", "south east")
-    ax.write("plot_leak")
-
-
 def corpus_plot():
     sc = [s for s in metrics("2026-11-27-eval-full-corpus-size")["scaling"]
           if s["targets"] == "popularity" and s["rho"] == 0.1]
@@ -186,10 +158,37 @@ def full_table():
         for s in dict.fromkeys(r["system"] for r in rows)))
 
 
+def simswap_plot():
+    # Same theta hash, split and frozen knobs (gamma 0, tau 0.8); only the simulated player changes between the two dots.
+    llama = {r["system"]: r["success"] for run in ("2026-11-25-eval-full-a1-independence", "2026-11-25-eval-full-a1-anchored")
+             for r in metrics(run)["test"] if r["targets"] == "popularity" and r["rho"] == 0.1}
+    gran = {r["system"]: r["success"] for run in ("2026-11-27-eval-full-granite", "2026-11-27-eval-full-a1-granite")
+            for r in metrics(run)["test"] if r["targets"] == "popularity" and r["rho"] == 0.1}
+    rows = [("Ensemble llm+llm_b", r"raw average, qwen3 + llama3.1"), ("Reliability anchored", "DS anchored, all annotators"),
+            ("Full", r"DS consensus (v4 system)"), ("Raw map (no reliability)", "raw map, qwen3 + judge"),
+            ("Reliability -llm_b -player", "DS consensus, no llama"), ("Reliability anchored -llm_b -player", "DS anchored, no llama")]
+    ax = Axes((0.55, 0.85), (0, 6.9), w=6.4, h=4.4)
+    ax.frame([(v / 100, f"{v / 100:.2f}") for v in range(55, 86, 5)], [], "success, popularity targets, $\\rho=0.1$", "")
+    o = ax.out
+    for i, (s, lab) in enumerate(rows):
+        y = ax.Y(6.1 - i - (0.5 if i >= 3 else 0))
+        a, b = llama[s], gran[s]
+        o.append(rf"\node[anchor=east,font=\scriptsize] at (-0.08,{y:.3f}) {{{lab}}};")
+        o.append(rf"\draw[black!45,thick] ({ax.X(b):.3f},{y:.3f}) -- ({ax.X(a):.3f},{y:.3f});")
+        o.append(rf"\node[mark=c4,minimum size=5pt] at ({ax.X(a):.3f},{y:.3f}) {{}};")
+        o.append(rf"\node[mark=c1,minimum size=5pt] at ({ax.X(b):.3f},{y:.3f}) {{}};")
+        o.append(rf"\node[anchor=west,font=\scriptsize] at ({ax.w + 0.08:.3f},{y:.3f}) {{${100 * (b - a):+.1f}$}};")
+    for y0, txt in ((6.6, "uses llama3.1 labels"), (3.1, "no llama3.1 labels")):
+        o.append(rf"\node[anchor=west,font=\scriptsize\itshape,text=black!70] at (0.05,{ax.Y(y0):.3f}) {{{txt}}};")
+    o.append(rf"\draw[black!30,dashed] (0,{ax.Y(3.3):.3f}) -- ({ax.w},{ax.Y(3.3):.3f});")
+    o.append(rf"\node[anchor=south west,font=\scriptsize] at ({ax.w + 0.02:.3f},{ax.Y(6.55):.3f}) {{drop}};")
+    ax.legend([("llama3.1 player (same family as two annotators)", "white", "mk4"),
+               ("granite3.3 player (independent)", "white", "mk1")], f"({ax.w / 2},{ax.h + 0.12})", "south")
+    ax.write("plot_simswap")
+
+
 if __name__ == "__main__":
-    full_table()
-    traces_plots()
-    rho_plot()
-    leak_plot()
-    corpus_plot()
-    flip_plot()
+    import sys
+    jobs = {f.__name__: f for f in (full_table, traces_plots, rho_plot, corpus_plot, flip_plot, simswap_plot)}
+    for name in sys.argv[1:] or list(jobs):
+        jobs[name]()

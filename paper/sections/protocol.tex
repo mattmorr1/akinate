@@ -1,0 +1,35 @@
+\section{Evaluation Setup}\label{sec:protocol}
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{\input{figures/pipeline_eval}}
+\caption{How every system is evaluated. Entities are split once (1). The independent player, a model family used nowhere in $\theta$, reads each target's Wikipedia article and answers the questions (2). The two tunable settings are chosen on tuning entities only (3). Each test condition plays 1{,}000 games, with answer noise keyed by game and question so every system hears identical answers (4), and systems are compared game by game (5).}
+\label{fig:pipeline-eval}
+\end{figure}
+
+All main results come from \textbf{one evaluation setting}, shown in \autoref{fig:pipeline-eval} and fixed before the final release was chosen. Its parts are as follows.
+
+\paragraph{Entities and targets.}
+Entities are split once, stratified by category, into 476 tuning and 1{,}109 test entities.
+Every condition plays 1{,}000 games on test entities.
+Targets are drawn either uniformly (\emph{uni}) or in proportion to popularity (\emph{pop}, sitelink weight with exponent 0.7), which mimics the fact that people more often think of famous entities. Popularity targets are the default.
+
+\paragraph{Simulated player.}
+The player is granite3.3:8b, which reads the first 8{,}000 characters of the target's English Wikipedia article and answers 40 questions per call.
+It belongs to a model family that produced none of the labels in $\theta$; \autoref{sec:robust} shows why that matters.
+For numeric threshold questions that Wikidata decides (``born before 1950?'', ``population over 5 million?''), the player answers from the Wikidata fact, because an 8B model reading an article is unreliable at threshold arithmetic. We call this the \emph{hybrid} player.
+It names the right category 90\% of the time.
+
+\paragraph{Answer noise.}
+To imitate human mistakes, each answer is replaced by a uniformly random one with probability $\rho\in\{0,\,0.1,\,0.2\}$, plus 0.1 extra on numeric questions, where people misremember most.
+$\rho=0.1$ is the default.
+The random draws are keyed by (game, question), so two systems that ask the same question in the same game hear the same answer. This pairing removes most of the game-to-game luck from comparisons.
+
+\paragraph{Tuning.}
+Only two settings are tuned, on tuning entities at $\rho=0.1$: the prior exponent $\gamma\in\{0,0.7\}$ and the guess threshold $\tg\in\{0.8,0.9,0.95\}$. Everything else is a fixed design choice, which \autoref{sec:results} varies as a test-time arm. \autoref{tab:hyper} in the appendix lists every setting we varied.
+
+\paragraph{Statistics.}
+Success is the fraction of games in which a guess is correct within three guesses, reported with Wilson 95\% intervals \citep{wilson1927}, which are about $\pm2.8$ points at $n=1{,}000$.
+A difference between two systems is computed game by game on identical targets and answers, with a 95\% bootstrap interval that resamples target entities \citep{efron1979}.
+Paired intervals are often about half as wide as an unpaired comparison would give, which is what lets us measure 2--3 point effects.
+Three contrasts were declared primary in advance (Full versus half-split, random questions, and the alternative $\theta$ combiner) and are Holm-corrected \citep{holm1979}; all others are exploratory and labeled as such.

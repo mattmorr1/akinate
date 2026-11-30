@@ -1,39 +1,51 @@
 \section{Introduction}\label{sec:intro}
 
-In twenty questions, one player thinks of an object and the other identifies it with yes/no questions.
-The commercial game Akinator made a web version popular. It guesses characters from a library built by its own players, and its answers include \emph{probably}, \emph{probably not} and \emph{don't know}.
-Played perfectly against a truthful player, twenty binary questions separate $2^{20}\approx10^6$ objects.
-Real play falls short of that bound for three reasons.
-First, players answer with noise: they misremember, disagree with the asker about what a question means, or do not know.
-Second, the asker's knowledge of which objects satisfy which questions is itself uncertain.
-Third, a realistic bank of questions rarely contains one that splits the remaining candidates exactly in half.
-This project builds such an asker from public data and measures, as candidly as we can, what each design choice contributes.
+In twenty questions, one player thinks of something and the other tries to identify it with yes/no questions.
+The web game Akinator made a computer version famous. It guesses characters from a library built over many years by its own players, and it accepts the hedged answers \emph{probably}, \emph{probably not} and \emph{don't know}.
+Today the obvious way to build such a guesser is to skip the library and ask a large language model to play.
+LLMs know a great deal about famous people, places and things, and they can write sensible questions.
 
-\paragraph{Bayesian search with noisy answers.}
-We treat the game as sequential Bayesian inference over a finite hypothesis set.
-The asker keeps a posterior $\pi_t(e)$ over entities and updates it by Bayes' rule after every answer, using a per-cell likelihood.
-It does not delete candidates on the first contradiction, so a single wrong answer costs evidence rather than the game.
-To choose the next question it maximizes expected information gain (EIG), the mutual information between the answer and the entity under the current posterior \citep{lindley1956,mackay1992,chaloner1995,rainforth2024}.
-EIG is the greedy one-step policy.
-For noiseless binary questions it is equivalent to splitting the posterior mass in half, and it has known near-optimality guarantees for related objectives \citep{dasgupta2005,golovin2010,jedynak2012}.
-Building an optimal decision tree is NP-complete \citep{hyafil1976}, so greedy selection is the practical default.
+\paragraph{The bar to beat.}
+We tried this first. A local 8B model, qwen3:8b, played the asker against a simulated player in 100 games, writing its own questions; it identified the target in 5\% of them.
+Restricted to our question bank it did no better (4\%).
+The transcripts show why: the model asks one-attribute questions (``Is it a book? A movie? A theory?'') instead of splitting the candidates, and then guesses the most famous member of a coarse class. For Bill Gates, after ``scientist? yes'', it guessed Einstein, Gauss and Turing.
+This agrees with \citet{zhang2024twenty}, who find that LLMs plan poorly when they must both ask and deduce.
+The LLM clearly \emph{knows} enough; what it lacks is a way to keep track of 1{,}585 candidates and to choose questions that separate them.
 
-\paragraph{Where the knowledge comes from.}
-Wikidata \citep{vrandecic2014} provides entities, popularity (the number of Wikipedia language editions, or \emph{sitelinks}), and facts such as occupation, citizenship, birth date and continent.
-It is incomplete in a way that matters for this game: a missing claim does not mean the property is false \citep{galarraga2013}.
-We therefore read Wikidata under an open-world assumption.
-A claim that is present makes a cell \emph{yes}; absence makes it \emph{unknown}, except for a few properties that are functionally complete, such as birth dates, which give numeric thresholds.
-Most of the matrix remains unfilled, including questions that people answer easily but Wikidata does not encode (``Is it edible?'', ``Is your person known for comedy?'').
-We fill those cells by asking LLMs the question directly, following work that uses LLMs as annotators \citep{wang2021,gilardi2023}.
-LLM labels are noisy and correlated within a model family, and combining noisy annotators is a long-studied problem \citep{dawid1979,whitehill2009,raykar2010,snow2008}.
+\paragraph{Our approach and thesis.}
+This paper asks whether a \emph{small and transparent} Bayesian guesser that uses LLMs only for what they are good at, answering one factual question about one entity at a time, can clear that bar by a wide margin, and what each part of the work contributes.
+Akinate's knowledge base comes from public data and open-weight LLMs run on one local GPU, and its asker is textbook Bayesian inference whose every decision can be read off a table.
+Our thesis is that such a system plays far better than the LLM asking directly, and that the parts that matter most are \emph{simple} ones: keep beliefs soft, build the knowledge base from several independent cheap labelers, and average their answers instead of modeling them.
+The more sophisticated alternatives we tried mostly did not help.
+Real games are hard for three reasons, and each part of the system addresses one: players answer with noise (soft updating), the asker's knowledge of which entities satisfy which questions is uncertain (the LLM-built table $\theta$), and no realistic question splits the candidates exactly in half (EIG question choice).
 
-\paragraph{Evaluation is the hard part.}
+\paragraph{The system in one paragraph.}
+The guesser keeps a probability for every candidate entity and updates it with Bayes' rule after each answer, so one wrong answer costs evidence rather than the game.
+It asks the question with the largest expected information gain (EIG), the expected reduction in uncertainty about the target \citep{lindley1956,mackay1992,rainforth2024}.
+Its knowledge is a table $\theta$ whose cell $\theta_{eq}$ is the probability that a typical player would answer \emph{yes} to question $q$ about entity $e$.
+Wikidata \citep{vrandecic2014} fills the cells it can decide. Wikidata is incomplete, so a missing claim means \emph{unknown}, not \emph{false} \citep{galarraga2013}.
+LLMs fill the rest, including questions that people answer easily but Wikidata does not encode (``Is it edible?'', ``Is your person known for comedy?''), following work that uses LLMs as annotators \citep{wang2021,gilardi2023}.
+
+\paragraph{Research questions.}
+Every table and figure in \autoref{sec:results} answers one of four questions.
+\begin{description}[font=\normalfont\bfseries,style=unboxed,leftmargin=1em]
+\item[RQ1, can it beat a plain LLM?] How does the engine compare with an LLM asking its own questions, and how often does the final system win? (\autoref{tab:guesser}, \autoref{tab:headline}, \autoref{fig:rho})
+\item[RQ2, what does the engine buy?] What do soft updating, EIG question selection, the stop rule and the question budget each contribute? (\autoref{tab:ledger}a, \autoref{fig:cum}, \autoref{fig:rank})
+\item[RQ3, what does the knowledge base buy?] How much do more labelers and the way they are combined matter? (\autoref{tab:ledger}b)
+\item[RQ4, where are the limits?] How does accuracy change with corpus size, and which kinds of entities are hard? (\autoref{fig:corpus})
+\end{description}
+
+\paragraph{One evaluation setting.}
 Human games are slow, so we evaluate with a simulated player: an LLM that reads the target's Wikipedia article and answers each question.
-If the simulator and the labelers share a model, the asker can win by predicting that model's quirks rather than human answers. We hit exactly this failure, diagnosed it with a predeclared ablation, and replaced the simulator with a disjoint model family (\autoref{sec:leak}).
+All main results use one setting: the granite3.3:8b player, a model family that labeled none of $\theta$, against our final release (bundle v6).
+We used other simulators during development. One of them, llama3.1:8b, is also one of our labelers and inflated some results. \autoref{sec:robust} summarizes what those runs taught us, and the appendix holds their numbers.
+The one exception is the LLM-asker comparison above, which was run once, early, against the llama3.1 player; \autoref{sec:rq1} states exactly what that comparison can and cannot show.
 
 \paragraph{Contributions.}
 \begin{enumerate}
-\item An end-to-end system (\autoref{fig:pipeline-model}): a 1{,}585-entity Wikidata corpus, a 282-question active bank, 190{,}440 labeled cells from each of three LLMs, a $\theta$ ensemble, an EIG engine with a soft stop rule, and a frozen bundle served by a stateless web app.
-\item A paired simulation protocol (\autoref{fig:pipeline-eval}): stratified tune/test split, keyed common random numbers for answer noise, target-clustered bootstrap differences, and Holm correction within predeclared primary families.
-\item A full ablation report (A1--A8 and a correlated-question variant), including the leakage diagnosis, the negative result that Dawid--Skene loses to simple averaging once annotators are independent, and the finding that EIG's advantage over half-splitting is mostly an efficiency gain.
+\item Evidence that a Bayesian engine over an LLM-built table beats an LLM playing the asker directly by a wide margin, with the comparison's caveats stated.
+\item A complete, reproducible system (\autoref{fig:pipeline-model}): a 1{,}585-entity corpus, a 282-question bank, 190{,}440 labeled cells from each of three local LLMs, an EIG engine, and a stateless web game.
+\item A ranked account of what each design choice buys against an independent simulated player, using paired games so that small differences are measurable (\autoref{tab:ledger}).
+\item Negative results that a builder can reuse: plain averaging beats Dawid--Skene, calibration and supervised stacking for $\theta$; a fitted answer channel and a popularity prior do not help; EIG's advantage over half-splitting is real but small when the budget is generous.
 \end{enumerate}
+\autoref{sec:method} describes the system, \autoref{sec:protocol} the evaluation, \autoref{sec:results} the results, and \autoref{sec:discussion}--\ref{sec:conclusion} discuss what they mean, where they stop, and the ethics of a game about real people.

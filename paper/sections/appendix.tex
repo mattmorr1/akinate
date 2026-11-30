@@ -1,5 +1,6 @@
 \clearpage
-\section{Full v6 test results}\label{app:full}
+\section{Primary setting: complete results}\label{app:full}
+All tables in this appendix section use the primary setting (v6, granite3.3 hybrid player).
 
 \begin{table}[H]
 \centering\footnotesize
@@ -39,7 +40,6 @@ uni $\rho{=}0.1$ & Full & .489 & .009 & .177 & .508 & .107 & .728 & .238 & .671 
 People are the hardest category in every condition (0.657 at pop $\rho=0.1$, against 0.816 for places). People also have the most look-alike pairs, such as same-era American business figures (\autoref{box:game}).
 EIG's advantage over B4 shows up mostly as earlier wins: $s@20$ is 0.180 for Full against 0.058 for B4. It also makes more confident-but-wrong guesses (0.111 vs 0.042 per game), because it reaches high posterior mass sooner.
 
-\section{Additional results}\label{app:extra}
 \begin{table}[H]
 \centering\footnotesize
 \caption{Label quality without any simulator: $\theta$ from LLM labels alone (no Wikidata override), scored on test cells that Wikidata decides. Lower log-loss and Brier and higher AUC are better. Agreement is with the granite player on applicable test cells.}
@@ -59,6 +59,84 @@ anchored DS & \run{11-25-a1-anchored} & 18{,}176 & .569 & .183 & .836 & --\\
 anchored DS, no llama annotators & \run{11-25-a1-anchored} & 18{,}176 & .472 & .155 & .868 & --\\
 raw map, qwen3 + judge & \run{11-25-a1-anchored} & 18{,}176 & .758 & .229 & .764 & --\\
 \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Every engine and evaluation parameter we varied. ``Final'' is bundle v6. Tuned values were selected on the tuning split; all other values are test-time arms or separate runs, reported in the cited tables.}
+\label{tab:hyper}
+\footnotesize\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xll@{}}
+\toprule
+Parameter & Values tried & Final & Where\\
+\midrule
+prior sharpness $\gamma$ & 0, 0.7 (tuned) & 0.7 & \autoref{tab:ledger}\\
+guess threshold $\tg$ & 0.8, 0.9, 0.95 (tuned); decaying to $\tau_{\mathrm{end}}\in\{0.3,0.5,0.7\}$; Bayes-risk $\lambda\in\{0,0.02,0.05\}$ & 0.8 & \autoref{tab:negative}\\
+budget $t_{\max}$ / extension & 20, 25, 30 / +5 per miss; strict caps 20, 30 (extension 0) & 30 / +5 & \autoref{tab:ledger}, \ref{tab:ablation}\\
+answer channel $C$ & configured; calibrated $c$ map; EM-fitted global $C$ & configured & \autoref{tab:ledger}\\
+$\theta$ sources & qwen3 + judge (DS, v4); 3 LLMs + judge (DS); qwen3 + gemma2 + judge; qwen3 + llama3.1; 4 sources & 4 sources & \autoref{tab:ledger}\\
+$\theta$ combiner & raw map; consensus DS; anchored DS; calibrated; stack (logistic, GBDT); blends & raw map & \autoref{tab:ledger}, \ref{tab:negative}\\
+category evidence $\pcat$ & 0.95; $1/3$ (off) & 0.95 & \autoref{tab:ablation}\\
+question set & 282 active; all 335; masks on/off & 282 & \autoref{tab:ledger}, \ref{tab:negative}\\
+sibling tempering $\beta$ & 1, 0.75, 0.5 & 1 & \autoref{tab:ablation}\\
+corpus size $n$ & 100, 200, 400, 800, 1200, 1585 & 1585 & \autoref{fig:corpus}\\
+\midrule
+sim noise $\rho$ / numeric slip & 0, 0.1, 0.2 / 0, 0.1 & -- & \autoref{fig:rho}\\
+sim player & llama3.1 single, llama3.1 dense, granite3.3 dense; article-only vs hybrid & granite hybrid & \autoref{sec:robust}\\
+sim category accuracy & 0.9, 0.7, $1/3$ & 0.9 & \autoref{tab:ablation}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Results under earlier simulators}\label{app:other}
+
+\begin{figure}[h]
+\centering
+\input{figures/plot_flip}
+\caption{Label errors are costly: an oracle $\theta$ copied from the llama3.1 player, with a share of cells flipped. Pop, $\rho=0$, 20 questions.}\label{fig:flip}
+\end{figure}
+The runs below used the llama3.1:8b player, which is also one of our labelers (\autoref{sec:robust}), or earlier versions of the system. Their effects are useful as development evidence, but they are not comparable with the main results, and those that compare $\theta$ constructions are affected by leakage.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{The predeclared ablation screen (A1--A8 and the correlated-question variant V2), run on the v4 system before v6 existed, mostly against the llama3.1 player. All contrasts are pop targets at $\rho=0.1$ with $n=1{,}000$ paired games, B $-$ A against that study's Full unless stated, and Holm correction within each study. $\Delta\bar q$ is B's change in mean questions over all games. Runs are \run{2026-11-25-eval-full-<study>} (llama3.1 player) and \run{2026-11-27-eval-full-a1-granite}.}
+\label{tab:ablation}
+\begin{tabular}{@{}llrlrr@{}}
+\toprule
+Study & Contrast (B $-$ A) & Success B & $\Delta$ [95\% CI] & $p_{\mathrm{Holm}}$ & $\Delta\bar q$\\
+\midrule
+A1 (llama sim) & reliability without \texttt{llm\_b} & .723 & $-.002$ [$-.021$, $.015$] & .917 & $-0.4$\\
+ & reliability without \texttt{llm\_b}, player & .641 & $-.084$ [$-.113$, $-.058$] & .003 & $+0.9$\\
+ & raw map & .697 & $-.028$ [$-.055$, $-.003$] & .102 & $+0.9$\\
+ & anchored DS & .739 & $+.014$ [$-.008$, $.035$] & .246 & $-0.2$\\
+ & anchored DS without \texttt{llm\_b}, player & .633 & $-.092$ [$-.121$, $-.063$] & .003 & $+3.2$\\
+A1 (granite sim) & reliability without \texttt{llm\_b}, player & .602 & $-.042$ [$-.065$, $-.018$] & .004 & $+1.0$\\
+ & anchored DS & .648 & $+.004$ [$-.016$, $.026$] & 1.0 & $+0.1$\\
+ & anchored DS without \texttt{llm\_b}, player & .605 & $-.039$ [$-.067$, $-.011$] & .042 & $+2.6$\\
+ & raw map & .640 & $-.004$ [$-.029$, $.022$] & 1.0 & $+0.6$\\
+\midrule
+A2 (same $\theta$) & article-only $-$ hybrid player (both with slip) & .453 & $-.272$ [$-.305$, $-.239$] & .004 & \\
+ & hybrid: no numeric slip $-$ slip & .744 & $+.019$ & $\le$.006$^\ast$ & \\
+ & article-only: no numeric slip $-$ slip & .453 & $.000$ & $>$.09$^\ast$ & \\
+A3 & Full without judge labels & .718 & $-.007$ [$-.020$, $.005$] & .328 & $+0.2$\\
+ & raw map without judge $-$ raw map & .684 & $-.013$ [$-.031$, $.004$] & .328 & $+0.3$\\
+A4 & fitted global $C$ (v6 run, granite sim) & .710 & $-.017$ [$-.039$, $.007$] & expl. & $+0.1$\\
+ & per-kind shrunk $C$ & \multicolumn{4}{l}{not run (requires a new likelihood in update, $h$, and EIG)}\\
+A5 cap 20 & B4 half-split $-$ EIG (no extensions) & .504 & $-.084$ [$-.115$, $-.051$] & .002 & $+0.7$\\
+ & B0 random $-$ EIG & .053 & $-.535$ [$-.573$, $-.495$] & .002 & $+1.3$\\
+A5 cap 30 & B4 half-split $-$ EIG (no extensions) & .676 & $-.011$ [$-.035$, $.012$] & .451 & $+1.6$\\
+ & B0 random $-$ EIG & .082 & $-.605$ [$-.642$, $-.565$] & .002 & $+4.7$\\
+A6 & bank changes & \multicolumn{4}{l}{blocked: 227 mined candidates, none reviewed or labeled}\\
+A7, $p_{\mathrm{cat,sim}}=0.9$ & no category evidence ($\pcat=1/3$) & .726 & $+.001$ [$-.013$, $.014$] & 1.0 & $+0.4$\\
+A7, $p_{\mathrm{cat,sim}}=0.7$ & same & .726 & $+.015$ [$.001$, $.029$] & .057 & $-0.4$\\
+A7, $p_{\mathrm{cat,sim}}=1/3$ & same & .726 & $+.021$ [$.008$, $.035$] & .005 & $-1.4$\\
+A8 & supervision resampling & \multicolumn{4}{l}{blocked: no newly sampled, independently reviewed cells}\\
+\midrule
+V2 (shift 0.2) & sibling tempering $\beta=0.5$ & .699 & $-.031$ [$-.049$, $-.013$] & .004 & $+1.7$\\
+ & sibling tempering $\beta=0.75$ & .710 & $-.020$ [$-.035$, $-.004$] & .013 & $+1.0$\\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\scriptsize $^\ast$From \texttt{make compare}, Holm over the four conditions; the pop $\rho=0.1$ CI is not stored. Full is 0.725 in A1--A3, 0.588/0.687 under caps 20/30,}\\
+\multicolumn{6}{@{}l@{}}{\scriptsize 0.711 and 0.705 at $p_{\mathrm{cat,sim}}=0.7$ and $1/3$, 0.644 in A1 granite, and 0.730 in V2. A2's hybrid-with-slip arm is 0.725.}
 \end{tabular}
 \end{table}
 
@@ -83,7 +161,6 @@ Sibling tempering (V2) & llama, corr.\ & $-0.020$ to $-0.031$ even when the simu
 \end{tabularx}
 \end{table}
 
-\section{Development history}\label{app:history}
 \begin{table}[H]
 \centering\footnotesize
 \caption{Full's success over development (pop targets). Simulators differ between rows, so rows are \emph{not} comparable except where they share a simulator. The jump at 2026-11-12 is mostly the hybrid simulator, and the drop at 2026-11-27 is the switch to an independent player. $n=1{,}000$ games except where noted.}
