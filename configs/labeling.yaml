@@ -8,10 +8,10 @@ workers: 2                # match OLLAMA_NUM_PARALLEL on the server
 timeout_s: 300
 max_fail_frac: 0.02       # warn above this parse-failure rate
 options: {temperature: 0, num_ctx: 4096}
-profiles:                 # llm + llm_c feed theta (independent of llm_b/player); llm_b feeds only the simulator (02 §5)
+profiles:                 # llm, llm_b, llm_c feed theta; the player sim (granite3.3:8b) is disjoint from all of them (02 §5)
   llm: {model: "qwen3:8b"}
   llm_b: {model: "llama3.1:8b"}
-  llm_c: {model: "gemma2:9b", workers: 1}
+  llm_c: {model: "gemma2:9b", workers: 1, options: {num_ctx: 2048}}
 mine:                     # `make mine`: question proposals for look-alike clusters, ranked by in-cluster EIG
   seed: 0
   out: data/interim/mine/candidates.yaml

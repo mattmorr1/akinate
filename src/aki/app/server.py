@@ -221,7 +221,7 @@ def create_app(b: Bundle, cohort: str, salt: str, put: Put, throttle: Throttle,
         elif kind == "q":
             out["text"] = qtext[i]
         elif kind == "g":
-            out |= {"label": label[i], "description": desc[i]}
+            out |= {"qid": qid[i], "label": label[i], "description": desc[i]}
         return out
 
     @app.post("/api/finish")

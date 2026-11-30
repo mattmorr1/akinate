@@ -40,7 +40,7 @@ def label(llm: Ollama, e: Row, qs: list[Row], system: str | None = None) -> list
 def main(profile: str) -> None:
     cfg = config.load("labeling.yaml")
     prof, corpus = cfg["profiles"][profile], config.ROOT / cfg["corpus_dir"]
-    llm = Ollama(OllamaConfig.from_cfg(cfg, prof["model"]))
+    llm = Ollama(OllamaConfig.from_cfg(cfg, prof["model"], options=cfg["options"] | prof.get("options", {})))
     ents, qs = pl.read_parquet(corpus / "entities.parquet"), pl.read_parquet(corpus / "questions.parquet")
     work = list(tasks(ents, qs, cfg["batch"]))
     with ThreadPoolExecutor(prof.get("workers", cfg["workers"])) as ex:

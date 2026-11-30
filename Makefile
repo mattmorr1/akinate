@@ -44,7 +44,7 @@ compare:  ## paired B - A on two eval runs' traces (same targets and noise keys)
 guesser:  ## E-05 LLM guesser vs the player sim: MODE=bank|free -> train/runs/<date>-guesser-<mode>/
 	uv run python -m aki.eval.guesser $(MODE)
 
-VERSION ?= v4
+VERSION ?= v6
 RUN ?= train/runs/2026-11-15-eval-full-tmax30
 SERVICE ?= aki
 COHORT ?= open

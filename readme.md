@@ -17,14 +17,14 @@ the model can be refit from human play once enough games exist.
 
 At game time a turn is one Bayes update and one EIG argmax over the theta table, O(N·M), about 1 ms per step.
 
-Current results (v5 bundle, `train/runs/2026-11-27-eval-full-granite`: 1,000 paired test games against a granite3.3:8b
+Current results (v6 bundle, `train/runs/2026-11-29-eval-full-v5-cand`: 1,000 paired test games against a granite3.3:8b
 article-reading player, a model family outside every labeler; 30 questions plus 5 per wrong guess, 3 guesses):
 
 | Targets | Answer noise rho | Success | Random-question baseline |
 |---|---|---|---|
-| popularity-weighted | 0.0 | 0.724 | 0.125 |
-| popularity-weighted | 0.1 | 0.644 | 0.088 |
-| uniform | 0.0 | 0.712 | 0.103 |
+| popularity-weighted | 0.0 | 0.790 | 0.154 |
+| popularity-weighted | 0.1 | 0.727 | 0.130 |
+| uniform | 0.0 | 0.779 | 0.118 |
 
 
 ## Setup
