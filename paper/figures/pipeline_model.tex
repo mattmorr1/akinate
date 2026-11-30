@@ -1,0 +1,21 @@
+\begin{tikzpicture}[node distance=4mm and 5mm, font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, fill=#1!12, draw=#1!70!black, minimum height=8mm},
+  box/.default=black, arr/.style={-{Stealth[length=1.6mm]}, thick, black!70}]
+\node[box=c4, text width=26mm] (wd) {\textbf{Wikidata corpus}\\1{,}585 entities (700/500/385)\\30{,}648 facts, sitelinks};
+\node[box=c4, text width=26mm, below=of wd] (tpl) {\textbf{Question bank}\\335 questions (212 template,\\123 manual); 282 active};
+\node[box=c2, text width=30mm, right=8mm of wd, yshift=-6mm] (llm) {\textbf{LLM labelers} (5-way)\\qwen3:8b, llama3.1:8b,\\gemma2:9b: 190{,}440 cells each};
+\node[box=c2, text width=30mm, below=of llm] (cl) {\textbf{Claude judge}\\8{,}990 blind cells, 20 questions};
+\node[box=c2, text width=30mm, above=of llm] (wdl) {\textbf{Wikidata labels}\\26{,}212 decided cells\\(0.97 / 0.03)};
+\node[box=c1, text width=29mm, right=8mm of llm] (theta) {\textbf{$\theta$ ensemble}\\Wikidata first, else raw map\\mean of $r(a_s)$ over 4 sources\\\textit{alt.}: two-coin Dawid--Skene};
+\node[box=c6, text width=33mm, right=8mm of theta] (eng) {\textbf{Bayesian engine}\\prior $\pi_0$ (sitelinks, $\gamma$)\\category turn ($p_{\mathrm{cat}}$)\\posterior update, Eq.~\eqref{eq:update}\\EIG selection, Eq.~\eqref{eq:eig}\\guess if $\max\pi\ge\tau_{\mathrm{guess}}$};
+\node[box=c5, text width=33mm, below=of eng] (bun) {\textbf{Frozen bundle v6}\\$\theta$ + tuned $(\gamma,\tau_{\mathrm{guess}})$\\stateless FastAPI web app};
+\draw[arr] (wd) -- (wdl.west);
+\draw[arr] (wd.east) -- (llm.west);
+\draw[arr] (tpl.east) -- (llm.west);
+\draw[arr] (tpl.east) -- (cl.west);
+\draw[arr] (wdl.east) -- (theta);
+\draw[arr] (llm) -- (theta);
+\draw[arr] (cl.east) -- (theta);
+\draw[arr] (theta) -- (eng);
+\draw[arr] (eng) -- (bun);
+\end{tikzpicture}

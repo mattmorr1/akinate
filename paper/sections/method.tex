@@ -1,0 +1,195 @@
+\section{Problem Setup and Methodology}\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\resizebox{0.88\textwidth}{!}{\input{figures/pipeline_model}}
+\caption{Model pipeline. Wikidata provides the entities, the popularity prior, and the cells it can decide. Three open-weight LLMs label every (entity, question) cell, and a Claude judge blind-labels a 20-question subset. The $\theta$ ensemble applies Wikidata first, then averages mapped answers (the raw map). Dawid--Skene is the alternative we evaluated and rejected. The engine runs the posterior update, EIG selection and stop rule. A frozen bundle stores $\theta$ and the tuned knobs for the web app.}
+\label{fig:pipeline-model}
+\end{figure}
+
+\subsection{Notation and corpus}\label{sec:corpus}
+Let $\mathcal{E}$ be the entity set, $|\mathcal{E}|=N=1{,}585$, with categories $c(e)\in\{\text{person},\text{place},\text{thing}\}$, and let $\mathcal{Q}$ be the question bank.
+\emph{People} (700) are humans with at least 60 sitelinks, drawn from ten occupation buckets (politicians, athletes, musicians, scientists and others), with at most 15\% per bucket. People born after 2008 are excluded.
+\emph{Places} (500) are 120 sovereign states, 200 cities with at least $10^6$ inhabitants, and 180 landmarks.
+\emph{Things} (385) are hand-listed common nouns (animals, foods, objects), each pinned to the intended Wikidata item: a review found 35 mis-resolved meanings, such as \emph{seal} resolving to a document seal and \emph{sparrow} to a missile.
+Median sitelinks are 153.5 for people (range 100--346), 196.5 for places (83--428) and 114 for things (0--333).
+Uniform search over $N$ needs $\log_2 N=10.63$ bits; within one category it needs 9.45 (people), 8.97 (places) or 8.59 (things) bits.
+
+\paragraph{Question bank.}
+The bank has 335 questions: 212 instantiated from Wikidata templates (occupation, citizenship, continent, awards, positions held, and numeric thresholds such as ``Was your person born before 1950?'' at corpus quantiles) and 123 written by hand.
+An offline audit, which used the Claude judge, Wikidata agreement and duplicate detection, excluded 53 questions as duplicates or high-error. Every reported system uses the 282 active questions unless stated otherwise.
+Of these, 134 are categorical, 122 boolean and 26 numeric; 162 come from templates and 120 are manual.
+Each question declares the categories it applies to: 132 apply to people, 70 to places and 82 to things.
+Properties listed as sensitive (religion P140, ethnic group P172, sexual orientation P91, manner and cause of death P1196/P509, medical condition P1050) are rejected when templates load (\autoref{sec:ethics}).
+
+\paragraph{Answers.}
+A player answers $a\in\mathcal{A}=\{\textsc{yes},\textsc{probably},\textsc{unknown},\textsc{probably not},\textsc{no}\}$, indexed $0,\dots,4$.
+
+\subsection{Labels}\label{sec:labels}
+\paragraph{Wikidata.}
+For each template cell the corpus build emits \emph{yes} when a matching claim exists (with subclass closure for occupations), and emits \emph{no} for numeric and derived questions, whose facts are complete for these entities.
+It emits \emph{no} for continent questions only where the entity has no overlapping claim.
+Absence otherwise yields the separate tag \texttt{wikidata\_absent}. This tag is used only for calibration diagnostics and never as a negative label in $\theta$, which enforces the open-world rule.
+17 positive-only rules map thing questions to subclass, instance and material facts (P279/P31/P186).
+In total the build produced 30{,}648 facts and 104{,}990 Wikidata label rows: 26{,}212 decided cells and 78{,}778 absent cells.
+
+\paragraph{LLM labelers.}
+Each LLM sees the entity's label, description and category with a batch of questions and answers with one of the five tokens, as ``a typical well-informed adult player'' would.
+qwen3:8b \citep{qwen3} (\texttt{llm}), llama3.1:8b \citep{llama3} (\texttt{llm\_b}) and gemma2:9b \citep{gemma2} (\texttt{llm\_c}) each labeled all 190{,}440 cells ($1{,}585\times$ the full bank, with 0.00\% parse failures), running locally through Ollama.
+A Claude judge blind-labeled 8{,}990 cells over 20 high-disagreement questions.
+\autoref{tab:labels} shows that the labelers differ sharply in how they use the hedged answers.
+gemma2 answers \textsc{probably not} on 46.4\% of cells, while llama3.1 almost never hedges.
+
+\begin{table}[t]
+\centering\small
+\caption{Answer distributions of the label sources and the two simulated players, as fractions of labeled cells. Sources: \texttt{data/processed/full/labels\_*.parquet} and \texttt{labels\_player*.parquet}. The llama3.1 player was the original simulator; the granite3.3 player is the final, independent simulator.}
+\label{tab:labels}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Role & Model & Cells & yes & probably & unknown & prob.\ not & no\\
+\midrule
+labeler \texttt{llm} & qwen3:8b & 190{,}440 & .154 & .036 & .008 & .092 & .709\\
+labeler \texttt{llm\_b} & llama3.1:8b & 190{,}440 & .182 & .003 & .052 & .000 & .763\\
+labeler \texttt{llm\_c} & gemma2:9b & 190{,}440 & .169 & .107 & .097 & .464 & .163\\
+judge & Claude & 8{,}990 & .045 & .026 & .004 & .059 & .867\\
+\midrule
+old player & llama3.1:8b (article) & dense & .182 & .000 & .035 & .000 & .783\\
+player & granite3.3:8b (article) & dense & .181 & .007 & .116 & .009 & .688\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{From labels to \texorpdfstring{$\theta$}{theta}}\label{sec:theta}
+$\theta_{eq}$ is the probability that a typical player considers $q$ true of $e$. It is assembled cell by cell, and the first applicable rule wins:
+\begin{equation}\label{eq:rawmap}
+\theta_{eq}=\begin{cases}
+0.97 & \text{Wikidata \emph{yes}},\\
+0.03 & \text{Wikidata \emph{no}},\\
+\theta_{\mathrm{na}}=0.05 & q \text{ does not apply to } c(e),\\
+\frac{1}{|S_{eq}|}\sum_{s\in S_{eq}} r(a_{s,eq}) & \text{otherwise, with } r=(0.95,\,0.75,\,0.5,\,0.25,\,0.05),\\
+0.5 & S_{eq}=\varnothing,
+\end{cases}
+\end{equation}
+where $S_{eq}$ is the set of sources (\texttt{llm}, \texttt{llm\_b}, \texttt{llm\_c}, judge) that labeled the cell and $r$ is the \emph{raw map} from answers to probabilities.
+The final system uses \autoref{eq:rawmap}. We also evaluated three alternatives.
+
+\paragraph{Calibrated map.}
+Replace $r$ by $c_a=(n^{\mathrm{yes}}_a+1)/(n_a+2)$, the Laplace-smoothed rate at which LLM answer $a$ coincides with a Wikidata \emph{yes}. It is fit on 70\% of overlap cells, where the absent tag counts as \emph{no}.
+This gives $c=(0.605,0.257,0.057,0.147,0.046)$. Held-out log-loss is 0.308 calibrated, 0.431 raw and 0.448 for the base rate.
+
+\paragraph{Two-coin Dawid--Skene.}
+Each question $q$ has a prior $p_q$, and each annotator $s$ has sensitivity $\alpha_s$ and specificity $\beta_s$ \citep{dawid1979,raykar2010}. Hedged answers count as firm and \textsc{unknown} counts as missing:
+\begin{equation}\label{eq:ds}
+\operatorname{logit}\,P(z_{eq}=1\mid a)=\operatorname{logit}p_q+\sum_{s:\,a_s\in\{0,1\}}\log\frac{\alpha_s}{1-\beta_s}+\sum_{s:\,a_s\in\{3,4\}}\log\frac{1-\alpha_s}{\beta_s}.
+\end{equation}
+EM runs for 50 iterations on tuning entities only. Each per-question rate is shrunk toward the pooled rate, $(k+20\,\bar\alpha)/(n+20)$, and clipped to $[0.5,0.99]$; the posterior is clipped to $[0.03,0.97]$.
+The \emph{anchored} variant fixes $z$ to the Wikidata label on every tuning cell that Wikidata decides.
+In v4, the previous release, annotators could also include the simulator's own labels (\autoref{sec:leak}).
+
+\paragraph{Supervised stack.}
+Logistic regression (L2 1.0) and gradient-boosted trees (300 rounds, 31 leaves) predict gold labels from qwen3's answer plus question and entity features, and are then isotonic-calibrated. Gold here means judge and Wikidata labels, with absent cells at weight 0.3. Validation uses 5-fold entity- or template-grouped CV (\autoref{sec:negative}).
+
+\subsection{Inference engine}\label{sec:engine}
+\paragraph{Answer channel.}
+Given $\theta$, the probability of answer $a$ is a two-row mixture
+\begin{equation}\label{eq:lik}
+P(a\mid e,q)=\theta_{eq}\,C_{1a}+(1-\theta_{eq})\,C_{0a},\qquad C_1=(0.70,0.15,0.08,0.04,0.03),\;C_0=\operatorname{rev}(C_1),
+\end{equation}
+with entries floored at $10^{-3}$ and rows renormalized.
+A firm \textsc{yes}/\textsc{no} has likelihood ratio $0.70/0.03=23.3$ between a true and a false cell, and \textsc{probably} has $3.75$.
+Because $\theta$ is bounded away from 0 and 1, a single question carries at most $0.51$ bits for $\theta\in\{0.97,0.03\}$, against $0.60$ for $\theta\in\{1,0\}$. A perfect bank would therefore still need about 21 questions to reach $\log_2N$ bits.
+We also evaluated a \emph{fitted} $C$, estimated by EM on simulated tuning answers (\autoref{tab:theta}).
+
+\paragraph{Prior and category turn.}
+$\log\pi_0(e)=\log\!\big((1-\varepsilon)\operatorname{softmax}_e(\gamma\log(1+\mathrm{sitelinks}_e))+\varepsilon/N\big)$ with $\varepsilon=0.05$, so $\gamma=0$ gives a uniform prior.
+The game opens by asking for the category. The answer is soft evidence: it adds $\log\pcat$ to entities of the named category and $\log\frac{1-\pcat}{2}$ to the others, with $\pcat=0.95$.
+
+\paragraph{Posterior update.}
+After answer $a$ to question $q$,
+\begin{equation}\label{eq:update}
+\log\pi_{t+1}(e)=\log\pi_t(e)+\log\!\big(C_{0a}+\theta_{eq}(C_{1a}-C_{0a})\big)-\operatorname{logsumexp}_{e'}(\cdot),
+\end{equation}
+an $O(N)$ vector operation in log space.
+
+\paragraph{Question selection.}
+Let $s_q=\sum_e\pi_t(e)\theta_{eq}$, and let $h_{eq}=H(\theta_{eq}C_1+(1-\theta_{eq})C_0)$ be the per-cell answer entropy, precomputed once. Then
+\begin{equation}\label{eq:eig}
+\mathrm{EIG}_t(q)=I(A;E\mid q,\pi_t)=H\!\big(C_0+s_q(C_1-C_0)\big)-\sum_e\pi_t(e)\,h_{eq},
+\end{equation}
+which costs two matrix--vector products, $O(NM)$, per turn. Asked questions are masked to $-\infty$. The engine asks $\arg\max_q\mathrm{EIG}_t(q)$.
+
+\paragraph{Stop and guess rule.}
+The engine guesses $\hat e=\arg\max_e\pi_t(e)$ when
+\begin{equation}\label{eq:stop}
+\max_e\pi_t(e)\ge\tg\quad\text{or}\quad t\ge t_{\max}\quad\text{or}\quad\max_q\mathrm{EIG}_t(q)<10^{-3}.
+\end{equation}
+A rejected guess sets $\log\pi(\hat e)=-\infty$, renormalizes, and extends $t_{\max}$ by 5. The game allows 3 guesses, so with $t_{\max}=30$ a game can last 40 questions.
+We also tried two alternatives, reported in \autoref{sec:negative}. The first is a threshold that decays linearly from $\tg$ to $\tau_{\mathrm{end}}$ at the cap. The second is a one-step Bayes-risk stop, which guesses when the expected gain in $\max\pi$ from the best question is below $\lambda$.
+
+\paragraph{Baselines.}
+B0 asks uniformly random unasked questions. B2 guesses from the prior and asks no questions.
+B3 uses hard elimination: a yes-ish answer drops every entity with $\theta<0.5$, a no-ish answer drops every entity with $\theta>0.5$, and dropped entities keep a $10^{-9}$ penalty.
+B4 is the half-split asker, which chooses the question whose posterior yes-mass $s_q$ is closest to $0.5$.
+B0, B3 and B4 share the same $\theta$, prior, category turn and stop rule as the full system.
+
+\subsection{Evaluation protocol}\label{sec:protocol}
+
+\begin{figure}[t]
+\centering
+\resizebox{0.85\textwidth}{!}{\input{figures/pipeline_eval}}
+\caption{Evaluation pipeline. Entities are split once into tuning and test sets. The simulated player (granite3.3:8b, a model family that is not a $\theta$ source) answers from the Wikipedia article. Numeric cells come from Wikidata facts when Wikidata decides them. Answer noise is keyed so that paired systems see identical answers. Knobs are tuned on the tuning split only. Every test condition plays 1{,}000 games, and systems are compared with target-clustered paired bootstraps. The LLM-as-asker baselines play the same player.}
+\label{fig:pipeline-eval}
+\end{figure}
+
+\paragraph{Split and targets.}
+Entities are split once, stratified by category, into 476 tuning and 1{,}109 test entities (seed 0, tuning fraction 0.3).
+Each condition plays 1{,}000 test games. Targets are drawn either uniformly or in proportion to the prior with $\gamma_{\mathrm{sim}}=0.7$ (\emph{popularity}), which mimics which entities people tend to think of.
+
+\paragraph{Simulated player.}
+The player LLM reads the first 8{,}000 characters of the target's English Wikipedia article and answers 40 questions per call (\emph{dense} mode).
+In the \emph{hybrid} mode used for all headline numbers, numeric cells that Wikidata decides (birth years, populations, heights) are answered from the fact instead, because an article-reading model is unreliable on threshold arithmetic (A2 quantifies this).
+The player also names the category correctly with probability $p_{\mathrm{cat,sim}}=0.9$.
+The final player is granite3.3:8b; it agrees with the earlier llama3.1:8b player on 79.8\% of cells.
+Noise: with probability $\rho\in\{0,0.1,0.2\}$, plus an extra $0.1$ on numeric questions (the \emph{numeric slip}), the player's answer is replaced by a uniformly random one of the five.
+The player's own answers are deterministic per cell, so the model's channel $C$ is never told the simulator's answer distribution.
+Noise draws are keyed by (seed, attempt, target, question), so every paired system sees the same answer to the same question.
+
+\paragraph{Tuning.}
+We grid-search $\gamma\in\{0,0.7\}\times\tg\in\{0.8,0.9,0.95\}$ on tuning entities at $\rho=0.1$ and freeze the best setting for test.
+Further knobs ($t_{\max}\in\{20,25,30\}$, the question set, $C$, $\pcat$) are evaluated as test-time arms, not tuned (\autoref{tab:hyper}).
+
+\paragraph{Statistics.}
+Success is the fraction of games won within 3 guesses, reported with Wilson 95\% intervals \citep{wilson1927}.
+Paired differences use a bootstrap clustered on target entity (1{,}000 resamples) \citep{efron1979} and a sign-flip $p$-value (floor $1/1001$).
+Holm correction \citep{holm1979} applies within each study's predeclared primary family, which by default is raw map, B4 and B0 versus Full at popularity, $\rho=0.1$. All other contrasts are exploratory, and we label them as such.
+
+\begin{table}[t]
+\centering\small
+\caption{Every engine and evaluation parameter we varied. ``Final'' is bundle v6. Tuned values were selected on the tuning split; all other values are test-time arms or separate runs, reported in the cited tables.}
+\label{tab:hyper}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xll@{}}
+\toprule
+Parameter & Values tried & Final & Where\\
+\midrule
+prior sharpness $\gamma$ & 0, 0.7 (tuned) & 0.7 & \autoref{tab:headline}\\
+guess threshold $\tg$ & 0.8, 0.9, 0.95 (tuned); decaying to $\tau_{\mathrm{end}}\in\{0.3,0.5,0.7\}$; Bayes-risk $\lambda\in\{0,0.02,0.05\}$ & 0.8 & \autoref{tab:negative}\\
+budget $t_{\max}$ / extension & 20, 25, 30 / +5 per miss; strict caps 20, 30 (extension 0) & 30 / +5 & \autoref{tab:headline}, \ref{tab:ablation}\\
+answer channel $C$ & configured; calibrated $c$ map; EM-fitted global $C$ & configured & \autoref{tab:theta}\\
+$\theta$ sources & qwen3 + judge (DS, v4); 3 LLMs + judge (DS); qwen3 + gemma2 + judge; qwen3 + llama3.1; 4 sources & 4 sources & \autoref{tab:theta}\\
+$\theta$ combiner & raw map; consensus DS; anchored DS; calibrated; stack (logistic, GBDT); blends & raw map & \autoref{tab:theta}, \ref{tab:negative}\\
+category evidence $\pcat$ & 0.95; $1/3$ (off) & 0.95 & \autoref{tab:ablation}\\
+question set & 282 active; all 335; masks on/off & 282 & \autoref{tab:headline}, \ref{tab:negative}\\
+sibling tempering $\beta$ & 1, 0.75, 0.5 & 1 & \autoref{tab:ablation}\\
+corpus size $n$ & 100, 200, 400, 800, 1200, 1585 & 1585 & \autoref{fig:corpus}\\
+\midrule
+sim noise $\rho$ / numeric slip & 0, 0.1, 0.2 / 0, 0.1 & -- & \autoref{fig:rho}\\
+sim player & llama3.1 single, llama3.1 dense, granite3.3 dense; article-only vs hybrid & granite hybrid & \autoref{sec:leak}\\
+sim category accuracy & 0.9, 0.7, $1/3$ & 0.9 & \autoref{tab:ablation}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Serving}
+The frozen bundle (v6) stores $\theta$, $h$, the prior and the tuned knobs.
+A stateless FastAPI server replays the answer history on every request and validates the bundle version, so any replica can serve any turn.
+A turn is one $O(NM)$ EIG computation, about 1\,ms on a laptop CPU, and the app runs on Cloud Run.

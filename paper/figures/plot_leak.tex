@@ -1,0 +1,37 @@
+\begin{tikzpicture}
+\draw[gridc] (0.333,0) -- (0.333,4.1);
+\draw (0.333,0) -- (0.333,-0.06) node[below,font=\scriptsize] {-12};
+\draw[gridc] (1.667,0) -- (1.667,4.1);
+\draw (1.667,0) -- (1.667,-0.06) node[below,font=\scriptsize] {-8};
+\draw[gridc] (3.000,0) -- (3.000,4.1);
+\draw (3.000,0) -- (3.000,-0.06) node[below,font=\scriptsize] {-4};
+\draw[gridc] (4.333,0) -- (4.333,4.1);
+\draw (4.333,0) -- (4.333,-0.06) node[below,font=\scriptsize] {0};
+\draw[gridc] (5.667,0) -- (5.667,4.1);
+\draw (5.667,0) -- (5.667,-0.06) node[below,font=\scriptsize] {+4};
+\draw[thin] (0,0) rectangle (6.0,4.1);
+\node[font=\footnotesize] at (3.0,-0.62) {paired success difference vs Full (points $\times 10^{-2}$)};
+\node[font=\footnotesize,rotate=90] at (-0.85,2.05) {};
+\draw[black!60] (4.333,0) -- (4.333,4.1);
+\node[anchor=east,font=\scriptsize,align=right] at (-0.080,3.587) {raw map};
+\fill[c4!70] (4.333,3.627) rectangle (3.400,3.887);
+\draw[black] (2.496,3.757) -- (4.233,3.757) (2.496,3.687) -- (2.496,3.827) (4.233,3.687) -- (4.233,3.827);
+\fill[c1!70] (4.333,3.287) rectangle (4.200,3.547);
+\draw[black] (3.380,3.417) -- (5.052,3.417) (3.380,3.347) -- (3.380,3.487) (5.052,3.347) -- (5.052,3.487);
+\node[anchor=east,font=\scriptsize,align=right] at (-0.080,2.562) {DS, no llama annot.};
+\fill[c4!70] (4.333,2.603) rectangle (1.533,2.862);
+\draw[black] (0.578,2.732) -- (2.389,2.732) (0.578,2.663) -- (0.578,2.802) (2.389,2.663) -- (2.389,2.802);
+\fill[c1!70] (4.333,2.263) rectangle (2.933,2.522);
+\draw[black] (2.167,2.393) -- (3.727,2.393) (2.167,2.323) -- (2.167,2.462) (3.727,2.323) -- (3.727,2.462);
+\node[anchor=east,font=\scriptsize,align=right] at (-0.080,1.537) {DS anchored};
+\fill[c4!70] (4.333,1.577) rectangle (4.800,1.837);
+\draw[black] (4.077,1.707) -- (5.497,1.707) (4.077,1.637) -- (4.077,1.777) (5.497,1.637) -- (5.497,1.777);
+\fill[c1!70] (4.333,1.237) rectangle (4.467,1.498);
+\draw[black] (3.799,1.367) -- (5.199,1.367) (3.799,1.297) -- (3.799,1.438) (5.199,1.297) -- (5.199,1.438);
+\node[anchor=east,font=\scriptsize,align=right] at (-0.080,0.512) {anchored, no llama};
+\fill[c4!70] (4.333,0.552) rectangle (1.267,0.812);
+\draw[black] (0.306,0.682) -- (2.222,0.682) (0.306,0.613) -- (0.306,0.752) (2.222,0.613) -- (2.222,0.752);
+\fill[c1!70] (4.333,0.212) rectangle (3.033,0.472);
+\draw[black] (2.104,0.342) -- (3.972,0.342) (2.104,0.272) -- (2.104,0.412) (3.972,0.272) -- (3.972,0.412);
+\node[anchor=south east,fill=white,fill opacity=0.9,text opacity=1,draw=black!25,inner sep=2pt,font=\scriptsize] at (5.9,0.1) {\begin{tabular}{@{}c@{\,}l@{}}\tikz[baseline=-0.6ex]{\draw[c4!70,line width=4pt] (0,0) -- (0.45,0);} & llama3.1 player (same family) \\ \tikz[baseline=-0.6ex]{\draw[c1!70,line width=4pt] (0,0) -- (0.45,0);} & granite3.3 player (independent)\end{tabular}};
+\end{tikzpicture}

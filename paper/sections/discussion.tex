@@ -1,0 +1,40 @@
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{What the headline does and does not show.}
+EIG is reliably better than random questions but only modestly better than half-splitting ($+2.8$ points with 2.7 fewer questions; $+8.4$ under a strict 20-question cap): with five answers and mostly low-prior questions, the question nearest 50\% mass is usually a high-EIG question too.
+The largest effects came from the data and the simulator, not the policy: the hybrid numeric player (23--28 points, A2), the label construction (v6 over v4, $+8.3$ on identical games) and the budget (30 over 20 questions, $+3.1$). Seven more principled components lost to simpler ones (\autoref{sec:negative}).
+
+\paragraph{The simulator leakage, candidly.}
+From 2026-11-03 to 2026-11-25 our best numbers were partly an artifact: the llama3.1 simulator agreed with the llama3.1 labels, and Dawid--Skene, which rewards agreement with the consensus, weighted them most.
+In hindsight the symptoms were visible: the leaky two-model ensemble was always 6--10 points ``better'' than Full, and the reliability fit rated llama above qwen (balanced accuracy 0.95 vs 0.89).
+A predeclared A1 with a Holm family and a \texttt{shares\_sim\_model} flag on every system made the leak measurable; switching to granite lowered v4's numbers by 4.8 to 11.2 points. Granite is still an LLM, so the failure can recur more subtly, for instance through Wikipedia-derived beliefs that all our models share and humans do not (\autoref{sec:limits}).
+
+\paragraph{Selection on the test split.}
+The v6 configuration (raw map over four sources) was chosen after seeing exploratory test-split results for three candidates (\autoref{tab:theta}), and v4 was chosen the same way.
+Its predeclared primary contrast (raw map vs Full) is degenerate because Full became the raw map.
+The 1{,}109 test entities have thus been reused for selection, and the v6 headline is optimistically biased by an unmeasured amount; a fresh test set or human games are needed. Tuning used tuning entities only.
+
+\section{Limitations}\label{sec:limits}
+\textbf{No human games:} all results are simulated; the planned human study (E-03) did not run. An LLM reading an article is not a person half-remembering a celebrity; $\rho$ and the numeric slip only stand in for human error.
+\textbf{One independent simulator family:} granite3.3:8b is disjoint from our label sources, but a second family would test whether the v6 ranking is stable.
+\textbf{Small, popular corpus:} 1{,}585 entities is far fewer than a commercial game covers, and \autoref{fig:corpus} shows covered accuracy falling as the corpus grows.
+\textbf{Independence assumption:} \autoref{eq:update} treats correlated answers as independent; tempering (V2) did not fix it.
+\textbf{Blocked ablations:} A6 and A8 were not run, and A4 only for the global channel.
+\textbf{Label budget:} the judge covers only 20 questions.
+
+\section{Ethics and Sensitive Properties}\label{sec:ethics}
+The corpus contains real people.
+Wikidata properties for religion (P140), ethnic group (P172), sexual orientation (P91), manner and cause of death (P1196, P509) and medical conditions (P1050) are rejected when templates load, so they can never become questions or $\theta$ cells.
+People born after 2008 are excluded, so no minors appear.
+Because $\theta$ encodes what ``a typical player'' believes, LLM stereotypes about public figures can raise success while being reinforced; we did not audit manual questions for this beyond the sensitive-property list.
+Sex or gender (P21) is used as recorded, a deliberate trade-off because players use it, but it can misgender people whose records are outdated.
+
+\section{Conclusions}\label{sec:conclusion}
+Against an independent simulated player, our EIG guesser over open-world Wikidata facts and three LLM families' labels wins 72.7\% of popularity-weighted games at 10\% noise, 2.8 points above a half-split asker and 59.7 above random questions; a small LLM asker reaches 5\%.
+What we learned as a team:
+(1)~\textbf{Evaluate against something your model was not built from.} Replacing a simulator that shared a model with our labels was our most consequential decision.
+(2)~\textbf{Labels dominate.} A 10\% label disagreement rate halves success even with an oracle-quality bank.
+(3)~\textbf{Simple aggregation is a strong baseline.} Averaging independent annotators beat Dawid--Skene and every fitted alternative.
+(4)~\textbf{Open-world semantics are not optional.} Reading missing claims as \emph{false} would encode thousands of false negatives.
+(5)~\textbf{Report what did not work}.
+The next step is a human study with the frozen v6 bundle against v4.

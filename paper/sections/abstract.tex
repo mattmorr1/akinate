@@ -1,0 +1,13 @@
+\begin{abstract}
+We build and evaluate an Akinator-style guesser that identifies one of $N=1{,}585$ popular Wikidata entities (700 people, 500 places, 385 things) by asking yes/no-style questions with five graded answers.
+The game is a noisy Bayesian search: a matrix $\theta\in[0,1]^{N\times M}$ gives the probability that a typical player calls question $q$ true of entity $e$, a fixed answer channel turns $\theta$ into likelihoods, and the asker picks the question with the largest expected information gain (EIG) and guesses once the posterior is confident.
+Wikidata fills only 26{,}212 cells of $\theta$ directly, and a missing claim means \emph{unknown}, not \emph{false}.
+The remaining cells come from three open-weight LLM labelers (qwen3:8b, llama3.1:8b, gemma2:9b) and a blind Claude judge.
+We evaluate with paired simulated games against a granite3.3:8b player that reads each entity's English Wikipedia article, a model family deliberately disjoint from every $\theta$ source.
+The frozen system wins 72.7\% of 1{,}000 popularity-weighted test games at 10\% answer noise (95\% CI $[0.699, 0.754]$), against 69.9\% for a half-split asker (paired $-0.028$ $[-0.048,-0.009]$, Holm $p=0.020$) and 13.0\% for random questions.
+Three findings matter more than the headline.
+(i) Our earlier simulator shared a model family with two reliability annotators. Under that simulator, removing those annotators cost 8.4 points; under the independent player the cost fell to 4.2 points, and the raw-average-minus-Dawid--Skene difference moved from $-2.8$ to $-0.4$ points ($[-2.9, 2.2]$).
+(ii) With four independent annotators, a plain average of mapped answers beats two-coin Dawid--Skene by 4.0 points (paired $[0.009,0.069]$).
+(iii) EIG beats half-splitting by 8.4 points under a strict 20-question cap but only 1.1 points at 30.
+We report every ablation in our protocol, including two that we could not run, and the negative results that shaped the final system.
+\end{abstract}

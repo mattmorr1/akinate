@@ -1,0 +1,39 @@
+\section{Introduction}\label{sec:intro}
+
+In twenty questions, one player thinks of an object and the other identifies it with yes/no questions.
+The commercial game Akinator made a web version popular. It guesses characters from a library built by its own players, and its answers include \emph{probably}, \emph{probably not} and \emph{don't know}.
+Played perfectly against a truthful player, twenty binary questions separate $2^{20}\approx10^6$ objects.
+Real play falls short of that bound for three reasons.
+First, players answer with noise: they misremember, disagree with the asker about what a question means, or do not know.
+Second, the asker's knowledge of which objects satisfy which questions is itself uncertain.
+Third, a realistic bank of questions rarely contains one that splits the remaining candidates exactly in half.
+This project builds such an asker from public data and measures, as candidly as we can, what each design choice contributes.
+
+\paragraph{Bayesian search with noisy answers.}
+We treat the game as sequential Bayesian inference over a finite hypothesis set.
+The asker keeps a posterior $\pi_t(e)$ over entities and updates it by Bayes' rule after every answer, using a per-cell likelihood.
+It does not delete candidates on the first contradiction, so a single wrong answer costs evidence rather than the game.
+To choose the next question it maximizes expected information gain (EIG), the mutual information between the answer and the entity under the current posterior \citep{lindley1956,mackay1992,chaloner1995,rainforth2024}.
+EIG is the greedy one-step policy.
+For noiseless binary questions it is equivalent to splitting the posterior mass in half, and it has known near-optimality guarantees for related objectives \citep{dasgupta2005,golovin2010,jedynak2012}.
+Building an optimal decision tree is NP-complete \citep{hyafil1976}, so greedy selection is the practical default.
+
+\paragraph{Where the knowledge comes from.}
+Wikidata \citep{vrandecic2014} provides entities, popularity (the number of Wikipedia language editions, or \emph{sitelinks}), and facts such as occupation, citizenship, birth date and continent.
+It is incomplete in a way that matters for this game: a missing claim does not mean the property is false \citep{galarraga2013}.
+We therefore read Wikidata under an open-world assumption.
+A claim that is present makes a cell \emph{yes}; absence makes it \emph{unknown}, except for a few properties that are functionally complete, such as birth dates, which give numeric thresholds.
+Most of the matrix remains unfilled, including questions that people answer easily but Wikidata does not encode (``Is it edible?'', ``Is your person known for comedy?'').
+We fill those cells by asking LLMs the question directly, following work that uses LLMs as annotators \citep{wang2021,gilardi2023}.
+LLM labels are noisy and correlated within a model family, and combining noisy annotators is a long-studied problem \citep{dawid1979,whitehill2009,raykar2010,snow2008}.
+
+\paragraph{Evaluation is the hard part.}
+Human games are slow, so we evaluate with a simulated player: an LLM that reads the target's Wikipedia article and answers each question.
+If the simulator and the labelers share a model, the asker can win by predicting that model's quirks rather than human answers. We hit exactly this failure, diagnosed it with a predeclared ablation, and replaced the simulator with a disjoint model family (\autoref{sec:leak}).
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item An end-to-end system (\autoref{fig:pipeline-model}): a 1{,}585-entity Wikidata corpus, a 282-question active bank, 190{,}440 labeled cells from each of three LLMs, a $\theta$ ensemble, an EIG engine with a soft stop rule, and a frozen bundle served by a stateless web app.
+\item A paired simulation protocol (\autoref{fig:pipeline-eval}): stratified tune/test split, keyed common random numbers for answer noise, target-clustered bootstrap differences, and Holm correction within predeclared primary families.
+\item A full ablation report (A1--A8 and a correlated-question variant), including the leakage diagnosis, the negative result that Dawid--Skene loses to simple averaging once annotators are independent, and the finding that EIG's advantage over half-splitting is mostly an efficiency gain.
+\end{enumerate}

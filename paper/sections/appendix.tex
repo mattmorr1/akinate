@@ -1,0 +1,121 @@
+\clearpage
+\section{Full v6 test results}\label{app:full}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Success of every system in \run{2026-11-29-eval-full-v5-cand}, $n=1{,}000$ games per cell (Wilson half-width $\le0.031$). $\bar q$ is mean questions over all games (pop, $\rho=0.1$). ``Raw map'' equals Full because v6 is the raw map. Generated from \texttt{metrics.json} by \texttt{paper/figures/make\_plots.py}.}
+\label{tab:full-v6}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Popularity, $\rho=$} & \multicolumn{3}{c}{Uniform, $\rho=$} &\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+System & 0 & 0.1 & 0.2 & 0 & 0.1 & 0.2 & $\bar q$\\
+\midrule
+\csname @@input\endcsname figures/tab_full_v6.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Secondary endpoints for Full (v6) and B4. $s@k$ is success with at most $k$ questions; ``1st'' is success on the first guess; ``wrong-sure'' is rejected guesses per game made at $\pi\ge\tg$; ``macro'' averages success per distinct target; ``all-fail'' is the share of distinct targets never solved. Source as \autoref{tab:full-v6}.}
+\label{tab:secondary}
+\begin{tabular}{@{}llrrrrrrrrrr@{}}
+\toprule
+Cond. & System & 1st & $s@10$ & $s@20$ & $s@30$ & wrong-sure & macro & all-fail & person & place & thing\\
+\midrule
+pop $\rho{=}0$ & Full & .579 & .026 & .291 & .608 & .121 & .781 & .214 & .702 & .887 & .791\\
+ & B4 & .509 & .000 & .083 & .517 & .041 & .746 & .245 & .648 & .869 & .776\\
+pop $\rho{=}0.1$ & Full & .478 & .014 & .180 & .502 & .111 & .724 & .242 & .657 & .816 & .704\\
+ & B4 & .424 & .001 & .058 & .429 & .042 & .688 & .270 & .626 & .785 & .689\\
+pop $\rho{=}0.2$ & Full & .404 & .008 & .124 & .421 & .094 & .651 & .300 & .589 & .745 & .643\\
+ & B4 & .323 & .000 & .032 & .327 & .050 & .581 & .360 & .492 & .698 & .617\\
+uni $\rho{=}0.1$ & Full & .489 & .009 & .177 & .508 & .107 & .728 & .238 & .671 & .847 & .668\\
+ & B4 & .388 & .000 & .043 & .393 & .058 & .686 & .272 & .611 & .826 & .611\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+People are the hardest category in every condition (0.657 at pop $\rho=0.1$, against 0.816 for places). People also have the most look-alike pairs, such as same-era American business figures (\autoref{box:game}).
+EIG's advantage over B4 shows up mostly as earlier wins: $s@20$ is 0.180 for Full against 0.058 for B4. It also makes more confident-but-wrong guesses (0.111 vs 0.042 per game), because it reaches high posterior mass sooner.
+
+\section{Additional results}\label{app:extra}
+\begin{table}[H]
+\centering\footnotesize
+\caption{Label quality without any simulator: $\theta$ from LLM labels alone (no Wikidata override), scored on test cells that Wikidata decides. Lower log-loss and Brier and higher AUC are better. Agreement is with the granite player on applicable test cells.}
+\label{tab:labelq}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+$\theta$ (label sources) & Run & Cells & Log-loss & Brier & AUC & Player agree.\\
+\midrule
+raw map, 4 sources (v6) & \run{11-29-v5-cand} & 18{,}338 & .475 & .158 & .864 & .919\\
+raw map, no judge & \run{11-29-v5-cand} & 18{,}338 & .476 & .159 & .862 & .919\\
+calibrated $c$, 4 sources & \run{11-29-v5-cand} & 18{,}338 & .726 & .248 & .854 & .903\\
+raw map, qwen3 + llama3.1 & \run{11-29-v5-cand} & -- & -- & -- & -- & .915\\
+\midrule
+consensus DS (v4 annotators) & \run{11-25-a1-anchored} & 18{,}176 & .911 & .269 & .714 & --\\
+consensus DS, no llama annotators & \run{11-25-a1-anchored} & 18{,}176 & .906 & .250 & .674 & --\\
+anchored DS & \run{11-25-a1-anchored} & 18{,}176 & .569 & .183 & .836 & --\\
+anchored DS, no llama annotators & \run{11-25-a1-anchored} & 18{,}176 & .472 & .155 & .868 & --\\
+raw map, qwen3 + judge & \run{11-25-a1-anchored} & 18{,}176 & .758 & .229 & .764 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Rejected variants. ``Sim'' is the player at the time. Success is pop at $\rho=0.1$ unless stated; McNemar $p$ values come from the experiment notes. Runs are \run{2026-11-<date>-eval-full-<slug>}.}
+\label{tab:negative}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}l>{\raggedright\arraybackslash}Xl@{}}
+\toprule
+Variant & Sim & Result & Run\\
+\midrule
+Hard category + sibling masks & llama dense & 0.330 masked vs 0.369 unmasked; on an oracle $\theta$ masks cost 10 points (0.900 vs 1.000, pop $\rho=0$) & \run{12-player-dense}\\
+Decaying threshold $\tau(t)$ & llama hybrid & tuning grid 0.710--0.721; test 0.728 vs 0.717 for the old rule ($p$ 0.19--0.80) & \run{12-stop-rule}\\
+Bayes-risk stop, $\lambda\in\{0.02,0.05\}$ & llama hybrid & 0.004: one answer barely moves $\max\pi$ over 1{,}585 entities, so it guesses before the first question; $\lambda=0$ reduces to the cap (0.702) & \run{12-stop-rule}\\
+Logistic stack & llama hybrid & 0.610 vs 0.677 for DS ($p<0.01$); Gate-2 log-loss 0.332 vs raw 0.428 & \run{15-claude-stack}\\
+GBDT stack & llama hybrid & 0.635 vs 0.677 ($p$ 0.01); entity-fold CV log-loss 0.274 vs 0.539 raw, but the gold is missing not at random (template-fold 0.469) & \run{15-claude-stack}\\
+Calibrated $c$ (v1) & llama dense & 0.285 vs 0.330 raw (masks on, $t_{\max}=20$); earlier blends $a\,\mathrm{raw}+(1-a)\,c$ with $a\in\{0,0.5,1\}$: mean success 0.245, 0.272, 0.304 over six conditions (200 games each, single-question player) & \run{12-player-dense}, \run{03-v2cand}\\
+Per-kind and per-source $\theta$ rules & \texttt{llm\_b} & all within CIs of Full & \run{02-full-per_kind}, \run{-per_source}\\
+Fitted $C$ & granite & $-0.017$ pop, $-0.037$ uni; it learns the simulator's vocabulary & v6 run\\
+Sibling tempering (V2) & llama, corr.\ & $-0.020$ to $-0.031$ even when the simulator is built to reward it & \run{25-numeric-overcount}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Development history}\label{app:history}
+\begin{table}[H]
+\centering\footnotesize
+\caption{Full's success over development (pop targets). Simulators differ between rows, so rows are \emph{not} comparable except where they share a simulator. The jump at 2026-11-12 is mostly the hybrid simulator, and the drop at 2026-11-27 is the switch to an independent player. $n=1{,}000$ games except where noted.}
+\label{tab:history}
+\begin{tabular}{@{}lllrr@{}}
+\toprule
+Run (\run{2026-...}) & Simulator & Change & $\rho=0$ & $\rho=0.1$\\
+\midrule
+\run{11-01-eval-pilot} & \texttt{llm\_b} synthetic & pilot: 100 entities & .610 & .536\\
+\run{11-02-eval-full-nocat} & \texttt{llm\_b} synthetic & full corpus, no category turn & .359 & .261\\
+\run{11-02-eval-full} & \texttt{llm\_b} synthetic & + soft category turn & .397 & .301\\
+\run{11-03-eval-full-player} & llama3.1, single question & first article player ($n=200$) & .305 & .230\\
+\run{11-12-eval-full-player-dense} & llama3.1 dense & dense player, raw map, masks on & .394 & .330\\
+\run{11-12-...-dense-masks-off} & llama3.1 dense & masks off & .400 & .369\\
+\run{11-12-eval-full-player-reliability} & llama3.1 hybrid & hybrid numeric sim + DS reliability & .792 & .719\\
+\run{11-12-eval-full-stop-rule} & llama3.1 hybrid & decaying threshold & .786 & .728\\
+\run{11-15-eval-full-claude-prune} & llama3.1 hybrid & judge labels, audit exclusions, numeric slip & .745 & .677\\
+\run{11-15-eval-full-meanings} & llama3.1 hybrid & 35 thing meanings re-pinned & .761 & .680\\
+\run{11-15-eval-full-tmax30} & llama3.1 hybrid & $t_{\max}=30$ (bundle v4) & .812 & .756\\
+\run{11-25-eval-full-crn} & llama3.1 hybrid & keyed common random numbers & .797 & .723\\
+\run{11-27-eval-full-granite} & granite3.3 hybrid & independent player (v4 $\theta$) & .724 & .644\\
+\run{11-28-eval-full-phase12} & llama3.1 hybrid & un-leaked DS, 53 exclusions, thing facts & .804 & .724\\
+\run{11-29-eval-full-v5-cand} & granite3.3 hybrid & 4-source raw map (bundle v6) & .790 & .727\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Example game}\label{app:game}
+\begin{tcolorbox}[colback=black!3,colframe=black!40,boxrule=0.4pt,arc=1pt,left=4pt,right=4pt,top=3pt,bottom=3pt,fontupper=\footnotesize,title={\footnotesize v6 vs the granite player, target Bill Gates (Q5284), pop $\rho=0$ (no injected noise)},fonttitle=\bfseries,coltitle=black,colbacktitle=black!10]
+\label{box:game}
+Each step shows the question, the answer, and the target's posterior rank before $\to$ after (0 is the mode).\\[2pt]
+1~born before 1900? no (66$\to$12) \textbullet{} 2~alive? \textbf{no} (12$\to$\textbf{193}) \textbullet{} 3~born before 1920? no (193$\to$92) \textbullet{} 4~before 1940? probably not \textbullet{} 5~before 1960? yes (88$\to$77) \textbullet{} 6~US citizen? yes (77$\to$42) \textbullet{} 7--9~actor, producer, athlete? no \textbullet{} 10~American? yes (22$\to$13) \textbullet{} 11--12~engineer, politician? no \textbullet{} 13~known for science? yes (13$\to$4) \textbullet{} 14~naturalist? no \textbullet{} 15~mathematician? no (3$\to$\textbf{0}) \textbullet{} 16--17~university teacher, musician? no \textbullet{} 18~CEO? yes \textbullet{} 19~founded a tech company? yes \textbullet{} 20--21~AAAS Fellow, Hollywood star? no \textbullet{} 22~billionaire? yes \textbullet{} 23--34: born before 1980 yes, inventor yes, Presidential Medal of Freedom yes, usually pictured with a beard \textbf{yes}, Time 100 yes, glasses yes, Golden Globe Cecil B.\ DeMille Award \textbf{yes}, and others.\\[2pt]
+Guesses: Warren Buffett ($\pi=0.827$, rejected) $\to$ Steve Jobs (0.840, rejected) $\to$ \textbf{Bill Gates} (0.893, correct) after 34 questions.\\[2pt]
+\emph{Reading.} Even without injected noise the player makes errors: ``alive? no'', ``beard? yes'' and the Golden Globe award. The soft update survives them. The alive error drops the target from rank 12 to 193, yet 13 answers later it is the mode. Hard elimination (B3) would have pushed the target out of contention at question 2. From question 15 on, the target is the mode or runner-up, but posterior mass shared with look-alike billionaires keeps $\max\pi$ below $\tg$ until late in the game. The two rejected guesses then remove the look-alikes.
+\end{tcolorbox}

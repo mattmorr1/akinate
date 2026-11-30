@@ -1,0 +1,22 @@
+\begin{tikzpicture}[node distance=4mm and 5mm, font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, fill=#1!12, draw=#1!70!black, minimum height=8mm},
+  box/.default=black, arr/.style={-{Stealth[length=1.6mm]}, thick, black!70}]
+\node[box=c4, text width=25mm] (split) {\textbf{Stratified split}\\476 tuning / 1{,}109 test\\(seed 0, 30\% tune)};
+\node[box=c2, text width=31mm, right=7mm of split, yshift=8mm] (player) {\textbf{Simulated player}\\granite3.3:8b reads enwiki\\(8{,}000 chars); numeric cells\\from Wikidata facts (hybrid)};
+\node[box=c2, text width=31mm, below=of player] (noise) {\textbf{Answer noise}\\$\rho\in\{0,0.1,0.2\}$, $+0.1$ numeric\\keyed common random numbers};
+\node[box=c1, text width=28mm, right=7mm of player] (tune) {\textbf{Tuning grid} (tune split)\\$\gamma\in\{0,0.7\}$\\$\tau_{\mathrm{guess}}\in\{0.8,0.9,0.95\}$\\at $\rho=0.1$};
+\node[box=c1, text width=28mm, below=of tune] (games) {\textbf{Paired test games}\\1{,}000 per condition\\popularity / uniform targets\\systems, baselines, ablations};
+\node[box=c6, text width=27mm, right=7mm of games] (met) {\textbf{Metrics + traces}\\success, Wilson CI\\questions, ranks, guesses};
+\node[box=c6, text width=27mm, above=of met] (cmp) {\textbf{Paired compare}\\target-clustered bootstrap\\sign-flip $p$, Holm};
+\node[box=c5, text width=27mm, below=of met] (gs) {\textbf{LLM-as-asker}\\qwen3:8b free / bank\\100 games, McNemar};
+\node[box=c3, text width=25mm, below=6mm of split] (disj) {\textbf{Disjointness}\\player model family $\notin$\\$\theta$ label sources};
+\draw[arr] (split.east) -- ++(2mm,0) |- (player.west);
+\draw[arr] (player) -- (noise);
+\draw[arr] (player) -- (tune);
+\draw[arr] (noise) -- (games);
+\draw[arr] (tune) -- node[right, font=\tiny]{$(\gamma^\star,\tau^\star)$} (games);
+\draw[arr] (games) -- (met);
+\draw[arr] (met) -- (cmp);
+\draw[arr] (noise.south) |- (gs.west);
+\draw[dashed, black!60] (disj.east) -- (player.south west);
+\end{tikzpicture}

@@ -1,0 +1,65 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{microtype}
+\usepackage{booktabs,array,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{caption,subcaption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\captionsetup[sub]{font=footnotesize}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=*}
+\setlength{\tabcolsep}{4pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}\setlength{\textfloatsep}{10pt plus 2pt minus 3pt}\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\renewcommand{\sectionautorefname}{Section}
+\renewcommand{\subsectionautorefname}{Section}
+\renewcommand{\appendixautorefname}{Appendix}
+\renewcommand{\equationautorefname}{Eq.}
+\renewcommand{\tableautorefname}{Table}
+\renewcommand{\figureautorefname}{Figure}
+
+% Okabe-Ito palette
+\definecolor{c1}{RGB}{0,114,178}\definecolor{c2}{RGB}{230,159,0}\definecolor{c3}{RGB}{0,158,115}
+\definecolor{c4}{RGB}{213,94,0}\definecolor{c5}{RGB}{204,121,167}\definecolor{c6}{RGB}{86,180,233}
+\tikzset{gridc/.style={black!10,very thin}, mark/.style={circle,inner sep=0pt,minimum size=3.4pt,fill=#1},
+  mk1/.style={mark=c1}, mk2/.style={mark=c2}, mk3/.style={mark=c3}, mk4/.style={mark=c4}, mk5/.style={mark=c5},
+  mk6/.style={mark=c6}}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\tg}{\tau_{\mathrm{guess}}}
+\newcommand{\pcat}{p_{\mathrm{cat}}}
+\def\UrlBreaks{\do\-\do\/\do\_}\newcommand{\run}[1]{\nolinkurl{#1}}
+\newcommand{\ci}[2]{\,[#1,\,#2]}
+
+\title{\textbf{Akinate: A Bayesian Twenty-Questions Guesser over Wikidata\\with Multi-LLM Labels and an Independent Simulated Player}}
+\author{Matthew Morris \qquad Andrew Ignatescu\\[2pt] Boston University, DS340 Final Project}
+\date{}
+
+\begin{document}
+\maketitle
+\input{sections/abstract}
+\input{sections/intro}
+\input{sections/related}
+\input{sections/method}
+\input{sections/results}
+\input{sections/discussion}
+
+\bibliographystyle{plainnat}
+\small
+\bibliography{refs}
+\normalsize
+
+\appendix
+\input{sections/appendix}
+\end{document}
