@@ -7,7 +7,7 @@ BASE=/projectnb/$SCC_PROJECT/students/${SCC_USER:-mattmorr} MODELS=${MODELS:-qwe
 git bundle create - "$TAG" --tags | ssh bu "mkdir -p $BASE/ollama/models $BASE/runs $BASE/logs && cat > $BASE/akinate.bundle"
 ssh bu "set -e; cd $BASE; export PATH=$BASE/bin:\$HOME/.local/bin:\$PATH
   command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
-  command -v ollama >/dev/null || curl -fsSL https://ollama.com/download/ollama-linux-amd64.tgz | tar xz -C $BASE
+  command -v ollama >/dev/null || curl -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | zstd -dc | tar x -C $BASE
   [ -d akinate ] || git clone -q akinate.bundle akinate
   cd akinate && git fetch -q --tags ../akinate.bundle && git checkout -q $TAG && UV_CACHE_DIR=$BASE/uv-cache uv sync --frozen -q"
 rsync -az --checksum --relative data/./processed/full data/./bundles/v4 data/./bundles/v6 data/./raw/wikipedia \
