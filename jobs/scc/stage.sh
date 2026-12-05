@@ -10,7 +10,7 @@ ssh bu "set -e; cd $BASE; export PATH=$BASE/bin:\$HOME/.local/bin:\$PATH
   command -v ollama >/dev/null || curl -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | zstd -dc | tar x -C $BASE
   [ -d akinate ] || git clone -q akinate.bundle akinate
   cd akinate && git fetch -qf ../akinate.bundle "refs/tags/*:refs/tags/*" && git checkout -qf $TAG && UV_CACHE_DIR=$BASE/uv-cache uv sync --frozen -q"
-rsync -az --checksum --relative data/./processed/full data/./bundles/v4 data/./bundles/v6 data/./raw/wikipedia \
+rsync -az --timeout=120 --checksum --relative data/./processed/full data/./bundles/v4 data/./bundles/v6 data/./raw/wikipedia \
   data/./interim/llm "bu:$BASE/akinate/data/"
 files=$(ssh matt-pc "cd /mnt/c/Users/*/.ollama/models && python3 -c '
 import json, sys
@@ -20,8 +20,8 @@ for m in sys.argv[1:]:
 ' $MODELS")
 src=$(ssh matt-pc 'echo /mnt/c/Users/*/.ollama/models') cache=${OLLAMA_CACHE:-$HOME/.cache/aki-ollama}
 echo $files | tr ' ' '\n' > "${TMPDIR:-/tmp}/aki-ollama-files"  # two resumable hops: matt-pc drops long streams
-rsync -a --partial --files-from="${TMPDIR:-/tmp}/aki-ollama-files" "matt-pc:$src/" "$cache/"
-rsync -a --partial --files-from="${TMPDIR:-/tmp}/aki-ollama-files" "$cache/" "bu:$BASE/ollama/models/"
+rsync -a --partial --timeout=120 --files-from="${TMPDIR:-/tmp}/aki-ollama-files" "matt-pc:$src/" "$cache/"
+rsync -a --partial --timeout=120 --files-from="${TMPDIR:-/tmp}/aki-ollama-files" "$cache/" "bu:$BASE/ollama/models/"
 [ -z "$PULL" ] || ssh bu "export OLLAMA_MODELS=$BASE/ollama/models OLLAMA_HOST=127.0.0.1:\$((30000 + RANDOM % 9000))
   $BASE/bin/ollama serve >/dev/null 2>&1 & p=\$!; sleep 5; for m in $PULL; do $BASE/bin/ollama pull \$m; done; kill \$p"
 ssh bu "cd $BASE/akinate && git rev-parse --short HEAD && du -sh $BASE/ollama/models data"
