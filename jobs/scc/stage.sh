@@ -18,7 +18,10 @@ for m in sys.argv[1:]:
     n, t = m.split(\":\"); p = f\"manifests/registry.ollama.ai/library/{n}/{t}\"; print(p)
     j = json.load(open(p)); print(*(\"blobs/\" + l[\"digest\"].replace(\":\", \"-\") for l in [j[\"config\"], *j[\"layers\"]]))
 ' $MODELS")
-ssh matt-pc "cd /mnt/c/Users/*/.ollama/models && tar cf - $(echo $files)" | ssh bu "tar xf - -C $BASE/ollama/models"
+src=$(ssh matt-pc 'echo /mnt/c/Users/*/.ollama/models') cache=${OLLAMA_CACHE:-$HOME/.cache/aki-ollama}
+echo $files | tr ' ' '\n' > "${TMPDIR:-/tmp}/aki-ollama-files"  # two resumable hops: matt-pc drops long streams
+rsync -a --partial --files-from="${TMPDIR:-/tmp}/aki-ollama-files" "matt-pc:$src/" "$cache/"
+rsync -a --partial --files-from="${TMPDIR:-/tmp}/aki-ollama-files" "$cache/" "bu:$BASE/ollama/models/"
 [ -z "$PULL" ] || ssh bu "export OLLAMA_MODELS=$BASE/ollama/models OLLAMA_HOST=127.0.0.1:\$((30000 + RANDOM % 9000))
   $BASE/bin/ollama serve >/dev/null 2>&1 & p=\$!; sleep 5; for m in $PULL; do $BASE/bin/ollama pull \$m; done; kill \$p"
 ssh bu "cd $BASE/akinate && git rev-parse --short HEAD && du -sh $BASE/ollama/models data"
