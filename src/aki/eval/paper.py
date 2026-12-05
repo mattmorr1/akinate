@@ -115,6 +115,22 @@ def macros(rows: list[dict[str, Any]]) -> str:
     return "\n".join(out) + "\n"
 
 
+RHO = {0.0: "Zero", 0.1: "Ten", 0.2: "Twenty"}
+
+
+def expand(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A `grid` row -> one value row per system x rho: id G-<sys>-<rho>, macro <grid><Sys><Rho> (letters only)."""
+    out = list[dict[str, Any]]()
+    for r in rows:
+        if "grid" not in r:
+            out.append(r)
+            continue
+        base = {k: v for k, v in r.items() if k not in ("grid", "systems", "rhos")}
+        out += [{**base, "id": f"{r['grid']}-{k}-{rho:g}", "macro": f"{r['grid']}{k}{RHO[float(rho)]}", "system": name,
+                 "rho": rho} for k, name in dict[str, str](r["systems"]).items() for rho in list[float](r["rhos"])]
+    return out
+
+
 def reduce(reg: dict[str, Any], root: Path, day: str | None) -> list[dict[str, Any]]:
     """Every registry row -> one resolved row; raises on a missing run, an ambiguous system or mixed pins."""
     boots, seed, bundle = int(reg["bootstrap"]), int(reg["seed"]), str(reg["canonical_bundle"])
@@ -127,7 +143,7 @@ def reduce(reg: dict[str, Any], root: Path, day: str | None) -> list[dict[str, A
             pinsets.update(provenance(d, bundle, hist) for d in dirs)
             cache[key] = (dirs, traces(dirs) if all((d / "artifacts/traces.parquet").exists() for d in dirs) else None)
         return cache[key]
-    for row in list[dict[str, Any]](reg["claims"]):
+    for row in expand(list[dict[str, Any]](reg["claims"])):
         if not re.fullmatch(r"[A-Za-z]+", row["macro"]):
             raise ValueError(f"{row['id']}: macro {row['macro']!r} must be letters only for LaTeX")
         hist, kind = bool(row.get("historical")), "contrast" if "a" in row else "json" if "path" in row else "value"

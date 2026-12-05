@@ -68,6 +68,15 @@ claims:
   - {id: C27b, macro: FullFirstGuess, run: canonical, system: Full, targets: popularity, rho: 0.1, metric: first_guess}
   - {id: C31, macro: NeverSolved, run: canonical, system: Full, targets: uniform, rho: 0.1, metric: never_solved, paper: 0.242}
   # C01-C03, C11 LLM-as-asker (J8): qwen3 asks, granite answers, engines on the same keyed games
+  # RQ1/RQ2 benchmark table: every asker on the same keyed games of the granite player, popularity targets, 5 reps
+  - grid: Bench
+    run: asker_free
+    targets: popularity
+    rhos: [0.0, 0.1, 0.2]
+    systems: {LLM: LLM asker free (qwen3:8b), Ours: Full, QwenOnly: qwen-only theta, Random: B0 random question,
+              Prior: B2 prior only, Elim: B3 hard elimination, Half: B4 half-split question}
+  - {grid: BenchTurns, run: asker_free, targets: popularity, rhos: [0.0, 0.1, 0.2], metric: questions_all, unit: num,
+     systems: {LLM: LLM asker free (qwen3:8b), Ours: Full, Random: B0 random question, Half: B4 half-split question}}
   # Benchmark grid (free mode, popularity targets): LLM vs LLM player, and ours vs the same player, at rho 0 / .1 / .2
   - {id: C01a, macro: LLMFreeZero, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.0}
   - {id: C01b, macro: LLMFreePop, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.05}

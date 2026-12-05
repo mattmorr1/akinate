@@ -202,6 +202,27 @@ Engine cost ≈40 ms/game/core (A9, measured in E-06). Paired SE from v5-cand: E
 - **Everything else is exploratory** and labeled. CIs: two-level bootstrap (resample targets, keep all their seeds and
   attempts). The degenerate "Raw map − Full" contrast is removed.
 
+### 5.4 The story: one player, one table per question
+
+Every number in the paper comes from one evaluator: the granite3.3:8b player (dense table, keyed answer noise ρ).
+Askers never share granite's family, and θ never does either. qwen3 labels θ and is also the LLM asker, so the RQ1
+pairing is "the same model's knowledge, used two ways".
+
+| RQ | Table | Systems (all on the same keyed games) | ρ | n per replicate × reps | Test |
+|---|---|---|---|---|---|
+| RQ1 can it beat a plain LLM? | Benchmark (`Bench*` macros) | qwen3 asker (free, bank; 32b), Ours (v6), Ours on qwen-only θ, B0 random, B2 prior, B3 elimination, B4 half-split | 0, .1, .2 | 200 × 5 (pop) + 200 × 5 (uniform) | P5 Holm at ρ .1; others paired CI + exact McNemar |
+| RQ2 what does the engine buy? | Ledger a | Full vs B0, B3, B4, B2, t_max 20/25, γ=0, fitted C | 0, .1, .2 | 1,000 × 5 | P2, P4 Holm; γ, C, t_max TOST ±2 |
+| RQ3 what does the knowledge base buy? | Ledger b, v4→v6 ladder | v4 as served, v4 θ @ v6 knobs, DS, calibrated, LOFO, qwen-only | .1 | 1,000 × 5 | P1, P3 Holm; −judge, −gemma, all-q TOST |
+| RQ4 where are the limits? | Corpus, category, flips, caps | corpus top-n, p_cat, oracle flips, cap 20/30, article vs hybrid | 0, .1 | 1,000 × 5 | exploratory, CIs only |
+
+The benchmark table reports success, mean questions (`BenchTurns*`), success@20 and first-guess rate per system.
+
+**Why these n (measured on the X0 v6 traces, popularity ρ .1, 80% power):** the smallest primary effect is P2
+(+2.8 pts, SD of paired difference 0.33), which needs about 1,600 games under Holm-5. The hardest TOST (fitted C,
+SD 0.35) needs about 2,600. 1,000 × 5 = 5,000 pooled games cover both with margin for target clustering. LLM vs
+engine gaps (≥ 30 pts) need about 20 games. The LLM asker's own rate (about 5%) is the binding constraint: 200 per
+replicate gives ±3 pts, and pooled over 5 replicates (1,000 games) gives ±1.4 pts.
+
 ---
 
 ## 6. Experiments (arms)

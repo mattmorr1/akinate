@@ -201,9 +201,13 @@ def main(argv: list[str]) -> None:
     cfg = replace(en.EngineConfig.from_dict(mcfg["engine"]), tau_guess=knobs["tau_guess"])
     lp, pcs = log_prior(sl, knobs["gamma"], mcfg["prior"]["epsilon"]), ecfg["p_cat_sim"]
     C = en.emission(mcfg["emission"]["C"], mcfg["emission"]["floor"])
-    engines = {"Full": schema.load_theta(corpus, ents).astype(np.float64), **{e["name"]: assemble(
-        ents, qs, wd, [rd(p) for p in tc["sources"] if p not in e["drop"]], tc["raw_map"], tc).astype(np.float64)
-        for e in list[dict[str, Any]](gc.get("engines") or [])}}
+    full = schema.load_theta(corpus, ents).astype(np.float64)
+    b2 = replace(cfg, t_max=0, extend=0)  # run.py's baselines on Full theta: same constructions, same keyed games
+    specs = list[dict[str, Any]](gc.get("engines") or [])
+    engines: dict[str, tuple[F64, en.EngineConfig, str, bool]] = {"Full": (full, cfg, "eig", False), **{
+        e["name"]: (assemble(ents, qs, wd, [rd(p) for p in tc["sources"] if p not in e["drop"]], tc["raw_map"], tc)
+                    .astype(np.float64) if e.get("drop") else full, b2 if e.get("prior_only") else cfg,
+                    str(e.get("policy", "eig")), bool(e.get("hard"))) for e in specs}}
     system = f"LLM asker {args.mode} ({name})"
 
     def bank_ans(u: F64, t: int, q: int | str, rho: float) -> int:
@@ -230,8 +234,8 @@ def main(argv: list[str]) -> None:
             cond_tag = {"targets": tname, "rho": rho}
             rows.append({**cond_tag, "system": system, **summarize(llm_g, cat, boots, rseed)})
             frames.append(trace_frame(tname, rho, system, llm_g))
-            for ename, th in engines.items():
-                eg = run(tg, th, en.h_theta(th, C), C, lp, cfg, dense, rho, rseed, cat, pcs, never=never)
+            for ename, (th, ecf, pol, hard) in engines.items():
+                eg = run(tg, th, en.h_theta(th, C), C, lp, ecf, dense, rho, rseed, cat, pcs, pol, hard, never)
                 d = cluster_diff(tg, llm_g.ok.astype(np.float64), eg.ok.astype(np.float64), boots, rseed)
                 rows.append({**cond_tag, "system": ename, **summarize(eg, cat, boots, rseed),
                              "diff_vs_llm": d["diff"], "diff_ci": d["diff_ci"], "p_vs_llm": d["p"],

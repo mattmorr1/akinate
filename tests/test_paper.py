@@ -66,3 +66,11 @@ def test_optional_and_historical_rows(tmp_path: Path) -> None:
     assert [r["id"] for r in paper.reduce(reg, tmp_path, None)] == ["h"]
     with pytest.raises(FileNotFoundError):
         paper.reduce(claims({"id": "m", "macro": "M", "system": "A"}), tmp_path, None)
+
+
+def test_grid_rows_expand_per_system_and_rho() -> None:
+    rows = paper.expand([{"grid": "Bench", "run": "c", "targets": "popularity", "rhos": [0.0, 0.2],
+                          "systems": {"LLM": "LLM asker", "Ours": "Full"}}])
+    assert [(r["id"], r["macro"], r["system"], r["rho"]) for r in rows] == [
+        ("Bench-LLM-0", "BenchLLMZero", "LLM asker", 0.0), ("Bench-LLM-0.2", "BenchLLMTwenty", "LLM asker", 0.2),
+        ("Bench-Ours-0", "BenchOursZero", "Full", 0.0), ("Bench-Ours-0.2", "BenchOursTwenty", "Full", 0.2)]
