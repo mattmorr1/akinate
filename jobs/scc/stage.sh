@@ -9,7 +9,7 @@ ssh bu "set -e; cd $BASE; export PATH=$BASE/bin:\$HOME/.local/bin:\$PATH
   command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
   command -v ollama >/dev/null || curl -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | zstd -dc | tar x -C $BASE
   [ -d akinate ] || git clone -q akinate.bundle akinate
-  cd akinate && git fetch -q --tags ../akinate.bundle && git checkout -q $TAG && UV_CACHE_DIR=$BASE/uv-cache uv sync --frozen -q"
+  cd akinate && git fetch -qf ../akinate.bundle "refs/tags/*:refs/tags/*" && git checkout -qf $TAG && UV_CACHE_DIR=$BASE/uv-cache uv sync --frozen -q"
 rsync -az --checksum --relative data/./processed/full data/./bundles/v4 data/./bundles/v6 data/./raw/wikipedia \
   data/./interim/llm "bu:$BASE/akinate/data/"
 files=$(ssh matt-pc "cd /mnt/c/Users/*/.ollama/models && python3 -c '
