@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$REPO"
 dry=$([ "${1:-}" = --dry-run ] && echo echo || true)
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "tracked files changed: commit first" >&2; exit 1; }
+uv sync --frozen -q  # with the module python tasks load: array tasks must not race to rebuild .venv
 export AKI_RUN_DATE=${AKI_RUN_DATE:-$(date +%F)} ASKER_STUDY=paper-asker
 pre=
 [ -z "${PILOT:-}" ] || { pre=pilot-; export ASKER_STUDY=paper-asker-pilot AKI_RUNS_DIR=$BASE/pilot-runs; }
