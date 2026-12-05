@@ -3,7 +3,7 @@
 # -> bu via this machine); PULL models (unpinned) are fetched on the login node. Needs an open `ssh bu` master.
 set -euo pipefail
 : "${SCC_PROJECT:?set SCC_PROJECT}" "${TAG:?set TAG (e.g. paper-eval-v1)}"
-BASE=/projectnb/$SCC_PROJECT/${SCC_USER:-mattmorr} MODELS=${MODELS:-qwen3:8b granite3.3:8b} PULL=${PULL:-qwen3:32b}
+BASE=/projectnb/$SCC_PROJECT/students/${SCC_USER:-mattmorr} MODELS=${MODELS:-qwen3:8b granite3.3:8b} PULL=${PULL:-qwen3:32b}
 git bundle create - "$TAG" --tags | ssh bu "mkdir -p $BASE/ollama/models $BASE/runs $BASE/logs && cat > $BASE/akinate.bundle"
 ssh bu "set -e; cd $BASE; export PATH=$BASE/bin:\$HOME/.local/bin:\$PATH
   command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh

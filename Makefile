@@ -56,14 +56,14 @@ paper-eval:  ## 05 CPU arms locally, sequentially (jobs/scc/studies.txt); SCC ru
 paper-reduce:  ## 05 E-12 configs/paper.yaml claims from pooled runs -> paper/generated/{claims.json,macros.tex,diff.md}
 	uv run python -m aki.eval.paper
 
-SCC_PROJECT ?=
-SCC_BASE = /projectnb/$(SCC_PROJECT)/mattmorr
+SCC_PROJECT ?= ds340
+SCC_BASE = /projectnb/$(SCC_PROJECT)/students/mattmorr
 TAG ?= paper-eval-v1
 scc-stage:  ## 05 E-11 git bundle of TAG, inputs and Ollama blobs -> SCC (needs `ssh -fN bu` open; SCC_PROJECT=...)
 	SCC_PROJECT=$(SCC_PROJECT) TAG=$(TAG) jobs/scc/stage.sh
 
 scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run prints it)
-	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT); $(SCC_BASE)/akinate/jobs/scc/submit.sh $(ARGS)'
+	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM); $(SCC_BASE)/akinate/jobs/scc/submit.sh $(ARGS)'
 
 scc-pull:  ## SCC run dirs -> train/runs/
 	rsync -az bu:$(SCC_BASE)/runs/ train/runs/

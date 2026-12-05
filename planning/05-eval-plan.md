@@ -270,7 +270,7 @@ qsub -P $PROJ -N reduce -hold_jid $J1,$J8,... jobs/scc/reduce.sh
 
 - **Scheduler (SGE).** `#$ -P <project>` (A1), `-N`, `-j y`, `-o logs/`, `-l h_rt=…`, `-t` arrays (`$SGE_TASK_ID`
   selects replicate × system group), `-hold_jid` / `-hold_jid_ad` for the DAG. `qstat -u $USER`, `qdel`, `qrsh`.
-- **GPU tasks.** Default to a big GPU: `-l gpus=1 -l gpu_c=8.0 -l gpu_memory=80G` (A100-80G / H100 / H200 class), so
+- **GPU tasks.** Default to a big GPU: `-l gpus=1 -l gpu_c=8.0 -l gpu_memory=48G` (L40S / A40 / A6000 / A100 / H200; `GPU_MEM=80G` for A100/H200), so
   qwen3:8b, granite and qwen3:32b co-load with headroom; fall back to `gpu_c=7.0 gpu_memory=24G` if the queue stalls (A5); `-pe omp 4`. GPUs are exclusive by default: one Ollama per GPU.
   Source: https://www.bu.edu/tech/support/research/software-and-programming/gpu-computing/
 - **CPU tasks.** `-pe omp 1` (`run()` is single-threaded, `run.py:471`), `-l mem_per_core=4G` (A2).
