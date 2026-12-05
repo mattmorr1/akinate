@@ -28,20 +28,25 @@ reference: data/bundles/v4  # served bundle replayed as its own system (its thet
 systems: null             # null = all; a list keeps only those (Full is required: differences are against it)
 sim: player               # llm_b: Wikidata + LLM-B raw map x C_sim | player: dense article-reading LLM answers (E-04)
 player:                   # `make player` -> labels_player.parquet; the live one-question path serves the guesser (E-05)
-  {model: "llama3.1:8b", article_chars: 8000, batch: 40, dense_ctx: 8192, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10,
+  {model: "granite3.3:8b", article_chars: 8000, batch: 40, dense_ctx: 8192, workers: 2, cache_dir: data/raw/wikipedia, max_retries: 10,
    wikidata_numeric: true,  # numeric cells Wikidata decides answer from the fact: the 8B player misreads years
    labels: player_granite,  # sim reads labels_<labels>: granite3.3:8b is outside theta's families (experiments 11-25)
    numeric_shift: 0.0}      # P(a numeric family's yes/no step moves one threshold for a whole game)
-players:                  # `make player PLAYER=x` -> labels_player_x: a sim family outside theta's (qwen3, llama, claude)
-  {gemma: {model: "gemma3:12b", workers: 1}, granite: {model: "granite3.3:8b"}}
+players:                  # `make player PLAYER=x` -> labels_player_x: a family outside theta's (qwen, llama, gemma, claude)
+  {granite: {model: "granite3.3:8b"}, olmo: {model: "olmo2:13b", workers: 1}, phi: {model: "phi4:14b", workers: 1}}
+families: {}              # model tag -> family where the name misleads (distills): {"deepseek-r1:8b": qwen}
+allow_shared_sim: false   # true only in a declared leakage study: the guard then stamps instead of refusing
+full_from: null           # bundle dir: Full must be its theta (sha asserted) under its tuned knobs (planning/05 E-06)
+pins: null                # configs/canonical.yaml: refuse a dirty tree or any hash drift, write pins.json
 beta_sibling: []          # extra "Full, sibling beta b" systems: numeric siblings after the first use C^b (R2 tempering)
-guesser:                  # LLM guesser baselines (E-05) vs the player; qwen3 on matt-pc CPU so the 8 GB GPU keeps the player
-  model: "qwen3:8b"       # the labeler's family: same knowledge as theta, different search
-  host: http://localhost:11434
-  options: {temperature: 0, num_ctx: 8192, num_gpu: 0}
-  n_games: 100            # first 100 test targets of each set, paired with Full on the same games
-  rho: [0.0]
-  workers: 2
-  max_retries: 10        # jittered backoff capped at 60 s: rides out a few minutes of tunnel or WSL restarts
-  run: train/runs/2026-11-03-eval-full-player   # tuned gamma/tau for the paired Full games
+guesser:                  # LLM asker baselines (E-05, 05 J8) vs the granite player; qwen3 = theta's labeler family
+  model: "qwen3:8b"       # same knowledge as theta, different search: RQ1 is asker vs labeler for one LLM
+  host: null              # null: AKI_OLLAMA_HOST, else labeling.yaml host
+  options: {temperature: 0, num_ctx: 8192}
+  conditions: [{rho: 0.1, n: 300}, {rho: 0.0, n: 100}]   # per target set; first n targets of the eval run's draw
+  engines: [{name: qwen-only theta, drop: [llm_b, llm_c, claude]}]   # extra engine rows besides Full (raw map)
+  agree_cells: 2000       # `guesser agree`: live one-question player vs its dense labels (J9)
+  workers: 4
+  max_retries: 10         # jittered backoff capped at 60 s
+  run: train/runs/2026-11-03-eval-full-player   # tuned gamma/tau when full_from is null (legacy runs)
 corpus_n: []               # extra "Full, corpus top n" systems: prior cut to the n most-linked entities (corpus-size study)

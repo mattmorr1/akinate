@@ -1,0 +1,14 @@
+# 05 J5: numeric answers from the article alone, numeric slip 0.0. Pair runs with make compare.
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every test entity once per replicate (5 replicates = census k=5)
+  bootstrap: 10000
+  stack: []
+  reference: null
+  t_max: []
+  rho: [0.0, 0.1]
+  rho_kind: {numeric: 0.0}
+  player: {wikidata_numeric: false}
+  systems: [Full]
+  primary: {contrasts: []}

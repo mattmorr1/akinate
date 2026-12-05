@@ -15,6 +15,8 @@ Akinator-style Bayesian guesser over ~2k Wikidata entities (DS340). The design d
 | `train/` | Model fitting runs (`train/runs/<date>-<slug>/`). See `train/README.md` | notes + configs |
 | `experiments/` | Dated lab notebook: question, setup, result, decision. See `experiments/README.md` | yes |
 | `reports/` | Generated summaries (data cards, eval reports). Never hand-edited | yes |
+| `jobs/scc/` | BU SCC SGE package for the paper eval (planning/05 §7): stage, per-task Ollama, CPU/GPU arrays, reduce | yes |
+| `paper/generated/` | `make paper-reduce` output (claims.json, macros.tex, diff.md) from `configs/paper.yaml`. Never hand-edited | yes |
 
 ## Commands
 
@@ -32,6 +34,9 @@ make mine        # LLM question proposals for look-alike clusters, ranked by in-
 make eval        # simulated players -> reports/eval.md + train/runs/<date>-eval-<corpus>[-SLUG]/; STUDY=configs/studies/x.yaml
 make compare     # paired B - A between two eval runs' traces (A=run B=run), e.g. the A2 player arms
 make guesser     # LLM-as-asker baselines vs the player sim, MODE=bank|free
+make pins        # verify configs/canonical.yaml (v6 theta, bundles, label digests); refuses a dirty tree
+make paper-eval  # 05 CPU arms locally (jobs/scc/studies.txt); make paper-reduce -> paper/generated/
+make scc-stage   # SCC_PROJECT=x TAG=paper-eval-v1: code bundle, inputs, Ollama blobs -> SCC; scc-submit, scc-pull
 make bundle      # frozen serving bundle (theta + tuned knobs of RUN) -> data/bundles/$(VERSION)/ (default v6)
 make serve       # local game on :8080; make infra (once), upload, deploy ship it to Cloud Run
 make test lint sast  # pytest; ruff + pyright --strict; deadcode + semgrep (metrics off)

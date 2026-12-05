@@ -1,6 +1,6 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
 .PHONY: pilot corpus label label-b adjudicate theta stack audit articles player mine eval compare guesser infra bundle serve upload \
-	deploy test lint sast
+	deploy test lint sast pins paper-eval paper-reduce scc-stage scc-submit scc-pull
 
 pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot
@@ -36,16 +36,40 @@ mine:  ## question mining: LLM proposals for look-alike clusters, ranked by in-c
 	uv run python -m aki.labeling.mine
 
 eval:  ## 02 §5 simulated players, reports/eval.md; SLUG=x -> train/runs/<date>-eval-<corpus>-x/; STUDY=configs/studies/y.yaml
-	uv run python -m aki.eval.run $(SLUG) $(if $(STUDY),--study $(STUDY))
+	uv run python -m aki.eval.run $(SLUG) $(if $(STUDY),--study $(STUDY)) $(if $(REP),--rep $(REP))
 
 compare:  ## paired B - A on two eval runs' traces (same targets and noise keys): A=run_dir B=run_dir
 	uv run python -m aki.eval.stats $(A) $(B)
 
-guesser:  ## E-05 LLM guesser vs the player sim: MODE=bank|free -> train/runs/<date>-guesser-<mode>/
-	uv run python -m aki.eval.guesser $(MODE)
+guesser:  ## LLM asker vs the engine on the player sim: MODE=bank|free|agree [ASKER=tag STUDY=... REP=r]
+	uv run python -m aki.eval.guesser $(MODE) $(if $(STUDY),--study $(STUDY)) $(if $(ASKER),--asker $(ASKER)) \
+	  $(if $(REP),--rep $(REP))
+
+pins:  ## 05 E-06 verify configs/canonical.yaml (corpus, theta, bundles, label digests); refuses a dirty tree
+	uv run python -m aki.eval.pins verify
+
+paper-eval:  ## 05 CPU arms locally, sequentially (jobs/scc/studies.txt); SCC runs the same list as an array
+	jobs/scc/expand.sh jobs/scc/studies.txt | while read -r s r; do \
+	  uv run python -m aki.eval.run --no-report --study configs/studies/$$s.yaml $$([ $$r = 0 ] || echo --rep $$r) \
+	  || exit 1; done
+
+paper-reduce:  ## 05 E-12 configs/paper.yaml claims from pooled runs -> paper/generated/{claims.json,macros.tex,diff.md}
+	uv run python -m aki.eval.paper
+
+SCC_PROJECT ?=
+SCC_BASE = /projectnb/$(SCC_PROJECT)/mattmorr
+TAG ?= paper-eval-v1
+scc-stage:  ## 05 E-11 git bundle of TAG, inputs and Ollama blobs -> SCC (needs `ssh -fN bu` open; SCC_PROJECT=...)
+	SCC_PROJECT=$(SCC_PROJECT) TAG=$(TAG) jobs/scc/stage.sh
+
+scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run prints it)
+	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT); $(SCC_BASE)/akinate/jobs/scc/submit.sh $(ARGS)'
+
+scc-pull:  ## SCC run dirs -> train/runs/
+	rsync -az bu:$(SCC_BASE)/runs/ train/runs/
 
 VERSION ?= v6
-RUN ?= train/runs/2026-11-15-eval-full-tmax30
+RUN ?= train/runs/2026-11-29-eval-full-v5-cand
 SERVICE ?= aki
 COHORT ?= open
 REGION ?= us-east1

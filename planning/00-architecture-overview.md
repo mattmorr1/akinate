@@ -136,3 +136,13 @@ One ticket = one branch = one PR. Each ticket's inputs, outputs and acceptance a
 | A-02 | Stateless API + static UI on Cloud Run, Firestore logs, versioned bundles | 02 | done |
 | A-03 | `make retrain`: C_human + pseudo-count theta from games, gated promote | 02 | |
 | E-03 | Human study | 02 | |
+| E-06 | Canonical pins (`configs/canonical.yaml`, `aki.eval.pins`) + X0 exact replay of v6 | 05 | done |
+| E-07 | Runner safety: family leakage guard, replicate seeds, `full_from`, `--no-report` | 05 | done |
+| E-08 | Stats: exact McNemar, TOST, paired/unpaired CI ratio | 05 | done |
+| E-09 | LLM-as-asker on keyed answers (bank/free/agree), qwen3 asker vs granite player | 05 | done |
+| E-10 | Paper studies + claim registry (`configs/studies/paper-*`, `configs/paper.yaml`) | 05 | done (preregistration) |
+| E-11 | BU SCC SGE package (`jobs/scc/`) | 05 | built; A1–A8 unverified |
+| E-12 | Paper reduce (`aki.eval.paper` → `paper/generated/`) | 05 | claims/macros/diff done; tables/plots in E-15 |
+| E-13 | SCC pilot | 05 | |
+| E-14 | SCC full run | 05 | |
+| E-15 | Paper rewrite from `paper/generated/` | 05 | |

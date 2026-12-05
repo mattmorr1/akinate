@@ -1,0 +1,14 @@
+# 05 J4: category turn under player category accuracy p_cat_sim = 0.3333; model p_cat 0.95 (Full) vs 1/3 (no evidence).
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every test entity once per replicate (5 replicates = census k=5)
+  bootstrap: 10000
+  stack: []
+  reference: null
+  t_max: []
+  rho: [0.1]
+  p_cat_sim: 0.3333
+  p_cat: [0.3333]
+  systems: [Full, "Full, p_cat 0.333"]
+  primary: {contrasts: []}

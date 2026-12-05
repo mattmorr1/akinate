@@ -17,11 +17,14 @@ from aki.eval.run import (
     draws,
     eliminate,
     families,
+    family,
+    oracle,
     play,
+    references,
     run,
     summarize,
 )
-from aki.eval.stats import cluster_diff, holm
+from aki.eval.stats import ci_ratio, cluster_diff, holm, mcnemar, tost
 from aki.model import engine as en
 
 
@@ -137,3 +140,41 @@ def test_check_independence_rejects_annotator_leakage() -> None:
         check_independence("llm:llama3.1:8b", ["llm:qwen3:8b"], ["llm:qwen3:8b", "player:llama3.1:8b"])
     with pytest.raises(ValueError, match="also labeled theta"):
         check_independence("player:qwen3:8b", ["llm:qwen3:8b"], [])
+
+
+def test_independence_is_by_family() -> None:
+    assert family("llm:qwen2.5:7b") == family("player:qwen3:8b") == "qwen"
+    assert family("judge:claude-opus-5-5") == "claude"
+    with pytest.raises(ValueError, match="family qwen"):
+        check_independence("player:qwen2.5:7b", ["llm:qwen3:8b"], [])
+    with pytest.raises(ValueError, match="also labeled"):  # a distill declared as its base family
+        check_independence("player:deepseek-r1:8b", ["llm:qwen3:8b"], [], {"deepseek-r1:8b": "qwen"})
+    assert check_independence("player:granite3.3:8b", ["llm:qwen3:8b", "llm:gemma2:9b"], []) is False
+    assert check_independence("player:llama3.1:8b", ["llm:llama3.1:8b"], [], allow=True) is True
+
+
+def test_oracle_flips_are_keyed_mirrors() -> None:
+    filled = np.random.default_rng(0).integers(0, 5, (50, 40)).astype(np.int8)
+    rm = [0.95, 0.75, 0.5, 0.25, 0.05]
+    clean, noisy = oracle(filled, rm, 0.0, 0), oracle(filled, rm, 0.1, 0)
+    assert np.array_equal(clean, np.asarray(rm)[filled]) and np.array_equal(noisy, oracle(filled, rm, 0.1, 0))
+    moved = clean != noisy
+    assert 0.05 < moved.mean() < 0.15 and np.allclose(noisy[moved], 1 - clean[moved])
+
+
+def test_references_normalize() -> None:
+    assert references(None) == [] and references("b/v4") == [{"path": "b/v4", "knobs": "served"}]
+    assert references(["b/v4", {"path": "b/v4", "knobs": "full", "name": "x"}])[1] == {
+        "knobs": "full", "path": "b/v4", "name": "x"}
+
+
+def test_mcnemar_tost_and_ci_ratio() -> None:
+    a, b = np.array([True] * 10 + [False] * 10), np.array([True] * 10 + [True] * 8 + [False] * 2)
+    assert mcnemar(a, b) == 2 * 1 / 2**8 and mcnemar(a, a) == 1.0
+    tg = np.arange(400) % 200
+    x = np.random.default_rng(1).random(400) < 0.7
+    d = cluster_diff(tg, x.astype(float), x.astype(float), 500, 0)
+    assert tost(d, 0.02) and not tost({"diff_ci90": [-0.03, 0.01]}, 0.02)
+    y = x.copy()
+    y[:20] = ~y[:20]
+    assert 0 < ci_ratio(cluster_diff(tg, x.astype(float), y.astype(float), 500, 0), x, y) < 1

@@ -126,7 +126,7 @@ SCC package → reduce → pilot → full run → paper rewrite.
 
 | File | Change | Ticket |
 |---|---|---|
-| `configs/canonical.yaml` (new) | sha256 of bundle files (v4, v6), `theta_sha256`, every `labels_*.parquet`, corpus/split; Ollama digests (qwen3:8b, granite3.3:8b); the predeclared primary and TOST families | E-06, E-10 |
+| `configs/canonical.yaml` (new) | sha256 of bundle files (v4, v6), `theta_sha256`, every `labels_*.parquet`, corpus/split; Ollama digests (qwen3:8b, granite3.3:8b) | E-06 |
 | `src/aki/eval/pins.py` (new) | `verify(canonical.yaml)`: refuse a dirty tree or any hash/digest mismatch; write `pins.json` into the run dir | E-06 |
 | `src/aki/config.py` | `git_sha` uses `--untracked-files=no` | E-06 |
 | `src/aki/eval/run.py` | `eval.full_from: <bundle>` (Full = bundle replay, sha asserted); `--run-dir` / `AKI_RUNS_DIR`, `AKI_RUN_DATE`, `--no-report`; reference overrides `{path, gamma, exclude}` (`from_bundle`); variant `oracle_flip`; family-level guard via `eval.families`; `--diagnostic-allow-shared` (stamped into provenance and `shares_sim_model`); `seeds.list`; call `pins.verify` | E-06, E-07 |
@@ -194,7 +194,7 @@ Engine cost ≈40 ms/game/core (A9, measured in E-06). Paired SE from v5-cand: E
 | TOST ±2 on gray rows (F14) | undecidable | decidable if true Δ within ±1 | decidable; all-fail meaningful (F13) |
 | Seeds reused from v6 selection | yes (optimistic) | no | no |
 
-**Analysis plan, committed in `configs/canonical.yaml` before J1 is submitted (merging E-10 is the preregistration):**
+**Analysis plan, committed in `configs/paper.yaml` (`family: primary|tost`) before J1 is submitted (merging E-10 is the preregistration):**
 - **Primary family (Holm, pop ρ=0.1, pooled replicates):**
   P1 v6 − v4 bundle as served; P2 v6 − B4 half-split; P3 v6 − DS (same 4 sources);
   P4 v6 − B3 elimination; P5 engine on qwen-only θ − qwen3 asker (free mode).
@@ -369,7 +369,7 @@ from the v6 sha check and are cited from frozen run dirs in an appendix marked "
 | E-07 | **Runner safety and arms.** `--run-dir`/`AKI_RUNS_DIR`, `AKI_RUN_DATE`, `--no-report`; reference overrides (`from_bundle`), `oracle_flip`; family-level guard via `eval.families`; `--diagnostic-allow-shared` | E-06 | two concurrent same-day runs do not collide; guard refuses `qwen2.5` vs `qwen3`; X1 dry run (`n_games: 20`) builds all systems |
 | E-08 | **Stats.** replicate pooling, two-level bootstrap, B=10⁴, exact McNemar / sign-flip for n ≤ 500, TOST, cross-run Holm over a declared list, CI ratio | — | `tests/test_stats.py`: pooled CI equals single run when R=1; known-answer TOST and Holm; CI coverage on synthetic paired data |
 | E-09 | **Guesser v2.** config-driven model/host (env respected), dense-hybrid bank answers on keyed `u`, live granite free text with keyed noise, seeds/n/ρ, Full from J1 traces, J9 sampler; `eval.yaml` player and guesser fixes | E-07 | bank answers identical to `run.simulator` on the same keys; bank games pair with J1 r=1 by (target, rep); a fake Ollama asserts the env host; 5-game smoke against local Ollama |
-| E-10 | **Studies and registry.** `configs/studies/paper-*.yaml`, `configs/paper.yaml`, primary + TOST families in `canonical.yaml` | E-07, E-08 | each overlay resolves; primary systems exist (`run.py:463` raises otherwise). **Merging is the preregistration** |
+| E-10 | **Studies and registry.** `configs/studies/paper-*.yaml`, `configs/paper.yaml`, primary + TOST families in `paper.yaml` (git sha in every `pins.json` covers it) | E-07, E-08 | each overlay resolves; primary systems exist (`run.py:463` raises otherwise). **Merging is the preregistration** |
 | E-11 | **SCC package.** `jobs/scc/*`, `make scc-stage/scc-submit/scc-pull`, `CLAUDE.md` layout row; verify A1–A8 | E-06…E-10 | `submit.sh --dry-run` prints the DAG; `qsub -now n` passes; one CPU and one GPU task finish on SCC |
 | E-12 | **Reduce.** `aki.eval.paper` → `paper/generated/*` (claims, macros, tables, plots, `diff.md`); `make_plots.py` reads it | E-08, E-10 | every §8 row resolves to exactly one value; non-`historical` rows assert the v6 sha |
 | E-13 | **Pilot on SCC.** r=1, n=200, 20 asker games per cell; measure s/call, core-h per run, VRAM, live/dense agreement, cross-hardware drift | E-11, E-12 | every [est] in §5 and §9 replaced by a measurement in the experiments entry; go/no-go |

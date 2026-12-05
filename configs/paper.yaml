@@ -1,0 +1,91 @@
+# Claim registry (planning/05 §8) for `make paper-reduce`. Merging this file before J1 runs is the preregistration of
+# the primary (Holm) and equivalence (TOST) families. Values are fractions; contrasts are b - a on paired games.
+out: paper/generated
+canonical_bundle: data/bundles/v6
+bootstrap: 10000
+seed: 0
+tost_margin: 0.02
+
+runs:  # run-dir suffix after the date; `-r*` pools replicates (pairs are replicate, target, attempt)
+  canonical: eval-full-paper-canonical-r*
+  cap20: eval-full-paper-cap20-r*
+  cap30: eval-full-paper-cap30-r*
+  corpus: eval-full-paper-corpus-r*
+  oracle30: eval-full-paper-oracle-t30-r*
+  oracle20: eval-full-paper-oracle-t20-r*
+  cat09: eval-full-paper-cat-sim09-r*
+  hybrid_slip: eval-full-paper-a2-hybrid-slip-r*
+  hybrid_noslip: eval-full-paper-a2-hybrid-noslip-r*
+  article_noslip: eval-full-paper-a2-article-noslip-r*
+  leak_llama: eval-full-paper-leak-llama-r*
+  asker_free: guesser-free-qwen3_8b-r*
+  asker_bank: guesser-bank-qwen3_8b-r*
+  asker_free_32b: guesser-free-qwen3_32b-r*
+  agree: guesser-agree
+
+claims:
+  # Primary family (05 §5.3): Holm over P1-P5, popularity targets, rho 0.1, pooled replicates
+  - {id: P1, macro: PrimVsVfour, family: primary, run: canonical, a: v4 bundle, b: Full, targets: popularity, rho: 0.1, where: "C19", paper: 0.083}
+  - {id: P2, macro: PrimVsHalfSplit, family: primary, run: canonical, a: B4 half-split question, b: Full, targets: popularity, rho: 0.1, where: "C16", paper: 0.028}
+  - {id: P3, macro: PrimVsDS, family: primary, run: canonical, a: DS (4 sources), b: Full, targets: popularity, rho: 0.1, where: "C22", paper: 0.040}
+  - {id: P4, macro: PrimVsElim, family: primary, run: canonical, a: B3 hard elimination, b: Full, targets: popularity, rho: 0.1, where: "C15", paper: 0.193}
+  - {id: P5, macro: PrimVsLLM, family: primary, run: asker_free, a: LLM asker free (qwen3:8b), b: qwen-only theta, targets: popularity, rho: 0.1, where: "C02", paper: 0.31}
+  # Equivalence family (TOST +-2 pts, 90% CI)
+  - {id: T1, macro: EqGammaZero, family: tost, run: canonical, a: Full, b: "Full, gamma=0", targets: popularity, rho: 0.1, where: "C18", paper: -0.010}
+  - {id: T2, macro: EqFittedC, family: tost, run: canonical, a: Full, b: "Full, fitted C", targets: popularity, rho: 0.1, where: "C18", paper: 0.017}
+  - {id: T3, macro: EqNoJudge, family: tost, run: canonical, a: Full, b: -judge, targets: popularity, rho: 0.1, where: "C24", paper: -0.002}
+  - {id: T4, macro: EqNoGemma, family: tost, run: canonical, a: Full, b: -gemma (qwen+llama+judge), targets: popularity, rho: 0.1, where: "C24", paper: -0.015}
+  - {id: T5, macro: EqAllQuestions, family: tost, run: canonical, a: Full, b: "Full, all questions", targets: popularity, rho: 0.1, where: "C24", paper: -0.003}
+  - {id: T6, macro: EqTmaxTwentyFive, family: tost, run: canonical, a: "Full, t_max 25", b: Full, targets: popularity, rho: 0.1, where: "C17", paper: 0.013}
+
+  # C13 headline (tab:headline)
+  - {id: C13a, macro: FullPopZero, run: canonical, system: Full, targets: popularity, rho: 0.0, paper: 0.790}
+  - {id: C13b, macro: FullPop, run: canonical, system: Full, targets: popularity, rho: 0.1, paper: 0.727}
+  - {id: C13c, macro: FullPopTwenty, run: canonical, system: Full, targets: popularity, rho: 0.2, paper: 0.659}
+  - {id: C13d, macro: FullUni, run: canonical, system: Full, targets: uniform, rho: 0.1, paper: 0.727}
+  - {id: C13e, macro: RandomPop, run: canonical, system: B0 random question, targets: popularity, rho: 0.1, paper: 0.130}
+  - {id: C13f, macro: PriorPop, run: canonical, system: B2 prior only, targets: popularity, rho: 0.1, paper: 0.003}
+  - {id: C13g, macro: FullQuestions, run: canonical, system: Full, targets: popularity, rho: 0.1, metric: questions, unit: num}
+  # C14 noise slope and elimination collapse
+  - {id: C14a, macro: ElimPopZero, run: canonical, system: B3 hard elimination, targets: popularity, rho: 0.0, paper: 0.683}
+  - {id: C14b, macro: ElimPopTwenty, run: canonical, system: B3 hard elimination, targets: popularity, rho: 0.2, paper: 0.396}
+  # C16 EIG vs random and the ledger rows that are exploratory (not in a family)
+  - {id: C16, macro: EIGVsRandom, run: canonical, a: B0 random question, b: Full, targets: popularity, rho: 0.1, paper: 0.597}
+  - {id: C17, macro: TmaxThirtyVsTwenty, run: canonical, a: "Full, t_max 20", b: Full, targets: popularity, rho: 0.1, paper: 0.031}
+  # C19-C23 v4 -> v6 ladder (05 §6.1)
+  - {id: C19a, macro: VfourBundle, run: canonical, system: v4 bundle, targets: popularity, rho: 0.1}
+  - {id: C19b, macro: VfourThetaAtVsixKnobs, run: canonical, a: v4 theta @ v6 knobs, b: Full, targets: popularity, rho: 0.1}
+  - {id: C19c, macro: VfourKnobsEffect, run: canonical, a: v4 bundle, b: v4 theta @ v6 knobs, targets: popularity, rho: 0.1}
+  - {id: C20, macro: QwenGemmaJudge, run: canonical, system: -llama (qwen+gemma+judge), targets: popularity, rho: 0.1, paper: 0.705}
+  - {id: C21, macro: DropLlama, run: canonical, a: Full, b: -llama (qwen+gemma+judge), targets: popularity, rho: 0.1, paper: -0.042}
+  - {id: C21b, macro: DropQwen, run: canonical, a: Full, b: -qwen (llama+gemma+judge), targets: popularity, rho: 0.1}
+  - {id: C21c, macro: QwenOnly, run: canonical, a: Full, b: qwen-only theta, targets: popularity, rho: 0.1}
+  - {id: C21d, macro: DSQwenJudge, run: canonical, a: Raw qwen+judge, b: DS qwen+judge, targets: popularity, rho: 0.1}
+  - {id: C23, macro: VsCalibrated, run: canonical, a: Calibrated c, b: Full, targets: popularity, rho: 0.1, paper: 0.034}
+  - {id: C24, macro: VsEnsembleTwo, run: canonical, a: Ensemble llm+llm_b, b: Full, targets: popularity, rho: 0.1, paper: 0.015}
+  # C27, C29, C31 secondary endpoints
+  - {id: C27a, macro: FullAtTwenty, run: canonical, system: Full, targets: popularity, rho: 0.1, metric: success@20}
+  - {id: C27b, macro: FullFirstGuess, run: canonical, system: Full, targets: popularity, rho: 0.1, metric: first_guess}
+  - {id: C31, macro: NeverSolved, run: canonical, system: Full, targets: uniform, rho: 0.1, metric: never_solved, paper: 0.242}
+  # C01-C03, C11 LLM-as-asker (J8): qwen3 asks, granite answers, engines on the same keyed games
+  - {id: C01a, macro: LLMFreePop, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.05}
+  - {id: C01b, macro: LLMBankPop, run: asker_bank, system: LLM asker bank (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.04}
+  - {id: C01c, macro: LLMFreeUni, run: asker_free, system: LLM asker free (qwen3:8b), targets: uniform, rho: 0.1}
+  - {id: C02a, macro: EngineVsLLMBank, run: asker_bank, a: LLM asker bank (qwen3:8b), b: Full, targets: popularity, rho: 0.1, paper: 0.31}
+  - {id: C02b, macro: EngineVsLLMFreeClean, run: asker_free, a: LLM asker free (qwen3:8b), b: Full, targets: popularity, rho: 0.0}
+  - {id: C02c, macro: LLMFreeBigPop, run: asker_free_32b, system: LLM asker free (qwen3:32b), targets: popularity, rho: 0.1, optional: true}
+  # C28 corpus size, C33 oracle flips, C35 caps, C32/C34 simulator swaps (exploratory)
+  - {id: C28a, macro: CorpusTopTwelveHundred, run: corpus, system: "Full, corpus top 1200", targets: popularity, rho: 0.1, paper: 0.693}
+  - {id: C28b, macro: CorpusTopHundred, run: corpus, system: "Full, corpus top 100", targets: popularity, rho: 0.1}
+  - {id: C33a, macro: OracleClean, run: oracle30, system: oracle flip 0, targets: popularity, rho: 0.0}
+  - {id: C33b, macro: OracleFlipTwo, run: oracle30, a: oracle flip 0, b: oracle flip 0.02, targets: popularity, rho: 0.0, paper: -0.15}
+  - {id: C33c, macro: OracleFlipTen, run: oracle30, system: oracle flip 0.1, targets: popularity, rho: 0.0, paper: 0.439}
+  - {id: C35a, macro: CapTwentyEIGVsHalf, run: cap20, a: B4 half-split question, b: Full, targets: popularity, rho: 0.1, paper: 0.084}
+  - {id: C35b, macro: CapThirtyEIGVsHalf, run: cap30, a: B4 half-split question, b: Full, targets: popularity, rho: 0.1, paper: 0.011}
+  - {id: C36, macro: CategoryEvidence, run: cat09, a: "Full, p_cat 0.333", b: Full, targets: popularity, rho: 0.1}
+  - {id: C34a, macro: ArticleOnly, run: hybrid_noslip, run_b: article_noslip, a: Full, b: Full, targets: popularity, rho: 0.0, paper: -0.27}
+  - {id: C34b, macro: NumericSlip, run: hybrid_noslip, run_b: hybrid_slip, a: Full, b: Full, targets: popularity, rho: 0.0}
+  - {id: C32, macro: LeakLlama, run: canonical, run_b: leak_llama, a: Full, b: Full, targets: popularity, rho: 0.1}
+  # C42 live vs dense player agreement (J9)
+  - {id: C42a, macro: LiveDenseExact, run: agree, path: agreement.exact}
+  - {id: C42b, macro: LiveDensePolarity, run: agree, path: agreement.polarity_on_firm}

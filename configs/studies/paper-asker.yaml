@@ -1,0 +1,7 @@
+# 05 J8/J9: LLM asker (qwen3) vs the engine on the granite player; make guesser MODE=bank|free STUDY=... REP=1.
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every test entity once per replicate (5 replicates = census k=5)
+  bootstrap: 10000
+  stack: []
