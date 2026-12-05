@@ -62,8 +62,8 @@ TAG ?= paper-eval-v1
 scc-stage:  ## 05 E-11 git bundle of TAG, inputs and Ollama blobs -> SCC (needs `ssh -fN bu` open; SCC_PROJECT=...)
 	SCC_PROJECT=$(SCC_PROJECT) TAG=$(TAG) jobs/scc/stage.sh
 
-scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run prints it)
-	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM); $(SCC_BASE)/akinate/jobs/scc/submit.sh $(ARGS)'
+scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run prints it; PILOT=1 for the E-13 pilot)
+	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM) PILOT=$(PILOT); $(SCC_BASE)/akinate/jobs/scc/submit.sh $(ARGS)'
 
 scc-pull:  ## SCC run dirs -> train/runs/
 	rsync -az bu:$(SCC_BASE)/runs/ train/runs/

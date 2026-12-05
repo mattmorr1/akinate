@@ -12,7 +12,7 @@ set -euo pipefail
 read -r mode asker rep < <(sed -n "${SGE_TASK_ID:-1}p" "$1")
 export RUN_LOG=$(dirname "$1")
 source "$REPO/jobs/scc/ollama_up.sh" granite3.3:8b $([ "$asker" = - ] || echo "$asker")
-args=(--study configs/studies/paper-asker.yaml)
+args=(--study "configs/studies/${ASKER_STUDY:-paper-asker}.yaml")
 [ "$asker" = - ] || args+=(--asker "$asker")
 [ "$rep" = - ] || args+=(--rep "$rep")
 aki aki.eval.guesser "$mode" "${args[@]}"

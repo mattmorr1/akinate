@@ -1,0 +1,2 @@
+# E-13 pilot CPU arm: one canonical replicate at full n (measures core time per task).
+paper-canonical 1
