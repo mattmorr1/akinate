@@ -64,13 +64,24 @@ def bundle_knobs(bundle: str, corpus: Path, exclude: list[str]) -> dict[str, flo
     return {"gamma": float(tuned["gamma"]), "tau_guess": float(m["engine"]["tau_guess"])}
 
 
-def digests(host: str, want: dict[str, str | None]) -> dict[str, str]:
-    """Digest per model on a live Ollama; raises on a missing model or a pinned digest mismatch (None: presence)."""
+def manifest_blobs(models: Path, tag: str) -> set[str]:
+    """Digests of every blob (config and layers) in a local Ollama manifest: content addresses stable across versions,
+    unlike /api/tags `digest`, which older and newer Ollama builds compute differently for the same files."""
+    n, _, t = tag.partition(":")
+    j = json.loads((models / "manifests/registry.ollama.ai/library" / n / (t or "latest")).read_text())
+    return {d["digest"].removeprefix("sha256:") for d in [j["config"], *j["layers"]]}
+
+
+def digests(host: str, want: dict[str, list[str]], models: Path) -> dict[str, list[str]]:
+    """Each model must be served at host and every pinned digest (GGUF weights, the label run's digest) must be a blob
+    of its manifest under models; raises otherwise. An empty pin list checks presence only."""
     with httpx.Client(base_url=host, timeout=30) as http:
-        have = {t["name"]: t["digest"] for t in request_json(http, "GET", "/api/tags", 4)["models"]}
-    if bad := {m: (d, have.get(m)) for m, d in want.items() if m not in have or d not in (None, have[m])}:
-        raise RuntimeError(f"Ollama at {host}: pinned vs served digests differ {bad}")
-    return have
+        have = {t["name"] for t in request_json(http, "GET", "/api/tags", 4)["models"]}
+    if missing := sorted(set(want) - have):
+        raise RuntimeError(f"Ollama at {host} does not serve {missing}")
+    if bad := {m: sorted(set(d) - b) for m, d in want.items() if set(d) - (b := manifest_blobs(models, m))}:
+        raise RuntimeError(f"Ollama at {host}: pinned digests not in the served manifests {bad}")
+    return {m: sorted(manifest_blobs(models, m) & set(d)) for m, d in want.items()}
 
 
 def main(argv: list[str]) -> None:
@@ -85,7 +96,8 @@ def main(argv: list[str]) -> None:
     elif cmd == "digests":
         pins = yaml.safe_load((config.ROOT / PINS).read_text())
         models: list[str] = argv[2:] or list(pins["ollama"])
-        print(json.dumps(digests(argv[1], {m: pins["ollama"].get(m) for m in models})))
+        store = Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama/models")
+        print(json.dumps(digests(argv[1], {m: list(pins["ollama"].get(m) or []) for m in models}, store)))
     else:
         print(json.dumps(verify()))
 

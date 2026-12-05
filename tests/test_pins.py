@@ -55,3 +55,18 @@ def test_verify_refuses_dirty_and_drift(monkeypatch: pytest.MonkeyPatch, tmp_pat
     (tmp_path / "p.yaml").write_text(json.dumps({**snap, "theta_sha256": "old"}))
     with pytest.raises(RuntimeError, match="theta_sha256"):
         pins.verify("p.yaml", allow_dirty=True)
+
+
+def test_digests_check_manifest_blobs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    m = tmp_path / "manifests/registry.ollama.ai/library/qwen3"
+    m.mkdir(parents=True)
+    (m / "8b").write_text(json.dumps({"config": {"digest": "sha256:c"}, "layers": [{"digest": "sha256:w"}]}))
+
+    def tags(*_a: object) -> dict[str, list[dict[str, str]]]:
+        return {"models": [{"name": "qwen3:8b"}]}
+    monkeypatch.setattr(pins, "request_json", tags)
+    assert pins.digests("http://x", {"qwen3:8b": ["w", "c"]}, tmp_path) == {"qwen3:8b": ["c", "w"]}
+    with pytest.raises(RuntimeError, match="not in the served manifests"):
+        pins.digests("http://x", {"qwen3:8b": ["w", "other"]}, tmp_path)
+    with pytest.raises(RuntimeError, match="does not serve"):
+        pins.digests("http://x", {"granite3.3:8b": []}, tmp_path)
