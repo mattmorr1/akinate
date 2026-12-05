@@ -68,11 +68,16 @@ claims:
   - {id: C27b, macro: FullFirstGuess, run: canonical, system: Full, targets: popularity, rho: 0.1, metric: first_guess}
   - {id: C31, macro: NeverSolved, run: canonical, system: Full, targets: uniform, rho: 0.1, metric: never_solved, paper: 0.242}
   # C01-C03, C11 LLM-as-asker (J8): qwen3 asks, granite answers, engines on the same keyed games
-  - {id: C01a, macro: LLMFreePop, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.05}
-  - {id: C01b, macro: LLMBankPop, run: asker_bank, system: LLM asker bank (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.04}
-  - {id: C01c, macro: LLMFreeUni, run: asker_free, system: LLM asker free (qwen3:8b), targets: uniform, rho: 0.1}
-  - {id: C02a, macro: EngineVsLLMBank, run: asker_bank, a: LLM asker bank (qwen3:8b), b: Full, targets: popularity, rho: 0.1, paper: 0.31}
-  - {id: C02b, macro: EngineVsLLMFreeClean, run: asker_free, a: LLM asker free (qwen3:8b), b: Full, targets: popularity, rho: 0.0}
+  # Benchmark grid (free mode, popularity targets): LLM vs LLM player, and ours vs the same player, at rho 0 / .1 / .2
+  - {id: C01a, macro: LLMFreeZero, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.0}
+  - {id: C01b, macro: LLMFreePop, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.05}
+  - {id: C01c, macro: LLMFreeTwenty, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.2}
+  - {id: C01d, macro: LLMBankPop, run: asker_bank, system: LLM asker bank (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.04}
+  - {id: C01e, macro: LLMFreeUni, run: asker_free, system: LLM asker free (qwen3:8b), targets: uniform, rho: 0.1}
+  - {id: C02a, macro: OursVsLLMZero, run: asker_free, a: LLM asker free (qwen3:8b), b: Full, targets: popularity, rho: 0.0}
+  - {id: C02b, macro: OursVsLLM, run: asker_free, a: LLM asker free (qwen3:8b), b: Full, targets: popularity, rho: 0.1, paper: 0.31}
+  - {id: C02d, macro: OursVsLLMTwenty, run: asker_free, a: LLM asker free (qwen3:8b), b: Full, targets: popularity, rho: 0.2}
+  - {id: C02e, macro: OursVsLLMBank, run: asker_bank, a: LLM asker bank (qwen3:8b), b: Full, targets: popularity, rho: 0.1}
   - {id: C02c, macro: LLMFreeBigPop, run: asker_free_32b, system: LLM asker free (qwen3:32b), targets: popularity, rho: 0.1, optional: true}
   # C28 corpus size, C33 oracle flips, C35 caps, C32/C34 simulator swaps (exploratory)
   - {id: C28a, macro: CorpusTopTwelveHundred, run: corpus, system: "Full, corpus top 1200", targets: popularity, rho: 0.1, paper: 0.693}
