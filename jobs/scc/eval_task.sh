@@ -4,7 +4,7 @@
 #$ -l mem_per_core=4G
 #$ -l h_rt=6:00:00
 # CPU array task: line $SGE_TASK_ID of the task file is `study rep` (rep 0: one unreplicated run). Engine is 1.5 ms/game.
-source "$(dirname "$0")/env.sh"  # before set -u: module scripts read unset variables
+source "${REPO:?qsub -V exports REPO}/jobs/scc/env.sh"  # spooled copy: no dirname $0
 set -euo pipefail
 read -r study rep < <(sed -n "${SGE_TASK_ID:-1}p" "$1")
 echo "$(hostname) $study r$rep $(date -Is)" >&2
