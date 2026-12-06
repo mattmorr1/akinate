@@ -29,6 +29,12 @@ free qwen3:32b, agree) at 20 games per condition, ρ ∈ {0, 0.1, 0.2}, populari
   - free qwen3:8b: 0.00–0.05 at every cell
   - free qwen3:32b: 0.45 at popularity ρ 0 (Full 0.70)
 
+- Two GPUs per free task (ce3ace7, replicate 2, uncached, L40S): each GPU loads its model once and never swaps.
+  free qwen3:8b took 261 s per 120 games (about 1,900 calls); free qwen3:32b took 1,618 s per 120 games
+  (about 5,900 calls). The first try at concurrent server start raced on discovery, so servers now start one at a time.
+  r2 asker success, popularity then uniform at ρ 0 / 0.1 / 0.2: 8b 0.05 at every cell (0.00 at uniform ρ 0.2);
+  32b 0.40/0.25/0.05 and 0.35/0.10/0.15, against Full 0.90/0.85/0.70 and 0.80/0.75/0.65.
+
 ## Decision
 Free mode gets two GPUs per task (option A): granite on the first, the asker on the second, one Ollama each.
 Bank and agree are unaffected. Ollama confinement is fixed and verified.
