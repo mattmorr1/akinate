@@ -292,7 +292,8 @@ qsub -P $PROJ -N reduce -hold_jid $J1,$J8,... jobs/scc/reduce.sh
 - **Scheduler (SGE).** `#$ -P <project>` (A1), `-N`, `-j y`, `-o logs/`, `-l h_rt=…`, `-t` arrays (`$SGE_TASK_ID`
   selects replicate × system group), `-hold_jid` / `-hold_jid_ad` for the DAG. `qstat -u $USER`, `qdel`, `qrsh`.
 - **GPU tasks.** Default to a big GPU: `-l gpus=1 -l gpu_c=8.0 -l gpu_memory=48G` (L40S / A40 / A6000 / A100 / H200; `GPU_MEM=80G` for A100/H200), so
-  qwen3:8b, granite and qwen3:32b co-load with headroom; fall back to `gpu_c=7.0 gpu_memory=24G` if the queue stalls (A5); `-pe omp 4`. GPUs are exclusive by default: one Ollama per GPU.
+  any one of qwen3:8b, granite or qwen3:32b fits a GPU; `-pe omp 4`. SCC GPUs are Exclusive_Process (E-13): one CUDA
+  context, so one model, per GPU. Free mode (live granite player) therefore takes 2 GPUs, one Ollama each.
   Source: https://www.bu.edu/tech/support/research/software-and-programming/gpu-computing/
 - **CPU tasks.** `-pe omp 1` (`run()` is single-threaded, `run.py:471`), `-l mem_per_core=4G` (A2).
 - **Software.** `module load python3/3.12.x` (A3) or user-side `uv` with `UV_CACHE_DIR=/projectnb/<proj>/$USER/uv-cache`
@@ -374,7 +375,7 @@ from the v6 sha check and are cited from frozen run dirs in an appendix marked "
 |---|---|---|---|---|
 | J0 pins + X0 | 1 core | ≈90k games | 2 h | 40 ms/game (A9) |
 | J1…J7 | CPU arrays, 1 core/task | ≈1.1M games | ≈1 h wall; ≈15–25 core-h | N3 |
-| J8 asker | 4 GPU tasks | ≈1,600 games × ≈25 calls ≈ 40k asker + ≈20k live-player calls (free) | ≈5–15 GPU-h; +≈5 for qwen3:32b | 0.25–1 s/call (A10, A11) |
+| J8 asker | 4 GPU tasks | ≈1,600 games × ≈25 calls ≈ 40k asker + ≈20k live-player calls (free) | E-13: 8b free ≈1.5 GPU-h, bank ≈1.1 per replicate; 32b free ≈9 per replicate; ≈40 GPU-h total | 261 s (8b) / 1,618 s (32b) per 120 free games |
 | J9 | 1 GPU | 2,250 calls | 0.5 GPU-h | — |
 | J10 (opt.) | GPU → CPU | 5,455 dense calls | ≈4 GPU-h | — |
 | JR | 1 core | — | 10–30 min | — |
@@ -426,5 +427,5 @@ from the v6 sha check and are cited from frozen run dirs in an appendix marked "
 | A11 | ≈25 LLM calls per asker game; ≥50% of paired variance within targets | 2026-11-03 transcripts; pilot | E-13 |
 | A12 | olmo2:13b / phi4:14b available at a pinnable digest | `ollama show` | L-04 |
 
-**Open decisions:** (a) qwen3:32b asker row in scope? (b) L-04 in scope? (c) confirm the five primary contrasts in §5.3
+**Open decisions:** (a) qwen3:32b asker row in scope? Decided: yes, 3 replicates (n = 600 per cell). (b) L-04 in scope? (c) confirm the five primary contrasts in §5.3
 before E-10 merges.

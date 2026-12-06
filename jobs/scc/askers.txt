@@ -1,5 +1,5 @@
 # mode asker reps (agree: - 0). GPU arms J8/J9 of planning/05 §6; asker reps are cut to what E-13's pilot affords.
 free qwen3:8b 5
 bank qwen3:8b 5
-free qwen3:32b 1
+free qwen3:32b 3
 agree - 0
