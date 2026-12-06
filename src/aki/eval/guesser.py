@@ -6,6 +6,7 @@ questions by id, answered from the same dense player table and keyed noise as th
 import argparse
 import functools
 import json
+import os
 import re
 import sys
 import zlib
@@ -184,9 +185,9 @@ def main(argv: list[str]) -> None:
         print(f"live vs dense: exact {res['exact']:.3f}, polarity on firm {res['polarity_on_firm']:.3f} -> {run_dir}")
         return
 
-    lab_cfg = config.load("labeling.yaml")
+    lab_cfg, host = config.load("labeling.yaml"), os.environ.get("AKI_ASKER_HOST") or gc.get("host")  # SCC: own GPU
     llm = Ollama(OllamaConfig.from_cfg(lab_cfg, name, options=gc["options"], max_retries=gc["max_retries"],
-                                       **({"host": gc["host"]} if gc.get("host") else {})))
+                                       **({"host": host} if host else {})))
     if family("llm:" + name, fams) == family(live, fams):
         raise ValueError(f"asker {name} shares the player's family: it would be answering itself")
     if ff := ecfg.get("full_from"):

@@ -30,5 +30,5 @@ free qwen3:32b, agree) at 20 games per condition, ρ ∈ {0, 0.1, 0.2}, populari
   - free qwen3:32b: 0.45 at popularity ρ 0 (Full 0.70)
 
 ## Decision
-The free-mode swap cost blocks the full run. It needs either two GPUs per free task or lockstep batching (open).
+Free mode gets two GPUs per task (option A): granite on the first, the asker on the second, one Ollama each.
 Bank and agree are unaffected. Ollama confinement is fixed and verified.
