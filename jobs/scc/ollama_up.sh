@@ -23,6 +23,11 @@ TASK_PID=$$
 for _ in $(seq 120); do curl -sf "$AKI_OLLAMA_HOST/api/tags" >/dev/null && break; sleep 1; done
 olog=$RUN_LOG/ollama-$JOB_ID-${SGE_TASK_ID:-0}.log
 for _ in $(seq 60); do grep -q 'inference compute' "$olog" && break; sleep 1; done
-grep -q 'inference compute.*library=CUDA' "$olog" || { echo "Ollama found no CUDA device (would run on CPU)" >&2; exit 6; }
+nocuda() {  # an exclusive GPU already held by another context: SGE exit 99 requeues (another node), 3 tries then fail
+  nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv -i "$CUDA_VISIBLE_DEVICES" >&2
+  tries=$(( $(cat "$RUN_LOG/retry-$JOB_ID-${SGE_TASK_ID:-0}" 2>/dev/null || echo 0) + 1 ))
+  echo "$tries" > "$RUN_LOG/retry-$JOB_ID-${SGE_TASK_ID:-0}"
+  echo "Ollama found no CUDA device on $(hostname) (would run on CPU), try $tries/3" >&2; exit $((tries < 3 ? 99 : 6)); }
+grep -q 'inference compute.*library=CUDA' "$olog" || nocuda
 aki aki.eval.pins digests "$AKI_OLLAMA_HOST" "$@" >/dev/null || { echo "Ollama digests differ from pins" >&2; exit 3; }
 { nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; "$OLLAMA_BIN" --version; } >&2
