@@ -2,7 +2,7 @@
 
 In twenty questions, one player thinks of an entity and the other identifies it with yes/no questions.
 An LLM looks like a natural asker: it has absorbed facts about most famous entities and writes fluent questions.
-In our games it fails. qwen3:8b asks one-attribute questions (``Is it a book? A movie?'') and then guesses the most famous member of a broad class; for Bill Gates, after ``scientist? yes'', it guessed Einstein, Gauss and Turing.
+In our games it fails. qwen3:8b asks one-attribute questions (``Is the person a scientist? An actor? A musician?'') and then guesses the most famous member of a broad class; for Bill Gates, after ``a key figure in a major technological advancement? yes'', it guessed Alan Turing, Grace Hopper and Tim Berners-Lee, and lost.
 \citet{zhang2024twenty} and \citet{bertolazzi2023} report similar weaknesses in larger models.
 The model knows that Bill Gates founded a software company; what it lacks is \emph{search}: tracking how well each of 1{,}585 candidates explains a noisy answer history, choosing the question that best separates them, and deciding when the evidence suffices to guess.
 
