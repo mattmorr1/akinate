@@ -40,7 +40,22 @@ player), finish at the pinned v6 prototype, so that every number in the paper co
   - Fix: they are now bounded to NSLOTS. This is an inference; SCC left no reaper message.
 - **The reduce** failed, as expected, on the missing oracle-t30 runs.
 
-## Result (resubmit and option B)
+## Result (resubmit and option B, first try at 89a470f)
+- The single-GPU and two-GPU tasks started normally; bank r1 and r4 got through the drift check.
+- 22 CPU tasks failed in seconds:
+  - **20 option B tasks and 2 resubmitted tasks.** `bundle_drift` compared the recomputed log prior with
+    `np.array_equal`. On newer nodes (tg1, tg2, tg4, wn2) libm rounds differently. Measured on scc-tg2: 19 of 1,585
+    entries differ, by at most 8.9e-16, and the ranking is the same.
+    - Fix (26d8ce7): compare with `atol=1e-12`. Any real change to gamma or epsilon moves the log prior by orders of
+      magnitude more.
+  - **2 tasks exited with code 2.** Concurrent `uv run` calls raced renaming an interpreter entry in the shared NFS
+    uv cache.
+    - Fix (e0ca23d, paper-eval-v6): tasks run the `.venv/bin/python` that submit.sh syncs.
+- **Resubmit at e0ca23d,** CPU only (`ONLY=cpu`, so tasks still running on GPUs are not duplicated):
+  - main: jobs 9137109 to 9137111 (4 tasks)
+  - option B: jobs 9137112 to 9137113 (20 tasks)
+
+## Result (final)
 Pending.
 
 ## Decision
