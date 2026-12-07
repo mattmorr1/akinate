@@ -1,5 +1,5 @@
 # Paper eval X0: v6 pinned, exact replay, engine cost
-**Date:** 2026-12-05 · **Tickets:** E-06 to E-12 (planning/05)
+**Date:** 2026-12-05 · **Tickets:** E-06 to E-12 ([planning/05](https://github.com/mattmorr1/akinate/blob/archive/planning/planning/05-eval-plan.md))
 **Runs:** replay of `train/runs/2026-11-29-eval-full-v5-cand/` (scratch, not kept); smoke `paper-canonical` n=20 r=1
 
 ## Question

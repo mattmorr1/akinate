@@ -1,5 +1,5 @@
 # Paper eval E-13: SCC pilot
-**Date:** 2026-12-05 · **Tickets:** E-11, E-13 (planning/05)
+**Date:** 2026-12-05 · **Tickets:** E-11, E-13 ([planning/05](https://github.com/mattmorr1/akinate/blob/archive/planning/planning/05-eval-plan.md))
 **Runs:** SCC `pilot-runs/2026-12-05-*` (pins 9116121, cpu 9116122, gpu 9116123 then 9116443 / 9116548); code 33a564e, then 5c2bba4, then e24166b
 
 ## Question

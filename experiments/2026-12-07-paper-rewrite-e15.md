@@ -1,5 +1,5 @@
 # Paper rewrite E-15: every number from the pinned reduce
-**Date:** 2026-12-07 · **Tickets:** E-15 (planning/05) · **Runs:** `train/runs/2026-12-06-*` (E-14)
+**Date:** 2026-12-07 · **Tickets:** E-15 ([planning/05](https://github.com/mattmorr1/akinate/blob/archive/planning/planning/05-eval-plan.md)) · **Runs:** `train/runs/2026-12-06-*` (E-14)
 **Commits:** e404fb6, cd6b45b, 3fd8a83, 78aa4c1
 
 ## Question
