@@ -265,6 +265,25 @@ engine gets Wikidata facts for its numeric questions, which favors the engine. t
 
 Do not presuppose the sign: if the ladder shows v4 → v6 is mostly γ or the question set, the abstract is rewritten.
 
+### 6.2 Supplementary arms (option B, 2026-12-07; `SUPPL=1`, tag `paper-eval-v2`, same date and pins)
+
+A soundness review after J1–J9 were submitted found the free-mode pair confounded (the asker heard live granite, the
+engines its dense table: 0.81 exact agreement), selection bias untouched by replicates (v6 was chosen on test-split
+games, and replicates replay the same entities), and paper claims still from llama-era or unregistered runs. These arms
+run beside the main job from their own checkout (`SCC_DIR=akinate-suppl`), so its pending tasks keep their code.
+
+| Arm | Study / mode | Fixes | Compute |
+|---|---|---|---|
+| S | `paper-tuneset` (`target_split: tune`) | selection bias: J1's systems on the 476 tuning entities; also writes `label_quality` (tab:labelq) | CPU 5 reps |
+| R2 | `paper-temper`, `paper-temper-shift` | sibling tempering at v6 under granite (was V2, llama era), plain and correlated simulator | CPU 5 + 5 |
+| W | `paper-leak-ladder` | fig:simswap at v6: six constructions under llama, paired with J1's granite games | CPU 5 reps |
+| L | `guesser live` | engines (Full, qwen-only θ) on the free games' targets with live granite answers on dense's keyed slips: like-for-like with the free asker | GPU 5 × 1 GPU |
+
+P5 moved from free to bank mode (paired on the table) before any J8 result; free mode is reported as C02 live rows.
+The reduce now checks each pinned run's engine, C and log prior against the bundle (`pins.bundle_drift`), compares
+`pins_sha256` rather than the whole `pins.json` (code may differ across tags; the shas are printed), and refuses
+dirty-tree runs.
+
 ---
 
 ## 7. Job design on BU SCC
@@ -395,7 +414,7 @@ from the v6 sha check and are cited from frozen run dirs in an appendix marked "
 | E-11 | **SCC package.** `jobs/scc/*`, `make scc-stage/scc-submit/scc-pull`, `CLAUDE.md` layout row; verify A1–A8 | E-06…E-10 | `submit.sh --dry-run` prints the DAG; `qsub -now n` passes; one CPU and one GPU task finish on SCC |
 | E-12 | **Reduce.** `aki.eval.paper` → `paper/generated/*` (claims, macros, tables, plots, `diff.md`); `make_plots.py` reads it | E-08, E-10 | every §8 row resolves to exactly one value; non-`historical` rows assert the v6 sha |
 | E-13 | **Pilot on SCC.** r=1, n=200, 20 asker games per cell; measure s/call, core-h per run, VRAM, live/dense agreement, cross-hardware drift | E-11, E-12 | every [est] in §5 and §9 replaced by a measurement in the experiments entry; go/no-go |
-| E-14 | **Full run** (F1, T2, N3) at `paper-eval-v1`; experiments entry; 00 §9 and 03 adoption tables | E-13 | all jobs green; `pins.json` identical across tasks; `claims.json` complete, no unresolved rows |
+| E-14 | **Full run** (F1, T2, N3) at `paper-eval-v1`, plus §6.2 arms at `paper-eval-v2`; experiments entry; 00 §9 and 03 adoption tables | E-13 | all jobs green; `pins_sha256` identical across tasks; `claims.json` complete, no unresolved rows; `make paper-plots` from the same runs |
 | E-15 | **Paper rewrite** (paper branch): macros replace hand numbers; reframe RQ1 as the thesis test; v4/v6 decomposition; text fixes F1–F20; historical appendix | E-14 | no hand-typed result outside history tables; `latexmk` passes |
 | L-04 | *(opt.)* second disjoint player family (olmo2:13b or phi4:14b) → `labels_player_<fam>` → J1-lite primary family; hosts the F2 diagnostic | E-11 | family ∉ {qwen, llama, gemma, granite, claude}; 0% parse failures; ranking stability across two players (`discussion.tex:65`) |
 | D-09 | *(opt., post-deadline)* ≈300 freshly admitted entities as an unseen test (03 §Validation 3) | — | separate slice; labeled by the v6 labelers; reported separately |

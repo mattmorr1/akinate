@@ -1,0 +1,21 @@
+# 05 J7 figure: the six theta constructions of the simulator-swap figure under the llama player (a theta source), at v6
+# knobs; the granite side is paper-canonical (same names, same keyed games). Declared leakage study.
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every target-pool entity once per replicate
+  bootstrap: 10000
+  stack: []
+  allow_shared_sim: true
+  reference: null
+  t_max: []
+  rho: [0.1]
+  ensemble: [llm, llm_b]
+  player: {model: "llama3.1:8b", labels: player}
+  theta_variants:
+    - {name: DS (4 sources), reliability: true}
+    - {name: DS qwen+judge, drop: [llm_b, llm_c], reliability: true}
+    - {name: Raw qwen+judge, drop: [llm_b, llm_c]}
+    - {name: -llama (qwen+gemma+judge), drop: [llm_b]}
+  systems: [Full, Ensemble llm+llm_b, DS (4 sources), DS qwen+judge, Raw qwen+judge, -llama (qwen+gemma+judge)]
+  primary: {contrasts: []}

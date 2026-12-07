@@ -1,6 +1,6 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
 .PHONY: pilot corpus label label-b adjudicate theta stack audit articles player mine eval compare guesser infra bundle serve upload \
-	deploy test lint sast pins paper-eval paper-reduce scc-stage scc-submit scc-pull
+	deploy test lint sast pins paper-eval paper-reduce paper-plots scc-stage scc-submit scc-pull
 
 pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot
@@ -56,14 +56,19 @@ paper-eval:  ## 05 CPU arms locally, sequentially (jobs/scc/studies.txt); SCC ru
 paper-reduce:  ## 05 E-12 configs/paper.yaml claims from pooled runs -> paper/generated/{claims.json,macros.tex,diff.md}
 	uv run python -m aki.eval.paper
 
+paper-plots:  ## paper/figures/*.tex from the same pooled runs (AKI_RUN_DATE=<run date>)
+	uv run python paper/figures/make_plots.py
+
 SCC_PROJECT ?= ds340
 SCC_BASE = /projectnb/$(SCC_PROJECT)/students/mattmorr
 TAG ?= paper-eval-v1
 scc-stage:  ## 05 E-11 git bundle of TAG, inputs and Ollama blobs -> SCC (needs `ssh -fN bu` open; SCC_PROJECT=...)
-	SCC_PROJECT=$(SCC_PROJECT) TAG=$(TAG) jobs/scc/stage.sh
+	SCC_PROJECT=$(SCC_PROJECT) TAG=$(TAG) SCC_DIR=$(SCC_DIR) jobs/scc/stage.sh
 
-scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run prints it; PILOT=1 for the E-13 pilot)
-	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM) PILOT=$(PILOT); $(SCC_BASE)/akinate/jobs/scc/submit.sh $(ARGS)'
+SCC_DIR ?= akinate
+scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run; PILOT=1 E-13 pilot; SUPPL=1 SCC_DIR=x AKI_RUN_DATE=d suppl- arms)
+	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM) PILOT=$(PILOT) SUPPL=$(SUPPL) AKI_RUN_DATE=$(AKI_RUN_DATE) \
+	  REPO=$(SCC_BASE)/$(SCC_DIR); $(SCC_BASE)/$(SCC_DIR)/jobs/scc/submit.sh $(ARGS)'
 
 scc-pull:  ## SCC run dirs -> train/runs/
 	rsync -az bu:$(SCC_BASE)/runs/ train/runs/

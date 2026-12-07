@@ -1,7 +1,8 @@
 """LLM asker baselines (E-05, planning/05 J8) against the granite player under play()'s budget. bank: picks unasked bank
 questions by id, answered from the same dense player table and keyed noise as the engine, so games pair exactly with
 `make eval`; free: asks anything, answered live. Guesses are matched to corpus labels; an unmatched guess is spent.
-`agree` (J9) measures how often the live one-question player matches its dense 40-question labels."""
+`agree` (J9) measures how often the live one-question player matches its dense 40-question labels; `live` replays the
+engines on the free games' targets with live answers, so engine vs free asker hear the same channel."""
 
 import argparse
 import functools
@@ -130,7 +131,7 @@ def uniform_subset(test: I64, n: int, tseed: int) -> I64:
 
 def main(argv: list[str]) -> None:
     ap = argparse.ArgumentParser(prog="aki.eval.guesser")
-    ap.add_argument("mode", choices=["bank", "free", "agree"])
+    ap.add_argument("mode", choices=["bank", "free", "agree", "live"])
     ap.add_argument("--study", help="YAML overlay (configs/studies/)")
     ap.add_argument("--asker", help="Ollama model tag; default eval.guesser.model")
     ap.add_argument("--rep", type=int, help="replicate: target and response seeds = r (pair with eval --rep r)")
@@ -158,8 +159,8 @@ def main(argv: list[str]) -> None:
         raise ValueError(f"live player {live} and dense player {sim_src} are different families")
     pl_sim = player.load(ents, qs, ecfg["player"]) if args.mode != "bank" else None
     name = args.asker or str(gc["model"])
-    tag = f"{args.mode}" + ("" if args.mode == "agree" else f"-{re.sub(r'[^a-z0-9.]+', '_', name.lower())}") + (
-        "" if args.rep is None else f"-r{args.rep}")
+    tag = args.mode + ("" if args.mode in ("agree", "live") else f"-{re.sub(r'[^a-z0-9.]+', '_', name.lower())}") \
+        + ("" if args.rep is None else f"-r{args.rep}")
     run_dir = config.run_dir(f"guesser-{tag}")
     (run_dir / "artifacts").mkdir(parents=True, exist_ok=True)
     prov: dict[str, Any] = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(),
@@ -186,17 +187,18 @@ def main(argv: list[str]) -> None:
         return
 
     lab_cfg, host = config.load("labeling.yaml"), os.environ.get("AKI_ASKER_HOST") or gc.get("host")  # SCC: own GPU
-    llm = Ollama(OllamaConfig.from_cfg(lab_cfg, name, options=gc["options"], max_retries=gc["max_retries"],
-                                       **({"host": host} if host else {})))
-    if family("llm:" + name, fams) == family(live, fams):
+    llm = None if args.mode == "live" else Ollama(OllamaConfig.from_cfg(
+        lab_cfg, name, options=gc["options"], max_retries=gc["max_retries"], **({"host": host} if host else {})))
+    if llm and family("llm:" + name, fams) == family(live, fams):
         raise ValueError(f"asker {name} shares the player's family: it would be answering itself")
     if ff := ecfg.get("full_from"):
         knobs = pins.bundle_knobs(ff, corpus, list(mcfg.get("exclude_questions") or []))
+        pins.check_bundle(ff, mcfg, knobs, args.study)
     else:
         knobs = yaml.safe_load((config.ROOT / gc["run"] / "config.yaml").read_text())["tuned"]
     never = en.excluded(qs["question_key"].to_list(), mcfg.get("exclude_questions"))
     bank = args.mode == "bank"
-    gs = Guesser(llm, ents, qs, bank, never)
+    gs = Guesser(llm, ents, qs, bank, never) if llm else None
     cat, sl, text = category_codes(ents), ents["sitelinks"].to_numpy().astype(np.float64), qs["text"].to_list()
     _, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
     cfg = replace(en.EngineConfig.from_dict(mcfg["engine"]), tau_guess=knobs["tau_guess"])
@@ -210,9 +212,16 @@ def main(argv: list[str]) -> None:
                     .astype(np.float64) if e.get("drop") else full, b2 if e.get("prior_only") else cfg,
                     str(e.get("policy", "eig")), bool(e.get("hard"))) for e in specs}}
     system = f"LLM asker {args.mode} ({name})"
+    if gs is None:  # live: engines named in live_engines only, answered by the live player on dense's keyed slips
+        assert pl_sim is not None
+        engines = {f"{k} (live player)": engines[k] for k in list[str](gc["live_engines"])}
 
     def bank_ans(u: F64, t: int, q: int | str, rho: float) -> int:
         return dense(u, t, int(q), rho)
+
+    def live_ans(u: F64, t: int, j: int, rho: float) -> int:
+        assert pl_sim is not None
+        return pl_sim.answer(u[j], t, j, rho)
     rows, games, frames = list[dict[str, Any]](), list[dict[str, Any]](), list[pl.DataFrame]()
     for tname in ("popularity", "uniform"):
         for cond in list[dict[str, Any]](gc["conditions"]):
@@ -220,7 +229,16 @@ def main(argv: list[str]) -> None:
             tg: I64 = targets(test, sl, ecfg["gamma_sim"], ecfg["n_games"], tseed, True)[:n] if tname == "popularity" \
                 else uniform_subset(test, n, tseed) if ecfg.get("census") else targets(
                     test, sl, 0, ecfg["n_games"], tseed, False)[:n]
-            rep = attempts(tg)
+            rep, cond_tag = attempts(tg), {"targets": tname, "rho": rho}
+            if gs is None:
+                for ename, (th, ecf, pol, hard) in engines.items():
+                    eg = run(tg, th, en.h_theta(th, C), C, lp, ecf, live_ans, rho, rseed, cat, pcs, pol, hard, never,
+                             workers=int(gc["workers"]))
+                    rows.append({**cond_tag, "system": ename, **summarize(eg, cat, boots, rseed)})
+                    frames.append(trace_frame(tname, rho, ename, eg))
+                    print(f"{cond_tag} {ename}={eg.ok.mean():.3f}", flush=True)
+                continue
+            assert gs is not None
 
             def one(i: int, tg: I64 = tg, rho: float = rho, rep: I64 = rep) -> tuple[bool, int, int, list[str]]:
                 u, _ = draws(rseed, int(rep[i]), int(tg[i]), qs.height)
@@ -232,7 +250,6 @@ def main(argv: list[str]) -> None:
             na = np.full(len(tg), -1, np.int64)
             llm_g = Games(tg, rep, np.array([r[0] for r in res]), np.array([r[1] for r in res], np.int64),
                           np.array([r[2] for r in res], np.int64), na, [Trace(won=r[0], turns=r[1]) for r in res])
-            cond_tag = {"targets": tname, "rho": rho}
             rows.append({**cond_tag, "system": system, **summarize(llm_g, cat, boots, rseed)})
             frames.append(trace_frame(tname, rho, system, llm_g))
             for ename, (th, ecf, pol, hard) in engines.items():
@@ -245,8 +262,8 @@ def main(argv: list[str]) -> None:
                 print(f"{cond_tag} {ename}={eg.ok.mean():.3f} LLM={llm_g.ok.mean():.3f} p={d['p']:.3g}", flush=True)
             games += [{**cond_tag, "target": str(ents["qid"][int(t)]), "label": str(ents["label"][int(t)]),
                        "rep": int(r), "won": bool(x[0]), "log": x[3]} for t, r, x in zip(tg, rep, res, strict=True)]
-    prov |= {"asker": name, "asker_digest": llm.digest, "asker_parse_failures": gs.failed, "knobs": knobs,
-             "engines": list(engines), "full_from": ff or gc["run"],
+    prov |= {**({"asker": name, "asker_digest": llm.digest, "asker_parse_failures": gs.failed} if llm and gs else {}),
+             "knobs": knobs, "engines": list(engines), "full_from": ff or gc["run"],
              **({"player_digest": pl_sim.llm.digest, "player_parse_failures": len(pl_sim.failed)} if pl_sim else {})}
     (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "provenance": prov},
                                                         sort_keys=False))

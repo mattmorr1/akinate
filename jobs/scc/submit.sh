@@ -1,6 +1,7 @@
 #!/bin/bash -l
 # Submit the 05 §7.1 DAG from a clean tagged checkout on an SCC login node: J0 pins -> CPU and GPU arrays -> JR reduce.
 # --dry-run prints the qsub lines; SCC_PROJECT must be set (env.sh). PILOT=1: E-13 lists, own runs dir, no reduce.
+# SUPPL=1: suppl- lists into the same runs dir, no reduce (set AKI_RUN_DATE to the main run's; REPO to its checkout).
 source "$(dirname "$0")/env.sh"
 set -euo pipefail
 cd "$REPO"
@@ -10,6 +11,7 @@ uv sync --frozen -q  # with the module python tasks load: array tasks must not r
 export AKI_RUN_DATE=${AKI_RUN_DATE:-$(date +%F)} ASKER_STUDY=paper-asker
 pre=
 [ -z "${PILOT:-}" ] || { pre=pilot-; export ASKER_STUDY=paper-asker-pilot AKI_RUNS_DIR=$BASE/pilot-runs; }
+[ -z "${SUPPL:-}" ] || pre=suppl-
 out=$BASE/logs/$pre$AKI_RUN_DATE-$(git rev-parse --short HEAD)
 mkdir -p "$out" "$AKI_RUNS_DIR"
 jobs/scc/expand.sh "jobs/scc/${pre}studies.txt" > "$out/cpu.tasks"

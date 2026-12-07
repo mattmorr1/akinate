@@ -1,6 +1,7 @@
 """E-12: the reduce pools replicates, pairs by (replicate, target, attempt), refuses mixed or unpinned runs."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -14,12 +15,22 @@ REG: dict[str, Any] = {"bootstrap": 200, "seed": 0, "canonical_bundle": "data/bu
                        "runs": {"c": "eval-full-c-r*"}}
 
 
+def drift(bad: list[str]) -> Callable[..., list[str]]:
+    return lambda *_a: bad  # pyright: ignore[reportUnknownLambdaType]
+
+
+@pytest.fixture(autouse=True)
+def no_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(paper.pins, "bundle_drift", drift([]))
+
+
 def make_run(root: Path, name: str, ok_a: list[bool], ok_b: list[bool], pins: str = "p",
-             bundle: str = "data/bundles/v6", system_b: str = "B") -> None:
+             bundle: str = "data/bundles/v6", system_b: str = "B", sha: str = "abc", dirty: bool = False) -> None:
     d = root / name
     (d / "artifacts").mkdir(parents=True)
-    (d / "pins.json").write_text(pins)
-    (d / "config.yaml").write_text(yaml.safe_dump({"provenance": {"full_from": bundle}}))
+    (d / "pins.json").write_text(json.dumps({"pins_sha256": pins, "git_sha": sha, "allow_dirty": dirty}))
+    (d / "config.yaml").write_text(yaml.safe_dump({"model": {}, "tuned": {"gamma": 0.7, "tau_guess": 0.8},
+                                                   "provenance": {"full_from": bundle}}))
     (d / "metrics.json").write_text(json.dumps({"agreement": {"exact": 0.9}}))
     n = len(ok_a)
     pl.DataFrame({"system": ["A"] * n + [system_b] * n, "targets": "popularity", "rho": 0.1,
@@ -74,3 +85,40 @@ def test_grid_rows_expand_per_system_and_rho() -> None:
     assert [(r["id"], r["macro"], r["system"], r["rho"]) for r in rows] == [
         ("Bench-LLM-0", "BenchLLMZero", "LLM asker", 0.0), ("Bench-LLM-0.2", "BenchLLMTwenty", "LLM asker", 0.2),
         ("Bench-Ours-0", "BenchOursZero", "Full", 0.0), ("Bench-Ours-0.2", "BenchOursTwenty", "Full", 0.2)]
+
+
+def test_contrast_grid_over_target_sets_and_agg(tmp_path: Path) -> None:
+    rows = paper.expand([{"grid": "Gap", "run": "c", "a": "A", "b": "B", "targetsets": ["popularity", "uniform"],
+                          "rhos": [0.1]}])
+    assert [(r["id"], r["macro"], r["targets"]) for r in rows] == [
+        ("Gap-Pop-0.1", "GapPopTen", "popularity"), ("Gap-Uni-0.1", "GapUniTen", "uniform")]
+    make_run(tmp_path, "2026-12-24-eval-full-c-r1", [True, False, False, False], [True, True, True, False])
+    reg = {**REG, "claims": [{"grid": "Gap", "run": "c", "a": "A", "b": "B", "targets": "popularity", "rhos": [0.1]},
+                             {"id": "m", "macro": "GapMax", "of": "Gap", "agg": "max"}]}
+    out = {r["id"]: r for r in paper.reduce(reg, tmp_path, None)}
+    assert out["m"]["value"] == pytest.approx(0.5) and out["m"]["unit"] == "pts"
+
+
+def test_pins_compare_by_hash_not_code_and_refuse_dirty_or_drift(monkeypatch: pytest.MonkeyPatch,
+                                                                  tmp_path: Path) -> None:
+    make_run(tmp_path, "2026-12-24-eval-full-c-r1", [True], [True], sha="abc")
+    make_run(tmp_path, "2026-12-24-eval-full-c-r2", [True], [True], sha="def")
+    assert len(paper.reduce(claims({"id": "v", "macro": "V", "system": "A"}), tmp_path, None)) == 1
+    make_run(tmp_path / "d", "2026-12-24-eval-full-c-r1", [True], [True], dirty=True)
+    with pytest.raises(RuntimeError, match="dirty tree"):
+        paper.reduce(claims({"id": "v", "macro": "V", "system": "A"}), tmp_path / "d", None)
+    monkeypatch.setattr(paper.pins, "bundle_drift", drift(["engine.t_max"]))
+    with pytest.raises(RuntimeError, match=r"engine\.t_max"):
+        paper.reduce(claims({"id": "v", "macro": "V", "system": "A"}), tmp_path, None)
+    reg = {**claims({"id": "v", "macro": "V", "system": "A"}), "runs": {"c": {"pat": "eval-full-c-r*", "full": False}}}
+    assert len(paper.reduce(reg, tmp_path, None)) == 1
+
+
+def test_dig_fans_out_and_lookup_aggregates(tmp_path: Path) -> None:
+    d = tmp_path / "r"
+    d.mkdir()
+    (d / "metrics.json").write_text(json.dumps({"tuning": [{"success": 0.7}, {"success": 0.75}], "q": {"x": {"a": 1}}}))
+    assert paper.dig(json.loads((d / "metrics.json").read_text()), ["q", "*", "a"]) == [1.0]
+    assert paper.lookup([d], "tuning.*.success", "min") == 0.7
+    with pytest.raises(ValueError, match="give agg"):
+        paper.lookup([d], "tuning.*.success")

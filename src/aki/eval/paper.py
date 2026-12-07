@@ -1,19 +1,25 @@
 """Paper reduce (planning/05 E-12): resolve every claim in configs/paper.yaml from pooled replicate runs to exactly one
 value with a target-clustered CI, run the predeclared Holm and TOST families, and write paper/generated/."""
 
+import functools
 import json
 import math
 import os
 import re
 import sys
+from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import polars as pl
 import yaml
 
 from aki import config
+from aki.data.schema import CATEGORIES, category_codes
+from aki.eval import pins
 from aki.eval.stats import ci_ratio, cluster_diff, holm, mcnemar, tost
 from aki.report import md
 
@@ -31,16 +37,30 @@ def runs(root: Path, pat: str, day: str | None) -> list[Path]:
     return out
 
 
-def provenance(d: Path, bundle: str, historical: bool) -> str:
-    """The pins.json a run was made under (identical across a reduce) and that its Full is the canonical bundle."""
+def provenance(d: Path, bundle: str, historical: bool, full: bool) -> tuple[str, str]:
+    """(pins_sha256, git_sha) a run was made under; pins must be identical across a reduce, code may differ. full:
+    its Full must be the canonical bundle, theta and knobs (run time) and engine, C and log prior (checked here)."""
     if historical:
-        return "historical"
+        return "historical", "historical"
     if not (p := d / "pins.json").exists():
         raise RuntimeError(f"{d.name} has no pins.json: not a pinned run (tag the row historical if it is old)")
-    prov = yaml.safe_load((d / "config.yaml").read_text())["provenance"]
-    if prov.get("full_from") != bundle:
-        raise RuntimeError(f"{d.name}: Full is {prov.get('full_from')}, not the canonical {bundle}")
-    return p.read_text()
+    pin: dict[str, Any] = json.loads(p.read_text())
+    if pin.get("allow_dirty"):
+        raise RuntimeError(f"{d.name} ran from a dirty tree ({pin['git_sha']}): smoke tests are not paper runs")
+    if full:
+        cfg = yaml.safe_load((d / "config.yaml").read_text())
+        if (ff := cfg["provenance"].get("full_from")) != bundle:
+            raise RuntimeError(f"{d.name}: Full is {ff}, not the canonical {bundle}")
+        knobs = cfg.get("tuned") or cfg["provenance"]["knobs"]
+        if bad := pins.bundle_drift(bundle, cfg["model"], knobs, cfg["provenance"].get("study")):
+            raise RuntimeError(f"{d.name}: Full differs from {bundle} in {bad}")
+    return str(pin["pins_sha256"]), str(pin["git_sha"])
+
+
+@functools.cache
+def categories() -> npt.NDArray[np.int64]:
+    corpus = config.ROOT / config.load("model.yaml")["corpus_dir"]
+    return category_codes(pl.read_parquet(corpus / "entities.parquet")).astype(np.int64)
 
 
 def traces(dirs: list[Path]) -> pl.DataFrame:
@@ -52,6 +72,8 @@ def traces(dirs: list[Path]) -> pl.DataFrame:
 
 def pick(tr: pl.DataFrame, row: dict[str, Any], system: str) -> pl.DataFrame:
     g = tr.filter(pl.col("system") == system, pl.col("targets") == row["targets"], pl.col("rho") == float(row["rho"]))
+    if c := row.get("category"):
+        g = g.filter(pl.Series(categories()).gather(g["target"]) == CATEGORIES.index(c))
     if g.is_empty():
         raise ValueError(f"{row['id']}: no games for {system!r} {row['targets']} rho={row['rho']} in {row['run']}")
     if g.select(KEY).is_duplicated().any():
@@ -75,7 +97,7 @@ def contrast(tr: pl.DataFrame, trb: pl.DataFrame, row: dict[str, Any], boots: in
     """b - a on games paired by (replicate, target, attempt); a and b may sit in different runs (simulator swaps)."""
     a, b = pick(tr, row, row["a"]), pick(trb, row, row["b"])
     j = a.select(*KEY, "x", "ok").join(b.select(*KEY, "x", "ok"), on=KEY, suffix="_b").sort(KEY)
-    if j.height < max(a.height, b.height):
+    if j.height < (min if row.get("inner") else max)(a.height, b.height):  # inner: one side may hold extra replicates
         raise ValueError(f"{row['id']}: only {j.height} of {a.height}/{b.height} games pair; runs differ in seeds")
     tg, oa, ob = j["target"].to_numpy().astype(np.int64), j["ok"].to_numpy(), j["ok_b"].to_numpy()
     d = cluster_diff(tg, j["x"].to_numpy(), j["x_b"].to_numpy(), boots, seed)
@@ -83,14 +105,28 @@ def contrast(tr: pl.DataFrame, trb: pl.DataFrame, row: dict[str, Any], boots: in
             "paired_ratio": ci_ratio(d, oa, ob), "games": j.height, "targets": int(np.unique(tg).size)}
 
 
-def lookup(dirs: list[Path], path: str) -> float:
-    """A scalar from one run's metrics.json by dotted path (`agreement.exact`); several runs must agree on it."""
+AGG: dict[str, Callable[[list[float]], float]] = {"min": min, "max": max, "mean": lambda v: sum(v) / len(v)}
+
+
+def dig(v: Any, keys: list[str]) -> list[float]:
+    """Leaves under a dotted path; `*` fans out over a list or dict level."""
+    if not keys:
+        return [float(v)]
+    if keys[0] == "*":
+        vs: list[Any] = list(v.values()) if isinstance(v, dict) else list(v)  # pyright: ignore[reportUnknownArgumentType]
+        return [x for e in vs for x in dig(e, keys[1:])]
+    return dig(v[int(keys[0]) if keys[0].isdigit() else keys[0]], keys[1:])
+
+
+def lookup(dirs: list[Path], path: str, agg: str | None = None) -> float:
+    """A scalar from one run's metrics.json by dotted path (`agreement.exact`, `tuning.*.success` with agg); several
+    runs must agree on it."""
     vals = set[float]()
     for d in dirs:
-        v: Any = json.loads((d / "metrics.json").read_text())
-        for k in path.split("."):
-            v = v[int(k) if k.isdigit() else k]
-        vals.add(float(v))
+        xs = dig(json.loads((d / "metrics.json").read_text()), path.split("."))
+        if agg is None and len(xs) != 1:
+            raise ValueError(f"{path} has {len(xs)} values in {d.name}: give agg (min | max | mean)")
+        vals.add(AGG[agg](xs) if agg else xs[0])
     if len(vals) != 1:
         raise ValueError(f"{path} differs across {[d.name for d in dirs]}: {sorted(vals)}")
     return vals.pop()
@@ -115,19 +151,24 @@ def macros(rows: list[dict[str, Any]]) -> str:
     return "\n".join(out) + "\n"
 
 
-RHO = {0.0: "Zero", 0.1: "Ten", 0.2: "Twenty"}
+RHO, TGT = {0.0: "Zero", 0.1: "Ten", 0.2: "Twenty"}, {"popularity": "Pop", "uniform": "Uni"}
 
 
 def expand(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """A `grid` row -> one value row per system x rho: id G-<sys>-<rho>, macro <grid><Sys><Rho> (letters only)."""
+    """A `grid` row -> one row per [system x] target set x rho: macro <grid>[<Sys>][<Tgt>]<Rho> (letters only); the
+    target part only when the grid lists `targetsets`. With a/b instead of systems, each cell is a contrast."""
     out = list[dict[str, Any]]()
     for r in rows:
         if "grid" not in r:
             out.append(r)
             continue
-        base = {k: v for k, v in r.items() if k not in ("grid", "systems", "rhos")}
-        out += [{**base, "id": f"{r['grid']}-{k}-{rho:g}", "macro": f"{r['grid']}{k}{RHO[float(rho)]}", "system": name,
-                 "rho": rho} for k, name in dict[str, str](r["systems"]).items() for rho in list[float](r["rhos"])]
+        g, base = r["grid"], {k: v for k, v in r.items() if k not in ("grid", "systems", "rhos", "targetsets")}
+        cells = [(t, float(rho), TGT[t] if "targetsets" in r else "") for t in list[str](r.get("targetsets") or [
+            r["targets"]]) for rho in list[float](r["rhos"])]
+        syss = dict[str, str](r["systems"]).items() if "systems" in r else [("", "")]
+        out += [{**base, "id": f"{g}-{k}{tt}-{rho:g}".replace("--", "-"), "macro": f"{g}{k}{tt}{RHO[rho]}",
+                 "targets": t, "rho": rho, "cell_of": g, **({"system": name} if k else {})}
+                for k, name in syss for t, rho, tt in cells]
     return out
 
 
@@ -135,18 +176,25 @@ def reduce(reg: dict[str, Any], root: Path, day: str | None) -> list[dict[str, A
     """Every registry row -> one resolved row; raises on a missing run, an ambiguous system or mixed pins."""
     boots, seed, bundle = int(reg["bootstrap"]), int(reg["seed"]), str(reg["canonical_bundle"])
     cache: dict[str, tuple[list[Path], pl.DataFrame | None]] = {}
-    pinsets, out = set[str](), list[dict[str, Any]]()
+    pinsets, shas, out = set[str](), set[str](), list[dict[str, Any]]()
 
     def load(key: str, hist: bool) -> tuple[list[Path], pl.DataFrame | None]:
-        if key not in cache:
-            dirs = runs(root, reg["runs"][key], None if hist else day)
-            pinsets.update(provenance(d, bundle, hist) for d in dirs)
+        if key not in cache:  # a run spec is a dir pattern, or {pat, full: false} for runs with no bundle Full
+            spec: str | dict[str, Any] = reg["runs"][key]
+            pat, full = (spec, True) if isinstance(spec, str) else (str(spec["pat"]), bool(spec.get("full", True)))
+            dirs = runs(root, pat, None if hist else day)
+            for d in dirs:
+                ps, sha = provenance(d, bundle, hist, full)
+                pinsets.add(ps)
+                shas.add(sha)
             cache[key] = (dirs, traces(dirs) if all((d / "artifacts/traces.parquet").exists() for d in dirs) else None)
         return cache[key]
     for row in expand(list[dict[str, Any]](reg["claims"])):
         if not re.fullmatch(r"[A-Za-z]+", row["macro"]):
             raise ValueError(f"{row['id']}: macro {row['macro']!r} must be letters only for LaTeX")
         hist, kind = bool(row.get("historical")), "contrast" if "a" in row else "json" if "path" in row else "value"
+        if "of" in row:
+            continue
         if "literal" in row:
             out.append({**row, "kind": "literal", "value": float(row["literal"])})
             continue
@@ -158,7 +206,7 @@ def reduce(reg: dict[str, Any], root: Path, day: str | None) -> list[dict[str, A
             print(f"{row['id']}: optional, no {row['run']} runs; skipped")
             continue
         if kind == "json":
-            out.append({**row, "kind": kind, "value": lookup(dirs, row["path"])})
+            out.append({**row, "kind": kind, "value": lookup(dirs, row["path"], row.get("agg"))})
         elif tr is None:
             raise FileNotFoundError(f"{row['id']}: {row['run']} runs have no traces")
         elif kind == "value":
@@ -168,8 +216,17 @@ def reduce(reg: dict[str, Any], root: Path, day: str | None) -> list[dict[str, A
             if trb is None:
                 raise FileNotFoundError(f"{row['id']}: {row['run_b']} runs have no traces")
             out.append({**row, "kind": kind, **contrast(tr, trb, row, boots, seed)})
+    for row in (r for r in reg["claims"] if "of" in r):  # min / max / mean over a grid's resolved cells
+        if not (cells := [r for r in out if r.get("cell_of") == row["of"]]):
+            raise ValueError(f"{row['id']}: no resolved cells of grid {row['of']}")
+        unit = cells[0].get("unit", "pts" if cells[0]["kind"] == "contrast" else "pct")
+        out.append({**row, "kind": "agg", "unit": row.get("unit", unit),
+                    "value": AGG[row["agg"]]([float(r["value"]) for r in cells])})
+    if dup := sorted(m for m, c in Counter(r["macro"] for r in out).items() if c > 1):
+        raise ValueError(f"macros defined twice: {dup}")
     if len(pinsets - {"historical"}) > 1:
-        raise RuntimeError(f"pinned runs disagree on pins.json ({len(pinsets - {'historical'})} distinct): one tag")
+        raise RuntimeError(f"pinned runs disagree on pins ({sorted(pinsets - {'historical'})}): one canonical.yaml")
+    print(f"pinned runs: pins {sorted(pinsets - {'historical'})}, code {sorted(shas - {'historical'})}")
     prim = [r for r in out if r.get("family") == "primary"]
     for r, p in zip(prim, holm([r["p"] for r in prim]), strict=True):
         r["p_holm"] = p

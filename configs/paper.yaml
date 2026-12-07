@@ -6,7 +6,8 @@ bootstrap: 10000
 seed: 0
 tost_margin: 0.02
 
-runs:  # run-dir suffix after the date; `-r*` pools replicates (pairs are replicate, target, attempt)
+runs:  # run-dir suffix after the date; `-r*` pools replicates (pairs are replicate, target, attempt); full: false =
+       # pinned, but no bundle Full to check (the tuning grid, the agreement task)
   canonical: eval-full-paper-canonical-r*
   cap20: eval-full-paper-cap20-r*
   cap30: eval-full-paper-cap30-r*
@@ -21,7 +22,14 @@ runs:  # run-dir suffix after the date; `-r*` pools replicates (pairs are replic
   asker_free: guesser-free-qwen3_8b-r*
   asker_bank: guesser-bank-qwen3_8b-r*
   asker_free_32b: guesser-free-qwen3_32b-r*
-  agree: guesser-agree
+  agree: {pat: guesser-agree, full: false}
+  tune: {pat: eval-full-paper-tune, full: false}
+  # supplementary arms (option B, SUPPL=1, same AKI_RUN_DATE and pins, later code)
+  tuneset: eval-full-paper-tuneset-r*
+  temper: eval-full-paper-temper-r*
+  temper_shift: eval-full-paper-temper-shift-r*
+  leak_ladder: eval-full-paper-leak-ladder-r*
+  live: guesser-live-r*
 
 claims:
   # Primary family (05 §5.3): Holm over P1-P5, popularity targets, rho 0.1, pooled replicates
@@ -29,7 +37,9 @@ claims:
   - {id: P2, macro: PrimVsHalfSplit, family: primary, run: canonical, a: B4 half-split question, b: Full, targets: popularity, rho: 0.1, where: "C16", paper: 0.028}
   - {id: P3, macro: PrimVsDS, family: primary, run: canonical, a: DS (4 sources), b: Full, targets: popularity, rho: 0.1, where: "C22", paper: 0.040}
   - {id: P4, macro: PrimVsElim, family: primary, run: canonical, a: B3 hard elimination, b: Full, targets: popularity, rho: 0.1, where: "C15", paper: 0.193}
-  - {id: P5, macro: PrimVsLLM, family: primary, run: asker_free, a: LLM asker free (qwen3:8b), b: qwen-only theta, targets: popularity, rho: 0.1, where: "C02", paper: 0.31}
+  # P5 moved free -> bank on 2026-12-07 before any J8 result: in free mode the engines heard the dense table and the asker
+  # the live player (0.81 exact agreement), so the pair confounded asker with channel. Bank pairs both on the table.
+  - {id: P5, macro: PrimVsLLM, family: primary, run: asker_bank, a: LLM asker bank (qwen3:8b), b: qwen-only theta, targets: popularity, rho: 0.1, where: "C02", paper: 0.31}
   # Equivalence family (TOST +-2 pts, 90% CI)
   - {id: T1, macro: EqGammaZero, family: tost, run: canonical, a: Full, b: "Full, gamma=0", targets: popularity, rho: 0.1, where: "C18", paper: -0.010}
   - {id: T2, macro: EqFittedC, family: tost, run: canonical, a: Full, b: "Full, fitted C", targets: popularity, rho: 0.1, where: "C18", paper: 0.017}
@@ -88,6 +98,62 @@ claims:
   - {id: C02d, macro: OursVsLLMTwenty, run: asker_free, a: LLM asker free (qwen3:8b), b: Full, targets: popularity, rho: 0.2}
   - {id: C02e, macro: OursVsLLMBank, run: asker_bank, a: LLM asker bank (qwen3:8b), b: Full, targets: popularity, rho: 0.1}
   - {id: C02c, macro: LLMFreeBigPop, run: asker_free_32b, system: LLM asker free (qwen3:32b), targets: popularity, rho: 0.1, optional: true}
+  # Like-for-like free mode: engines replayed on the free games' targets with live granite answers (guesser live)
+  - {grid: Live, run: live, targets: popularity, rhos: [0.0, 0.1, 0.2],
+     systems: {Full: Full (live player), Qwen: qwen-only theta (live player)}}
+  - {grid: OursLiveVsLLM, run: asker_free, run_b: live, a: LLM asker free (qwen3:8b), b: Full (live player),
+     targets: popularity, rhos: [0.0, 0.1, 0.2]}
+  - {grid: QwenLiveVsLLM, run: asker_free, run_b: live, a: LLM asker free (qwen3:8b), b: qwen-only theta (live player),
+     targets: popularity, rhos: [0.0, 0.1, 0.2]}
+  - {grid: OursLiveVsBigLLM, run: asker_free_32b, run_b: live, a: LLM asker free (qwen3:32b), b: Full (live player),
+     targets: popularity, rhos: [0.0, 0.1, 0.2], optional: true, inner: true}  # 32b: 3 of live's 5 replicates
+  - {grid: BenchBig, run: asker_free_32b, targets: popularity, rhos: [0.0, 0.1, 0.2], optional: true,
+     systems: {LLM: LLM asker free (qwen3:32b)}}
+  - {grid: BenchBank, run: asker_bank, targets: popularity, rhos: [0.0, 0.1, 0.2],
+     systems: {LLM: LLM asker bank (qwen3:8b), Ours: Full, QwenOnly: qwen-only theta}}
+  - {grid: LiveChannel, run: asker_free, run_b: live, a: Full, b: Full (live player), targets: popularity,
+     rhos: [0.0, 0.1, 0.2]}  # same engine, same keyed slips: live answers - dense answers
+  # Ranges the text quotes over the six conditions (2 target sets x 3 rho), and the per-category split
+  - {grid: VfourGap, run: canonical, a: v4 bundle, b: Full, targetsets: [popularity, uniform], rhos: [0.0, 0.1, 0.2]}
+  - {grid: DSGap, run: canonical, a: DS (4 sources), b: Full, targetsets: [popularity, uniform], rhos: [0.0, 0.1, 0.2]}
+  - {grid: HalfGap, run: canonical, a: B4 half-split question, b: Full, targetsets: [popularity, uniform],
+     rhos: [0.0, 0.1, 0.2]}
+  - {id: VfourGapMin, macro: VfourGapMin, of: VfourGap, agg: min}
+  - {id: VfourGapMax, macro: VfourGapMax, of: VfourGap, agg: max}
+  - {id: DSGapMin, macro: DSGapMin, of: DSGap, agg: min}
+  - {id: DSGapMax, macro: DSGapMax, of: DSGap, agg: max}
+  - {id: C29a, macro: CatPerson, run: canonical, system: Full, targets: popularity, rho: 0.1, category: person, paper: 0.657}
+  - {id: C29b, macro: CatPlace, run: canonical, system: Full, targets: popularity, rho: 0.1, category: place, paper: 0.816}
+  - {id: C29c, macro: CatThing, run: canonical, system: Full, targets: popularity, rho: 0.1, category: thing, paper: 0.704}
+  - {id: C12a, macro: TuneGridMin, run: tune, path: "tuning.*.success", agg: min, paper: 0.733}
+  - {id: C12b, macro: TuneGridMax, run: tune, path: "tuning.*.success", agg: max, paper: 0.750}
+  # Label quality (tab:labelq): deterministic in pinned theta and labels; written by the supplementary runs' code
+  - {id: LQa, macro: LabelLogloss, run: tuneset, path: label_quality.truth.Full.logloss, unit: p, paper: 0.475}
+  - {id: LQb, macro: LabelAUC, run: tuneset, path: label_quality.truth.Full.auc, unit: p, paper: 0.864}
+  - {id: LQc, macro: LabelBrier, run: tuneset, path: label_quality.truth.Full.brier, unit: p, paper: 0.158}
+  - {id: LQd, macro: LabelPlayerAgree, run: tuneset, path: label_quality.player.Full.agreement, paper: 0.919}
+  - {id: LQe, macro: LabelCells, run: tuneset, path: label_quality.truth.Full.cells, unit: int, paper: 18338}
+  - {id: LQf, macro: LabelLoglossNoJudge, run: tuneset, path: "label_quality.truth.-judge.logloss", unit: p, paper: 0.476}
+  - {id: LQg, macro: LabelAUCNoJudge, run: tuneset, path: "label_quality.truth.-judge.auc", unit: p, paper: 0.862}
+  # Selection-bias check: v6 theta was chosen on test-split games; the 476 tuning entities never were (exploratory)
+  - {id: S1, macro: TunesetFull, run: tuneset, system: Full, targets: popularity, rho: 0.1}
+  - {id: S2, macro: TunesetVsVfour, run: tuneset, a: v4 bundle, b: Full, targets: popularity, rho: 0.1}
+  - {id: S3, macro: TunesetVsHalf, run: tuneset, a: B4 half-split question, b: Full, targets: popularity, rho: 0.1}
+  - {id: S4, macro: TunesetVsDS, run: tuneset, a: DS (4 sources), b: Full, targets: popularity, rho: 0.1}
+  - {id: S5, macro: TunesetVsElim, run: tuneset, a: B3 hard elimination, b: Full, targets: popularity, rho: 0.1}
+  - {id: S6, macro: TunesetFullUni, run: tuneset, system: Full, targets: uniform, rho: 0.1}
+  # R2 sibling tempering at v6, granite player (was llama-era V2): plain and correlated (numeric_shift 0.2) simulator
+  - {id: R2a, macro: TemperHalf, run: temper, a: Full, b: "Full, sibling beta 0.5", targets: popularity, rho: 0.1, paper: -0.031}
+  - {id: R2b, macro: TemperThreeQ, run: temper, a: Full, b: "Full, sibling beta 0.75", targets: popularity, rho: 0.1, paper: -0.020}
+  - {id: R2c, macro: TemperShiftHalf, run: temper_shift, a: Full, b: "Full, sibling beta 0.5", targets: popularity, rho: 0.1}
+  - {id: R2d, macro: TemperShiftThreeQ, run: temper_shift, a: Full, b: "Full, sibling beta 0.75", targets: popularity, rho: 0.1}
+  # Simulator swap at v6 (fig:simswap): each construction under llama (a theta source) minus under granite, paired
+  - {id: W1, macro: SwapFull, run: canonical, run_b: leak_ladder, a: Full, b: Full, targets: popularity, rho: 0.1}
+  - {id: W2, macro: SwapEnsemble, run: canonical, run_b: leak_ladder, a: Ensemble llm+llm_b, b: Ensemble llm+llm_b, targets: popularity, rho: 0.1}
+  - {id: W3, macro: SwapDS, run: canonical, run_b: leak_ladder, a: DS (4 sources), b: DS (4 sources), targets: popularity, rho: 0.1}
+  - {id: W4, macro: SwapDSQwenJudge, run: canonical, run_b: leak_ladder, a: DS qwen+judge, b: DS qwen+judge, targets: popularity, rho: 0.1}
+  - {id: W5, macro: SwapRawQwenJudge, run: canonical, run_b: leak_ladder, a: Raw qwen+judge, b: Raw qwen+judge, targets: popularity, rho: 0.1}
+  - {id: W6, macro: SwapNoLlama, run: canonical, run_b: leak_ladder, a: -llama (qwen+gemma+judge), b: -llama (qwen+gemma+judge), targets: popularity, rho: 0.1}
   # C28 corpus size, C33 oracle flips, C35 caps, C32/C34 simulator swaps (exploratory)
   - {id: C28a, macro: CorpusTopTwelveHundred, run: corpus, system: "Full, corpus top 1200", targets: popularity, rho: 0.1, paper: 0.693}
   - {id: C28b, macro: CorpusTopHundred, run: corpus, system: "Full, corpus top 100", targets: popularity, rho: 0.1}

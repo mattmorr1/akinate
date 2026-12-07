@@ -385,6 +385,7 @@ def main(argv: list[str]) -> None:
     ans, sim_desc, sim_src, pans, leak = simulator(ecfg, ents, qs, wd, rd, srcs, tc, ann_srcs)
     if ff := ecfg.get("full_from"):  # Full must be the served bundle's theta; its tuned knobs unless fixed overrides
         ecfg["fixed"] = ecfg.get("fixed") or pins.bundle_knobs(ff, corpus, list(mcfg.get("exclude_questions") or []))
+        pins.check_bundle(ff, mcfg, ecfg["fixed"], args.study)
     sl = ents["sitelinks"].to_numpy().astype(np.float64)
     base = en.EngineConfig.from_dict(mcfg["engine"])
     base = replace(base, p_cat=p_cat(base.p_cat))
@@ -493,15 +494,20 @@ def main(argv: list[str]) -> None:
         family(rd(p)["source"][0], fams) == sim_fam for p in lin) for k in systems}
     variant({"name": "Full"})
     W = matrix(wd.filter(pl.col("source") == "wikidata"), qs, ents.height)[test]
+    lq: dict[str, Any] = {"truth": {k: truth_quality(th[test], W) for k, th in llm_only.items() if k in systems}}
     report += ["## Label quality vs Wikidata truth (test cells Wikidata decides; theta from LLM labels alone)",
-               md([{"theta": k, **truth_quality(th[test], W)} for k, th in llm_only.items() if k in systems])]
+               md([{"theta": k, **v} for k, v in lq["truth"].items()])]
     if pans is not None:
         thetas = {k: systems[k][0] for k in systems if k == "Full" or lineage.get(k) is not None}
+        lq["player"] = {k: quality(th[test], pans[test], C) for k, th in thetas.items()}
         report += ["## Label quality vs player (test entities, applicable cells)",
-                   md([{"theta": k, **quality(th[test], pans[test], C)} for k, th in thetas.items()])]
+                   md([{"theta": k, **v} for k, v in lq["player"].items()])]
 
-    sets = {"popularity": targets(test, sl, ecfg["gamma_sim"], n, tseed, True),
-            "uniform": np.repeat(test, c) if (c := ecfg.get("census")) else targets(test, sl, 0, n, tseed, False)}
+    if (ts := ecfg.get("target_split", "test")) not in ("test", "tune"):
+        raise ValueError(f"eval.target_split {ts!r}: test | tune")
+    pool = tune if ts == "tune" else test  # tune: entities theta was never selected on (05 selection-bias check)
+    sets = {"popularity": targets(pool, sl, ecfg["gamma_sim"], n, tseed, True),
+            "uniform": np.repeat(pool, c) if (c := ecfg.get("census")) else targets(pool, sl, 0, n, tseed, False)}
     pc: dict[str, Any] = ecfg.get("primary") or {}
     contrasts = [(str(a), str(b)) for a, b in list[list[str]](pc.get("contrasts") or [])]
     if missing := {k for x in contrasts for k in x} - set(systems):
@@ -547,12 +553,13 @@ def main(argv: list[str]) -> None:
     prov = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(), "study": args.study,
             "corpus": mcfg["corpus_dir"], "llm": ", ".join(srcs), "sim": sim_desc, "theta_sha256": theta_sha,
             "split_sha256": manifest["split_sha256"], "seeds": f"split {seed}, target {tseed}, response {rseed}",
-            "full_from": ecfg.get("full_from"), "shared_sim_allowed": leak, **({"pins": pinned} if pinned else {})}
+            "full_from": ecfg.get("full_from"), "target_split": ts, "shared_sim_allowed": leak,
+            **({"pins": pinned} if pinned else {})}
     (run_dir / "split.json").write_text(rows_json(manifest))
     (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "provenance": prov, "tuned": {
         "gamma": best["gamma"], "tau_guess": best["tau_guess"]}}, sort_keys=False))
     (run_dir / "metrics.json").write_text(rows_json({"provenance": prov, "tuning": grid, "test": rows,
-                                                     "primary": prim, "scaling": scale}))
+                                                     "primary": prim, "scaling": scale, "label_quality": lq}))
     tr = pl.concat(frames)
     tr.with_columns(target_qid=pl.Series(qids).gather(tr["target"])).write_parquet(run_dir / "artifacts/traces.parquet")
     cols = ("targets", "rho", "system", "success", "success_ci", "questions_all", "questions", "diff_vs_full",

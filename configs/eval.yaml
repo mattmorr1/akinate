@@ -1,6 +1,7 @@
 # Simulated-player evaluation (planning/02 §5). Model knobs come from model.yaml; tuned ones are overridden here.
 seed: 0                   # entity split (tuning/test) and the reliability fit's split: changing it changes theta's fit
 seeds: {target: 0, response: 0}  # target draws; answer/category noise keyed by (response, attempt, target, question)
+target_split: test        # target pool: test | tune (05 selection-bias check: theta was chosen on test, never tune)
 census: null              # k: uniform targets = every test entity k times (finalist census, 03); null = n_games draws
 fixed: null               # {gamma, tau_guess}: skip the tuning grid (sensitivity studies must not retune per arm)
 n_games: 1000             # per condition; arms share targets and keyed noise draws
@@ -50,6 +51,7 @@ guesser:                  # LLM asker baselines (E-05, 05 J8) vs the granite pla
     - {name: B2 prior only, prior_only: true}
     - {name: B3 hard elimination, hard: true}
     - {name: B4 half-split question, policy: half}
+  live_engines: [Full, qwen-only theta]  # `guesser live`: these engines on the free games' targets, live player answers
   agree_cells: 2000       # `guesser agree`: live one-question player vs its dense labels (J9)
   workers: 4
   max_retries: 10         # jittered backoff capped at 60 s

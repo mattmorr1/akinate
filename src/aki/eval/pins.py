@@ -10,10 +10,12 @@ from typing import Any
 
 import httpx
 import numpy as np
+import polars as pl
 import pyarrow.parquet as pq
 import yaml
 
 from aki import config
+from aki.model.prior import log_prior
 from aki.net import request_json
 
 PINS = "configs/canonical.yaml"
@@ -62,6 +64,28 @@ def bundle_knobs(bundle: str, corpus: Path, exclude: list[str]) -> dict[str, flo
         raise RuntimeError(f"model.yaml exclude_questions differ from {bundle}'s {len(m['excluded_questions'])}")
     tuned = yaml.safe_load((config.ROOT / m["source_run"] / "config.yaml").read_text())["tuned"]
     return {"gamma": float(tuned["gamma"]), "tau_guess": float(m["engine"]["tau_guess"])}
+
+
+def bundle_drift(bundle: str, mcfg: dict[str, Any], knobs: dict[str, float], study: str | None) -> list[str]:
+    """What of Full's engine, C and log prior differs from the bundle's (model.yaml can drift from a frozen manifest).
+    Engine keys the study overlay sets on purpose (budgets) are exempt."""
+    b, m = config.ROOT / bundle, json.loads((config.ROOT / bundle / "manifest.json").read_text())
+    over: dict[str, Any] = yaml.safe_load((config.ROOT / study).read_text()) if study else {}
+    sm: dict[str, Any] = over.get("model") or {}
+    own = set[str](sm.get("engine") or {})
+    eng, me = {**mcfg["engine"], "tau_guess": knobs["tau_guess"]}, m["engine"]
+    bad = [f"engine.{k}" for k in sorted(set(eng) | set(me)) if k not in own and eng.get(k) != me.get(k)]
+    bad += [] if np.allclose(mcfg["emission"]["C"], m["C"]) else ["C"]
+    ents = pl.read_parquet(config.ROOT / mcfg["corpus_dir"] / "entities.parquet")
+    if pl.read_parquet(b / "entities.parquet")["qid"].to_list() != ents["qid"].to_list():
+        return [*bad, "entities"]
+    lp = log_prior(ents["sitelinks"].to_numpy().astype(np.float64), knobs["gamma"], mcfg["prior"]["epsilon"])
+    return bad + ([] if np.array_equal(lp, np.load(b / "log_prior.npy")) else ["log_prior"])
+
+
+def check_bundle(bundle: str, mcfg: dict[str, Any], knobs: dict[str, float], study: str | None) -> None:
+    if bad := bundle_drift(bundle, mcfg, knobs, study):
+        raise RuntimeError(f"Full is not {bundle}: {bad} differ from its manifest (model.yaml drifted or re-pin)")
 
 
 def manifest_blobs(models: Path, tag: str) -> set[str]:

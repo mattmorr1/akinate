@@ -1,0 +1,25 @@
+# 05 selection-bias check: paper-canonical's systems on the 476 tuning entities. v6 theta was chosen on test-split
+# games; these entities only set the (flat) gamma x tau grid. Fitted C and DS fit on tuning cells: read those as in-sample.
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every target-pool entity once per replicate
+  bootstrap: 10000
+  stack: []
+  target_split: tune
+  t_max: [20, 25]
+  ensemble: [llm, llm_b]
+  theta_variants:              # v4 -> v6 ladder (05 §6.1) and leave-one-family-out; raw map unless reliability: true
+    - {name: Calibrated c, map: calibrated, reliability: false}
+    - {name: DS (4 sources), reliability: true}
+    - {name: DS qwen+judge, drop: [llm_b, llm_c], reliability: true}   # v4-style theta without llama annotators
+    - {name: Raw qwen+judge, drop: [llm_b, llm_c]}
+    - {name: -llama (qwen+gemma+judge), drop: [llm_b]}
+    - {name: -gemma (qwen+llama+judge), drop: [llm_c]}
+    - {name: -qwen (llama+gemma+judge), drop: [llm]}
+    - {name: -judge, drop: [claude]}
+    - {name: qwen-only theta, drop: [llm_b, llm_c, claude]}            # single-family engine for the RQ1 pairing
+  reference: [data/bundles/v4, {path: data/bundles/v4, knobs: full, name: v4 theta @ v6 knobs}]
+  primary:                     # P1-P4 replicated on held-out entities (exploratory, not in the Holm family)
+    {targets: popularity, rho: 0.1, contrasts: [[Full, v4 bundle], [Full, B4 half-split question],
+                                                [Full, DS (4 sources)], [Full, B3 hard elimination]]}

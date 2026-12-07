@@ -2,8 +2,10 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+import polars as pl
 import pytest
 
 from aki import config
@@ -70,3 +72,25 @@ def test_digests_check_manifest_blobs(monkeypatch: pytest.MonkeyPatch, tmp_path:
         pins.digests("http://x", {"qwen3:8b": ["w", "other"]}, tmp_path)
     with pytest.raises(RuntimeError, match="does not serve"):
         pins.digests("http://x", {"granite3.3:8b": []}, tmp_path)
+
+
+def test_bundle_drift_engine_c_prior_and_study_exemption(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(config, "ROOT", tmp_path)
+    for d in ("b", "c"):
+        (tmp_path / d).mkdir()
+        pl.DataFrame({"qid": ["Q1", "Q2"], "sitelinks": [10, 100]}).write_parquet(tmp_path / d / "entities.parquet")
+    C = [[0.1, 0.9], [0.9, 0.1]]
+    eng: dict[str, float] = {"t_max": 30, "tau_guess": 0.8}
+    mcfg: dict[str, Any] = {"engine": {**eng, "tau_guess": 0.9}, "emission": {"C": C}, "prior": {"epsilon": 0.05},
+                            "corpus_dir": "c"}
+    np.save(tmp_path / "b/log_prior.npy", pins.log_prior(np.array([10.0, 100.0]), 0.7, 0.05))
+    (tmp_path / "b/manifest.json").write_text(json.dumps({"engine": eng, "C": C}))
+    knobs = {"gamma": 0.7, "tau_guess": 0.8}
+    assert pins.bundle_drift("b", mcfg, knobs, None) == []
+    assert pins.bundle_drift("b", mcfg, {**knobs, "gamma": 0.0}, None) == ["log_prior"]
+    short = {**mcfg, "engine": {**mcfg["engine"], "t_max": 20}, "emission": {"C": [[0.2, 0.8], [0.8, 0.2]]}}
+    assert pins.bundle_drift("b", short, knobs, None) == ["engine.t_max", "C"]
+    (tmp_path / "s.yaml").write_text("model: {engine: {t_max: 20}}\n")
+    assert pins.bundle_drift("b", short, knobs, "s.yaml") == ["C"]
+    with pytest.raises(RuntimeError, match="not b"):
+        pins.check_bundle("b", short, knobs, None)
