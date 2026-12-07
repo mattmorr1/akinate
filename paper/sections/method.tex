@@ -31,7 +31,7 @@ A missing claim, however, does \emph{not} make the cell \emph{no}: Wikidata omit
 Of 104{,}990 cells that templates cover, Wikidata decides 26{,}212 and leaves 78{,}778 open.
 
 \paragraph{LLM labels.}
-Three open-weight LLMs, run locally, label every one of the $1{,}585\times335=190{,}440$ cells: qwen3:8b \citep{qwen3}, llama3.1:8b \citep{llama3} and gemma2:9b \citep{gemma2}.
+Three open-weight LLMs, run locally, label every one of the 190{,}440 cells where a question applies to the entity's category: qwen3:8b \citep{qwen3}, llama3.1:8b \citep{llama3} and gemma2:9b \citep{gemma2}.
 Each sees the entity's name, short description and category with a batch of questions, and answers with one of the five options as ``a typical well-informed adult player'' would. None of the 571{,}320 answers failed to parse.
 A Claude judge also blind-labeled 8{,}990 cells on 20 questions that the audit flagged as high-disagreement.
 \autoref{tab:labels} shows that the labelers use the hedged answers very differently: gemma2 answers \textsc{probably not} on 46\% of cells, while llama3.1 almost never hedges.

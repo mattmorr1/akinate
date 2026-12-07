@@ -1,213 +1,153 @@
 \section{Results}\label{sec:results}
-Apart from the LLM-asker comparison that opens \autoref{sec:rq1}, all numbers in \autoref{sec:rq1}--\ref{sec:rq4} come from the primary setting of \autoref{sec:protocol}: the frozen v6 system and its variants, 1{,}000 test games per condition against the independent granite3.3 player.\footnote{Runs \run{train/runs/2026-11-29-eval-full-v5-cand} (bundle v6 and its arms) and, for the Dawid--Skene comparison and corpus sizes, \run{2026-11-29-eval-full-ens3} and \run{2026-11-27-eval-full-corpus-size}. All use the same split, player, targets and noise keys.}
+All numbers come from the setting of \autoref{sec:protocol}: the frozen v6 system and its variants against the independent granite3.3 player, five replicates of 1{,}000 test games per condition (5{,}000 games per point; 5{,}545 for uniform targets, which visit each test entity once per replicate).\footnote{Runs \run{train/runs/2026-12-06-eval-full-paper-canonical-r{1..5}}; LLM askers \run{2026-12-06-guesser-{free,bank}-qwen3_{8b,32b}-r*}; strict caps, category, leakage and player arms \run{2026-12-06-eval-full-paper-{cap20,cap30,cat-sim*,leak-llama,a2-*}}. Every arm shares the split, player, targets and noise keys. \autoref{tab:full-v6} lists every system in every condition.}
 Unless stated, targets are popularity-weighted and $\rho=0.1$.
-A difference ``$+x$ points'' always means our design choice minus its alternative, measured on the same games.
+A difference ``$+x$ points'' always means our design choice minus its alternative, measured on the same games, with a 95\% target-clustered bootstrap interval in brackets.
 
 \subsection{RQ1: Can a small Bayesian guesser beat a plain LLM?}\label{sec:rq1}
 
-\begin{table}[t]
-\centering\small
-\caption{\textbf{RQ1, the bar to beat.} An LLM playing the asker (qwen3:8b, temperature 0) against the Bayesian engine \emph{as it was on 2026-11-03}, on the same 100 test targets per condition, $\rho=0$, 20 questions plus 5 per rejected guess, 3 guesses. Player: llama3.1:8b answering one question at a time from the article. This is \emph{not} the v6 system or the granite player; see text. Runs \run{2026-11-03-guesser-free} and \run{-bank}.}
-\label{tab:guesser}
-\begin{tabular}{@{}llllr@{}}
-\toprule
-Asker & Pop.\ success [95\% CI] & Uniform success & Questions/game & vs engine\\
-\midrule
-qwen3:8b, writes its own questions & .05 [.022, .112] & .05 & $\approx$13 & McNemar $p<10^{-5}$\\
-qwen3:8b, picks from our question bank & .04 [.016, .098] & .01 & $\approx$22 & McNemar $p<10^{-5}$\\
-Bayesian engine, 2026-11-03 version & .36 [.273, .458] & .30 & -- & --\\
-\bottomrule
-\end{tabular}
-\end{table}
+\begin{figure}[t]
+\centering
+\input{figures/plot_hero}\\[2pt]
+\pgfplotslegendfromname{heroleg}
+\caption{\textbf{RQ1.} Success as answer noise grows, for our engine, the classical baselines and qwen3 playing the asker itself. Bands are 95\% target-clustered intervals. Engine points pool 5{,}000 games (5{,}545 uniform); asker points pool 400 games (800 for qwen3:8b free text). B2, which guesses without asking, wins under 1\% everywhere and is omitted.}
+\label{fig:hero}
+\end{figure}
 
-\paragraph{Against an LLM asker.}
-\autoref{tab:guesser} answers the headline question on identical games: the Bayesian engine won 36\% of popularity-weighted games and 30\% of uniform ones, while the LLM won at most 5\% in either mode. Every difference is significant (McNemar $p<10^{-5}$).
-The LLM used all three guesses in 97\% or more of its games.
-Giving it our bank did not help, because it picks bank questions without tracking which candidates remain; a bank is only useful together with a belief over candidates.
+\paragraph{The same LLM is a good labeler and a bad asker.}
+\autoref{fig:hero} answers the headline question.
+qwen3:8b, asked to play the asker with our question bank, wins 2.0\% of games at $\rho=0.1$. Our engine, using a $\theta$ built from qwen3:8b's labels alone and nothing else, wins 63.7\% of the same games: $+61.8$ points [56.1, 67.1], a predeclared primary contrast (Holm $p<0.001$).
+Both sides read the same answer table, so the gap is the search, not the knowledge.
+Letting qwen3:8b write its own questions does not help (4.6\%): it ends games after 12.7 questions by spending all three guesses, which it does in 97\% of its games, instead of narrowing the field first.
+With the bank it asks more (21.5 questions) but still guesses in 99\% of games without tracking which candidates remain. A bank is only useful together with a belief over candidates.
 
-Three caveats bound what this comparison shows.
-\emph{(i) It is old.} It ran once, on 2026-11-03, before most of the work in this paper. The engine then used a $\theta$ built from Wikidata facts and qwen3 labels alone (through the calibrated map), a 20-question budget and a single-question article player, and it was far weaker than v6. We did not re-run the LLM asker against the granite player, so there is no like-for-like comparison with v6: the 7-fold gap compares the LLM with our \emph{earliest} working engine.
-\emph{(ii) The simulator family.} The player was llama3.1:8b. At the time llama3.1 was not a source of the engine's $\theta$, whose LLM labels came only from qwen3, the same model that played the LLM asker, so neither side shared the player's family. Today llama3.1 is one of v6's labelers, so repeating the comparison with that player would favor our engine through the leakage described in \autoref{sec:robust}; that is one reason the rest of this paper uses the independent granite player.
-\emph{(iii) Small and narrow.} It used 100 targets per condition, no injected noise, and one 8B asker. A much larger LLM would likely do better, and we did not test one.
-Within those limits the result is lopsided enough to be informative: an LLM that labels cells well (\autoref{sec:rq3}) plays the asker badly, and the rest of the work is about turning those labels into a guesser.
+\paragraph{A 4$\times$ larger asker narrows the gap but degrades faster.}
+qwen3:32b, writing its own questions, is the strongest LLM asker we ran: 29.2\% at $\rho=0$, 20.5\% at $\rho=0.1$ and 13.0\% at $\rho=0.2$, still 42.5 points [35.0, 49.6] below the qwen3-only engine on the same games.
+It keeps only 45\% of its noise-free success at $\rho=0.2$; the full engine keeps 82\% (79.7\% $\to$ 65.0\%).
+An LLM reading a transcript takes a wrong answer at face value, while the engine's soft update lets later answers outvote it.
+On uniform targets the 32b asker starts higher (34.0\%) but falls faster, to 11.5\%.
+One caveat applies to the free-text askers: they heard the live granite player, while the engines read granite's dense answer table, which agreed exactly with live answers on 81\% of cells in our pilot. The bank comparison has no such gap, and it is the one we test.
 
 \paragraph{The final system.}
-
-\begin{table}[t]
-\centering\small
-\caption{\textbf{RQ1.} Success of the final system and the baselines (1{,}000 test games per cell). Brackets are 95\% intervals: Wilson for success, paired target-clustered bootstrap for $\Delta$. $\Delta$ is the baseline minus Full on identical games at pop $\rho=0.1$, and $\bar q$ is mean questions per game in that condition.}
-\label{tab:headline}
-\begin{tabular}{@{}lllllrr@{}}
-\toprule
-& \multicolumn{3}{c}{Popularity targets, noise $\rho=$} & Uniform & & \\
-\cmidrule(lr){2-4}
-System & 0 & 0.1 & 0.2 & $\rho=0.1$ & $\Delta$ vs Full [95\% CI] & $\bar q$\\
-\midrule
-\textbf{Full} (soft update, EIG, v6 $\theta$) & \textbf{.790} & \textbf{.727} [.699, .754] & \textbf{.659} & \textbf{.727} & -- & 30.9\\
-B4 half-split question & .757 & .699 [.670, .727] & .595 & .680 & $-.028$ [$-.048$, $-.009$] & 33.6\\
-B3 hard elimination & .683 & .534 [.503, .565] & .396 & .534 & $-.193$ [$-.227$, $-.161$] & 19.5\\
-B0 random question & .154 & .130 [.111, .152] & .096 & .101 & $-.597$ [$-.634$, $-.557$] & 39.4\\
-B2 prior only, no questions & .003 & .003 [.001, .009] & .002 & .002 & $-.724$ [$-.757$, $-.689$] & 0.0\\
-\bottomrule
-\end{tabular}
-\end{table}
+The full v6 engine wins 79.7\% of games with no injected noise, 73.9\% at $\rho=0.1$ and 65.0\% at $\rho=0.2$, and almost as often on uniform targets (78.5, 72.5 and 63.7\%), so it does not rely on famous entities being easy.
+Guessing the most popular entity without asking (B2) wins 0.5\% and asking random questions (B0) wins 13.1\%: nearly all of the performance comes from choosing questions and updating beliefs, not from the prior.
+Combining four label sources buys a further 7.8 points over qwen3 alone [5.8, 9.8] (\autoref{sec:rq3}).
 
 \begin{figure}[t]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}\centering\input{figures/plot_rho}
-\caption{\textbf{RQ1.} Success as answer noise grows. Error bars are Wilson 95\% intervals for Full.}\label{fig:rho}
+\begin{subfigure}[t]{0.52\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_frontier}}
+\caption{\textbf{RQ1/2.} Success against mean questions per game. Bars: 95\% intervals. LLM askers stop early by guessing, not by knowing.}\label{fig:frontier}
 \end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\textwidth}\centering\input{figures/plot_cumulative}
-\caption{\textbf{RQ2.} Share of games won by each question count ($\rho=0.1$). Jumps at 30, 35 and 40 are the forced guesses.}\label{fig:cum}
+\begin{subfigure}[t]{0.46\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_cumulative}}
+\caption{\textbf{RQ2.} Share of games won by each question count. Jumps at 30, 35 and 40 are the forced guesses.}\label{fig:cum}
 \end{subfigure}
-\caption{Success against noise and over the course of a game (popularity targets, 1{,}000 games per point).}
-\label{fig:headline}
+\caption{The cost of a win in questions (popularity targets, $\rho=0.1$).}
+\label{fig:cost}
 \end{figure}
-
-After the work described in \autoref{sec:method}, \autoref{tab:headline} shows that the frozen v6 system, now against the independent granite player, identifies the target in 72.7\% of games at 10\% answer noise, 79.0\% with no injected noise and 65.9\% at 20\%.
-It wins as often on uniform targets (72.7\%) as on popularity-weighted ones, so it is not relying on famous entities being easy to guess.
-Guessing the most popular entity in the category, without questions (B2), wins 0.3\% of games, and asking random questions (B0) wins 13.0\%.
-Nearly all of the performance therefore comes from asking good questions and updating beliefs well, not from the popularity prior.
-
-\autoref{fig:rho} shows how gracefully the system degrades.
-Success falls about 6.5 points per additional 10\% of randomized answers.
-Hard elimination (B3) falls more than twice as fast, from 68.3\% to 39.6\%, because each randomized answer can delete the target.
-At $\rho=0.2$ one answer in four or five is random, yet the soft-updating engine still wins two games in three.
-The same plot shows our previous release (v4) and the calibrated-map variant below Full at every noise level; \autoref{sec:rq3} explains why.
-
 
 \subsection{RQ2: What does the engine buy?}\label{sec:rq2}
 
-\begin{table}[t]
-\centering\small
-\caption{\textbf{RQ2 and RQ3.} What each design choice buys. Every row is a paired comparison on the same 1{,}000 games (pop, $\rho=0.1$, granite player). ``Buys'' is Full minus the alternative in points, with a 95\% target-clustered bootstrap interval; positive means our choice is better. Gray rows are choices that did \emph{not} measurably help.}
-\label{tab:ledger}
-\begin{tabular}{@{}lllr@{}}
-\toprule
-Our choice & Alternative (its success) & Buys, points [95\% CI] & $\bar q$ alt.\ $-$ ours\\
-\midrule
-\multicolumn{4}{@{}l}{\textit{(a) Engine}}\\
-Soft Bayesian update & hard elimination, B3 (.534) & $+19.3$ [$+16.1$, $+22.7$] & $-11.4$\\
-EIG question choice & random questions, B0 (.130) & $+59.7$ [$+55.7$, $+63.4$] & $+8.4$\\
-EIG question choice & half-split questions, B4 (.699) & $+2.8$ [$+0.9$, $+4.8$]$^{a}$ & $+2.7$\\
-30-question budget & 25 questions (.714) & $+1.3$ [$-0.2$, $+2.9$] & $-3.4$\\
-30-question budget & 20 questions (.696) & $+3.1$ [$+1.2$, $+5.1$] & $-6.9$\\
-\rowcolor{black!6}Popularity prior $\gamma=0.7$ & uniform prior $\gamma=0$ (.737) & $-1.0$ [$-2.5$, $+0.5$] & $+0.1$\\
-\rowcolor{black!6}Hand-set answer model $C$ & $C$ fitted to tuning games (.710) & $+1.7$ [$-0.7$, $+3.9$] & $+0.1$\\
-\midrule
-\multicolumn{4}{@{}l}{\textit{(b) Knowledge base $\theta$}}\\
-v6 $\theta$ (3 LLMs + judge, averaged) & v4 $\theta$ (1 LLM + judge, Dawid--Skene) (.644) & $+8.3$ [$+5.0$, $+11.6$]$^{b}$ & $-0.7$\\
-Plain average (raw map) & Dawid--Skene, same 4 sources (.687) & $+4.0$ [$+0.9$, $+6.9$]$^{c}$ & --\\
-Plain average (raw map) & calibrated answer map (.693) & $+3.4$ [$+0.6$, $+6.0$] & $+0.8$\\
-\rowcolor{black!6}3 LLMs + judge & qwen3 + llama3.1 only (.712) & $+1.5$ [$-0.8$, $+3.6$] & $-1.4$\\
-\rowcolor{black!6}With judge labels & without (.725) & $+0.2$ [$-0.9$, $+1.4$] & $0.0$\\
-\rowcolor{black!6}282 audited questions & all 335 questions (.730) & $-0.3$ [$-2.7$, $+2.0$] & $-1.1$\\
-\bottomrule
-\multicolumn{4}{@{}l@{}}{\scriptsize $^{a}$Predeclared primary contrast, Holm $p=0.020$. $^{b}$v4 also excluded 43 rather than 53 questions. $^{c}$From \run{2026-11-29-eval-full-ens3}, primary, Holm $p=0.006$.}
-\end{tabular}
-\end{table}
+\begin{figure}[t]
+\centering
+\input{figures/plot_forest}
+\caption{\textbf{RQ2 and RQ3.} What each design choice buys: our choice minus the alternative on the same 5{,}000 games (pop, $\rho=0.1$), with 95\% target-clustered intervals and the difference in points at right. Blue: our choice is better (interval clear of 0). Gray: equivalent within the shaded $\pm2$-point margin (TOST, 90\% interval) and not significant. Orange: neither. No alternative is significantly better than our choice.}
+\label{fig:forest}
+\end{figure}
 
-\autoref{tab:ledger}a ranks the engine's parts.
+\autoref{fig:forest}a ranks the engine's parts.
 
 \paragraph{Soft updating is the largest single choice.}
-Replacing Bayes' rule with elimination costs 19.3 points.
-Elimination looks efficient, since its games end after 19.5 questions instead of 30.9, but it ends them early because a single wrong answer has deleted the target.
+Replacing Bayes' rule with elimination (B3) costs 19.8 points [17.9, 21.7] (Holm $p<0.001$), and the cost grows with noise, from 11.5 points at $\rho=0$ to 25.6 at $\rho=0.2$ (\autoref{fig:hero}): elimination loses 28.8 points over that range, the soft update 14.7.
+Elimination looks efficient in \autoref{fig:frontier}, ending games after 19.1 questions instead of 30.7, and \autoref{fig:cum} shows it winning more games early. It ends them early because a single wrong answer has deleted the target, after which it cannot recover.
 In the example game of \appendixautorefname~\ref{app:game}, the player wrongly says Bill Gates is not alive. Bill Gates drops from rank 12 to rank 193, and 13 answers later he is the most probable entity again. Elimination would have lost that game at question 2.
 
-\paragraph{EIG helps, but less than one might expect.}
-EIG beats random questions by 59.7 points, so choosing questions matters enormously.
-Against the simpler half-split rule, which asks the question closest to a 50/50 \emph{yes} chance, EIG wins by only 2.8 points and uses 2.7 fewer questions per game.
-The gap widens with noise, from 3.3 points at $\rho=0$ to 6.4 at $\rho=0.2$ (\autoref{tab:headline}), plausibly because EIG's second term steers away from questions whose labels are uncertain, where a noisy answer does the most harm.
-Half-splitting is a strong baseline because, with mostly low-probability questions, the question nearest 50\% is usually also near the top in EIG.
+\paragraph{EIG beats half-splitting, most when questions are scarce.}
+EIG beats random questions by 60.8 points, so question choice matters enormously.
+Against the simpler half-split rule (B4), which asks the question closest to a 50/50 \emph{yes} chance, EIG wins by 4.0 points [2.8, 5.1] (Holm $p<0.001$) while asking 2.6 fewer questions.
+The gap widens with noise, from 2.4 points at $\rho=0$ to 5.1 at $\rho=0.2$, plausibly because EIG's second term steers away from questions whose labels are uncertain, where a noisy answer does the most harm.
+It also widens as the budget tightens. With a strict cap and no extra questions after a wrong guess, EIG leads by 8.8 points [7.3, 10.4] at 30 questions and by 12.9 [11.1, 14.8] at 20.
+Half-splitting is strong with a generous budget because, among mostly low-probability questions, the one nearest 50\% is usually near the top in EIG too.
 
 \paragraph{The budget, not the guess threshold, decides most games.}
-\autoref{fig:cum} shows when games are won.
-Only 1.4\% are won by question 10 and 18.0\% by question 20.
-The forced guess at question 30 alone wins 21.1\% of games, and the forced guesses after the two rejected-guess extensions win another 13.0 and 8.5\%.
+\autoref{fig:cum} shows when games are won: 1.3\% by question 10, 19.1\% by question 20, and a further 21.7\% at the forced guess at question 30; the forced guesses after the two rejected-guess extensions win another 12.8 and 7.7\%.
 \autoref{fig:rank} shows why.
-After the category answer the median target sits at rank 245 of 1{,}585. EIG brings it to rank 30 after 5 answers, 7 after 10 and 1 after 20; half-splitting reaches 52, 17 and 3.
-So the target is usually at or near the top well before question 30, but its probability rarely reaches the 0.8 needed for a confident guess.
-This is the information limit from \autoref{sec:engine}: with $\theta$ clipped at $0.03/0.97$ and noisy answers, each answer is worth well under one bit, and look-alike entities (several American tech billionaires, for example) keep sharing the probability.
-Accordingly, cutting the budget from 30 to 20 questions costs 3.1 points while saving 6.9 questions per game. A shorter game is a reasonable product choice; it is not free.
+After the category answer the median target sits at rank 258 of 1{,}585. EIG brings it to rank 32 after 5 answers, 7 after 10 and 1 after 20; half-splitting reaches 55, 16 and 3.
+The target is usually at or near the top well before question 30, but its probability rarely reaches the 0.8 needed for a confident guess.
+This is the information limit of \autoref{sec:engine}: with $\theta$ clipped at $0.03/0.97$ and noisy answers, each answer is worth well under one bit, and look-alike entities keep sharing the probability.
+Cutting the budget from 30 to 20 questions costs 3.8 points while saving 6.8 questions per game; cutting it to 25 costs 1.0, which is within the $\pm2$-point margin. A shorter game is a reasonable product choice, but it is not free.
+
+\paragraph{The tuned settings barely matter.}
+The tuning grid was flat, and its choices are small at test time.
+The popularity prior ($\gamma=0.7$) beats a uniform prior by 0.8 points [0.2, 1.4], which is significant but equivalent to zero within $\pm2$ points.
+An answer model $C$ fitted by EM to simulated answers loses 1.6 points at $\rho=0.1$ but \emph{wins} 1.8 at $\rho=0$ and loses 6.9 at $\rho=0.2$ (\autoref{tab:full-v6}). The fitted channel learned the simulator's habits: granite almost never says \textsc{probably}, so the fitted model nearly removes that answer and becomes brittle when answers are wrong. We kept the hand-set channel.
+
+\subsection{RQ3: What does the knowledge base buy?}\label{sec:rq3}
 
 \begin{figure}[t]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}\centering\input{figures/plot_rank}
-\caption{\textbf{RQ2.} Median rank of the true target in the engine's belief (0 = most probable; plotted as rank $+1$) after each answer. Pop, $\rho=0.1$; a solved game counts as rank 0.}\label{fig:rank}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\textwidth}\centering\input{figures/plot_corpus}
-\caption{\textbf{RQ4.} Prior truncated to the $n$ most popular entities ($\theta$ and bank unchanged). Covered success counts only games whose target is among the $n$. Bars: paired 95\% intervals.}\label{fig:corpus}
-\end{subfigure}
-\caption{(a) How fast each asker finds the target. (b) How accuracy and coverage trade off with corpus size. Both use the granite player.}
-\label{fig:trajectory}
+\input{figures/plot_waterfall}
+\caption{\textbf{RQ3.} Where the knowledge base's gain comes from (pop, $\rho=0.1$, 5{,}000 paired games per bar). Each step is a paired difference with its 95\% interval. (a) From the previous release to v6: first v6's prior, threshold and question set with v4's $\theta$, then v6's $\theta$. (b) Building v6's $\theta$: qwen3 and the judge combined by Dawid--Skene (DS), the same sources averaged, then gemma2 and llama3.1 added.}
+\label{fig:waterfall}
 \end{figure}
 
-\paragraph{Two principled additions did not help.}
-The tuning grid was flat: every combination of prior and threshold scored between 0.733 and 0.750 on tuning entities, within one Wilson interval.
-The popularity prior ($\gamma=0.7$) won that grid by a tie-break and is nominally 1.0 point \emph{worse} than a uniform prior on test.
-An answer model $C$ fitted by EM to simulated answers did not beat our hand-set one either. The fitted channel learned the simulator's habits: granite almost never says \textsc{probably}, so the fitted model nearly removes that answer, which would be wrong for human players who do use it. We kept the hand-set channel.
+\autoref{fig:forest}b and \autoref{fig:waterfall} show that the knowledge base moved results as much as any engine choice except soft updating.
 
-\subsection{RQ3: What does the knowledge base buy?}\label{sec:rq3}
-\autoref{tab:ledger}b shows that the knowledge base moved results as much as any engine choice except soft updating.
+\paragraph{v6 beats the previous release, mostly through $\theta$.}
+Our previous release (v4) built $\theta$ from qwen3 plus the judge, combined with Dawid--Skene, and ran the same engine algorithm. On the same games v6 wins 9.4 points more (Holm $p<0.001$), and it is ahead in all six noise and target conditions.
+\autoref{fig:waterfall}a splits that gain: v6's tuned prior, threshold and audited question set account for 3.2 points [1.9, 4.5], and the new $\theta$ for the remaining 6.2 [4.3, 8.0].
 
-\paragraph{More independent labelers, averaged.}
-Our previous release (v4) built $\theta$ from one LLM plus the judge, combined with Dawid--Skene. It runs the same engine algorithm. On the same games, v6 wins 8.3 points more, and it is ahead in all six noise and target conditions, by 6.6 to 10.1 points.
-Part of the gain is new labelers. Adding gemma2 to qwen3 and the judge reached 0.705 (a separate run on the same games), and adding llama3.1 as well gave 0.727.
-Every family carries some independent signal: removing the llama3.1 labels from v4 cost 4.2 points [1.8, 6.5] against this player.
-Two families alone (qwen3 + llama3.1) are within the interval of all four sources, so the third family is a modest, not decisive, addition.
-
-\paragraph{Plain averaging beats the principled combiners.}
-With all four sources, averaging mapped answers (\autoref{eq:rawmap}) beats two-coin Dawid--Skene by 4.0 points, a predeclared primary contrast, and by 4.0 to 6.3 points in all six conditions.
-Two-coin Dawid--Skene collapses \textsc{probably} onto \textsc{yes} and treats agreeing LLMs as independent evidence. When three LLMs agree, its posterior saturates at the clip, which over-sharpens exactly the cells where a human player would hesitate.
+\paragraph{Plain averaging beats the principled combiner.}
+With all four sources, averaging mapped answers (\autoref{eq:rawmap}) beats two-coin Dawid--Skene by 7.2 points (Holm $p<0.001$), and averaging beats DS even with only qwen3 and the judge (3.1 points [1.6, 4.7], \autoref{fig:waterfall}b).
+Two-coin Dawid--Skene collapses \textsc{probably} onto \textsc{yes} and treats agreeing LLMs as independent evidence. When three LLMs agree its posterior saturates at the clip, which over-sharpens exactly the cells where a player would hesitate.
 Averaging keeps hedges and disagreement as intermediate values of $\theta$.
 This matters most for gemma2, which hedges on more than half its cells (\autoref{tab:labels}): the average uses those hedges, and Dawid--Skene throws them away.
-The calibrated map also loses, by 3.4 points. It was fit with Wikidata-absent cells counted as \emph{no}, which pulls every LLM \textsc{yes} down to 0.6; that is the open-world mistake the system otherwise avoids.
+The calibrated map loses by 3.5 points. It was fit with Wikidata-absent cells counted as \emph{no}, which pulls every LLM \textsc{yes} down to 0.6; that is the open-world mistake the system otherwise avoids.
 A supervised stack, tested earlier, lost 4--7 points despite better cross-validated log-loss (\autoref{tab:negative}).
 
-\paragraph{The labels are good, and the judge does not matter.}
-Scored against held-out Wikidata facts, with no simulator involved, the v6 table has log-loss 0.475 and AUC 0.864 (\autoref{tab:labelq}), and it agrees with the granite player on 91.9\% of applicable cells.
-The Claude judge changes nothing in games ($+0.2$ points), because it covers only 20 questions.
-Similarly, restoring the 53 audited-out questions is a wash, plausibly because the duplicates and broken questions it removed were rarely chosen by EIG anyway.
+\paragraph{More labelers help, with diminishing returns.}
+Adding gemma2 to qwen3 and the judge buys 4.3 points [2.7, 6.0], and adding llama3.1 on top a further 2.6 [1.4, 3.9].
+Leaving out one family at a time costs 4.7 points for qwen3, 2.6 for llama3.1 and 1.1 for gemma2, the last inconclusive.
+The Claude judge changes nothing ($+0.2$ points, equivalent within $\pm2$), because it covers only 20 questions.
+Restoring the 53 audited-out questions costs 1.8 points: the duplicates and broken questions the audit removed occasionally win EIG's choice and waste a turn.
+Scored against held-out Wikidata facts, with no simulator involved, the v6 table has log-loss 0.475 and AUC 0.864 (\autoref{tab:labelq}).
 
 \subsection{RQ4: Where are the limits?}\label{sec:rq4}
 
-\paragraph{Corpus size.}
-\autoref{fig:corpus} restricts the prior to the $n$ most popular entities.
-A 100-entity game wins 94.7\% of the games whose target it covers, but it covers only 9.4\% of targets.
-At $n=1{,}200$ coverage is 83.0\% and covered success is 69.3\%.
-Covered success falls by 4.4 to 8.6 points per doubling of the corpus.
-Each doubling adds one bit to find, and at under one bit per answer this costs more than one extra question, so with a fixed budget accuracy must fall as the corpus grows.
-
-\paragraph{Which entities are hard.}
-People are the hardest category: at pop $\rho=0.1$ the system wins 65.7\% of people games, 81.6\% of places and 70.4\% of things (\autoref{tab:secondary}).
-People have the most look-alikes (same-era athletes, politicians or business leaders who share most attributes), and the LLMs are least accurate about them: qwen3's agreement with Wikidata facts is 0.639 on people versus 0.828 on places (\texttt{reports/label\_audit.md}).
-24.2\% of distinct test targets are never solved in any of their games, so the failures are concentrated on particular entities rather than spread evenly.
-
-\subsection{Robustness: other simulators and the leakage lesson}\label{sec:robust}
-Before settling on the granite player we evaluated with llama3.1:8b, which was also one of our labelers.
-This section condenses what those runs show; their tables are in \appendixautorefname~\ref{app:other}.
-
 \begin{figure}[t]
 \centering
-\input{figures/plot_simswap}
-\caption{The same six label constructions scored by two simulated players. Labels, split, targets and settings ($\gamma=0$, $\tg=0.8$) are fixed; only the player changes (pop, $\rho=0.1$, 1{,}000 test games per dot). Systems that use llama3.1 labels lose 8.1--10.7 points when the llama player is replaced by the independent granite player; systems without llama labels lose 2.8--5.7. Runs: \run{2026-11-25-eval-full-a1-*} (llama) and \run{2026-11-27-eval-full-granite}, \run{-a1-granite} (granite). DS = Dawid--Skene.}
-\label{fig:simswap}
+\begin{subfigure}[t]{0.49\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_rank}}
+\caption{\textbf{RQ2.} Median rank of the true target after each answer (0 = most probable, plotted as rank $+1$; a solved game counts as 0). Styles as in \autoref{fig:cum}.}\label{fig:rank}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_corpus}}
+\caption{\textbf{RQ4.} Prior truncated to the $n$ most popular entities ($\theta$ and bank unchanged). Covered success counts only games whose target is among the $n$. Bars: paired 95\% intervals. One replicate (1{,}000 games).}\label{fig:corpus}
+\end{subfigure}
+\caption{How fast the engine finds the target, and how accuracy trades against coverage (pop, $\rho=0.1$).}
+\label{fig:trajectory}
 \end{figure}
 
+\paragraph{Corpus size.}
+\autoref{fig:corpus} restricts the prior to the $n$ most popular entities.
+A 100-entity game wins 96.0\% of the games whose target it covers, but it covers only 10.1\% of targets.
+At $n=1{,}200$ coverage is 83.6\% and covered success is 77.5\%.
+Covered success falls by \CorpusDropMin{} to \CorpusDropMax{} points per doubling of the corpus.
+Each doubling adds one bit to find, and at under one bit per answer that costs more than one extra question, so with a fixed budget accuracy must fall as the corpus grows.
+
+\paragraph{Which entities are hard.}
+14.5\% of the distinct test targets drawn are never solved in any of their games, so failures concentrate on particular entities rather than spreading evenly.
+People have the most look-alikes (same-era athletes, politicians or business leaders who share most attributes), and the LLMs are least accurate about them: qwen3's agreement with Wikidata facts is 0.639 on people versus 0.828 on places (\texttt{reports/label\_audit.md}).
+
+\subsection{Robustness: the simulator}\label{sec:robust}
+
 \paragraph{A simulator must not share a model with the labelers.}
-Under the llama3.1 player, removing the llama3.1 labels from the v4 system cost 8.4 points; under the independent granite player the same ablation cost 4.2. \autoref{fig:simswap} shows the pattern across six label constructions: every system scores lower against granite, but those built on llama labels lose about 5 points more.
-About half of the apparent value of those labels was the simulator agreeing with its own family.
-The symptom was revealing: anchoring Dawid--Skene to Wikidata and dropping the llama labels gave the \emph{best} labels we measured against Wikidata facts (log-loss 0.472, AUC 0.868) and the \emph{worst} games under the llama player ($-9.2$ points).
-Labels that fit the facts better but play worse against one simulator are a sign that the simulator, not the game, is being learned.
-The same leak had made Dawid--Skene look better than averaging (by 2.8 points); against granite the gap vanished ($-0.4$ [$-2.9$, $2.2$]), and with four sources averaging won (\autoref{sec:rq3}).
-This is why every main result uses the independent player.
+llama3.1 is one of v6's labelers. Played by a llama3.1 player instead of granite, the same v6 engine wins 82.7\% rather than 73.9\%, and removing the llama3.1 labels costs 7.0 points [5.7, 8.4] instead of 2.6 [1.4, 3.9].
+About 4 of those 7 points are the simulator agreeing with its own family.
+Earlier, before granite, this leak had made Dawid--Skene look better than averaging and produced a telling symptom: the labels that fit Wikidata best played worst against the llama player (\autoref{fig:simswap} in \appendixautorefname~\ref{app:other}).
+Labels that fit the facts better but play worse against one simulator are a sign that the simulator, not the game, is being learned. This is why every main result uses the independent player.
 
-\paragraph{Labels dominate, and the player's numeric answers matter.}
-An oracle experiment (\autoref{fig:flip} in \appendixautorefname~\ref{app:other}) gives the engine a perfect $\theta$, copied from the player's own answers: it then wins every game at $\rho=0$. Flipping 2\% of cells costs about 15 points, and flipping 10\% leaves 43.9\%.
-An article-only player, which answers numeric thresholds by reading rather than from Wikidata, lowers success by 27 points on the same $\theta$ (for ``born before 1980'' it said yes on 19\% of cells, where Wikidata says 90\%).
-Our headline numbers thus depend on the hybrid player's numeric facts, which is a property of the simulator, not a claim about humans.
+\paragraph{The player's numeric answers matter.}
+An article-only player, which answers numeric thresholds (``born before 1950?'') by reading rather than from Wikidata, lowers success by 23.4 points [19.9, 26.9] on the same $\theta$ (1{,}000 paired games).
+Our headline numbers depend on the hybrid player's numeric facts, which is a property of the simulator, not a claim about people.
+With a perfect $\theta$ copied from an earlier player's own answers, the engine won every game at $\rho=0$, and flipping 2\% of cells cost about 15 points (\autoref{fig:flip}): label errors, not search, are the binding constraint.
 
-\paragraph{Engine findings from the earlier player.}
-With a strict 20-question cap and no extensions, EIG beat half-splitting by 8.4 points; at a strict 30 the gap was 1.1 and not significant. EIG matters most when questions are scarce.
-The category turn was neutral when the player named the category correctly 90\% of the time and cost 1.5--2.1 points when the player was right only 70\% of the time or at chance, so its 0.95 confidence is too high but not load-bearing. A hard category \emph{mask} was far worse: in games where the player named the wrong category it won 2\% versus 38\% without the mask.
-Discounting correlated threshold questions, a decaying guess threshold and a Bayes-risk stopping rule all failed to beat the simple rules (\autoref{tab:negative}).
+\paragraph{The category turn is safe.}
+Our engine trusts the opening category answer with confidence 0.95. Against a player who names the category correctly only 70\% of the time this costs nothing ($-0.1$ points [$-1.0$, $0.7$] versus ignoring it); against one at chance it costs 1.7 [0.9, 2.4]. The confidence is too high but not load-bearing.
+A hard category \emph{mask}, tested earlier, was far worse (\autoref{tab:negative}).
