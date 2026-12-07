@@ -5,6 +5,7 @@ cache_dir: data/raw/wikidata
 max_workers: 4            # WDQS etiquette: <= 4 concurrent requests
 max_retries: 6
 timeout_s: 65
+max_wait_s: 60            # ceiling on one retry sleep, Retry-After included
 batch_size: 200           # QIDs per VALUES block
 
 properties:               # grouped by how the value is read

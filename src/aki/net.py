@@ -27,12 +27,12 @@ def disk_cache(cache_dir: Path, key: str, fetch: Callable[[], Any]) -> Any:
 
 
 def backoff_s(resp: httpx.Response | None, attempt: int, cap: float = 60.0) -> float:
-    """Honor a numeric Retry-After; otherwise full-jitter exponential backoff bounded by cap."""
+    """Honor a numeric Retry-After up to cap; otherwise full-jitter exponential backoff bounded by cap."""
     ra = resp.headers.get("Retry-After", "") if resp is not None else ""
-    return float(ra) if ra.isdigit() else random.uniform(0, min(cap, 2.0**attempt))
+    return min(float(ra), cap) if ra.isdigit() else random.uniform(0, min(cap, 2.0**attempt))
 
 
-def request_json(http: httpx.Client, method: str, url: str, retries: int, **kw: Any) -> Any:
+def request_json(http: httpx.Client, method: str, url: str, retries: int, max_wait_s: float = 60.0, **kw: Any) -> Any:
     """Decoded JSON body. Retries transport errors, 429/5xx and MediaWiki's HTTP-200 {"error": ...} replies; other
     4xx raise at once."""
     for attempt in range(retries + 1):
@@ -49,5 +49,5 @@ def request_json(http: httpx.Client, method: str, url: str, retries: int, **kw: 
         except httpx.TransportError:
             if last:
                 raise
-        time.sleep(backoff_s(resp, attempt))
+        time.sleep(backoff_s(resp, attempt, max_wait_s))
     raise AssertionError("unreachable")
