@@ -1,4 +1,4 @@
-# 05 J1t: the gamma x tau_guess grid on the tuning split (theta pinned; knobs reported, not adopted).
+# J1t: the gamma x tau_guess grid on the tuning split (theta pinned; knobs reported, not adopted).
 eval:
   pins: configs/canonical.yaml
   bootstrap: 10000

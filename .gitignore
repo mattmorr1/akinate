@@ -10,3 +10,7 @@ data/*
 
 # train: run outputs are regenerable; notes and configs are tracked
 train/runs/*/artifacts/
+
+# design docs and generated reports stay local (archive/planning tag has the last tracked copy)
+planning/
+reports/

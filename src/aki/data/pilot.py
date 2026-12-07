@@ -1,4 +1,4 @@
-"""Corpus build shared by `make pilot` and `make corpus` (planning/01 §8): labels -> QIDs -> entities/facts/questions.
+"""Corpus build shared by `make pilot` and `make corpus`: labels -> QIDs -> entities/facts/questions.
 Every label choice is written to <interim_dir>/resolution.csv for review; pin bad picks with {label, qid} in config."""
 
 import csv
@@ -17,7 +17,7 @@ from aki.report import header, md
 
 HUMAN, DISAMBIG, CATEGORY_PAGE, TAXON = "Q5", "Q4167410", "Q4167836", "Q16521"
 EDITOR_NOTE = r"\s*(?:\([^()]*\bQ\d+\b[^()]*\)|,[^,]*\bQ\d+\b.*$)"  # "fruit, use Q13189 for the species"
-MINOR_BIRTH_YEAR = 2008  # 01 §2: exclude people born after this
+MINOR_BIRTH_YEAR = 2008  # exclude people born after this
 
 
 def accepts(category: str, classes: set[str], has_coord: bool, is_class: bool) -> bool:
@@ -122,7 +122,7 @@ def build(wd: Wikidata, picked: list[dict[str, Any]], cfg: dict[str, Any], wcfg:
           tmpl: list[dict[str, Any]], manual_qs: list[dict[str, Any]], prov: dict[str, str],
           title: str = "Pilot data card", cmd: str = "make pilot") -> None:
     """picked rows (category, search_label, qid, candidate_rank, pinned) -> entities/facts/questions + data card.
-    With cfg['closure'], P31/P106 values gain P279 ancestors (01 §5) for classes and template support."""
+    With cfg['closure'], P31/P106 values gain P279 ancestors for classes and template support."""
     out, interim = config.ROOT / cfg["out_dir"], config.ROOT / cfg["interim_dir"]
     interim.mkdir(parents=True, exist_ok=True)
     meta = labels(wd, [r["qid"] for r in picked])
@@ -139,7 +139,7 @@ def build(wd: Wikidata, picked: list[dict[str, Any]], cfg: dict[str, Any], wcfg:
     births = facts.filter(pl.col("pid") == "P569", pl.col("value_num") >= MINOR_BIRTH_YEAR + 1)
     if births.height:
         minors = ents.filter(pl.col("entity_id").is_in(births["entity_id"].implode()))["label"].to_list()
-        raise ValueError(f"minors in entity list (planning/01 §2): {minors}")
+        raise ValueError(f"minors in entity list: {minors}")
 
     closed = facts
     if cl := cfg.get("closure"):

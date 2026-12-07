@@ -1,6 +1,6 @@
 #!/bin/bash -l
-# Submit the 05 §7.1 DAG from a clean tagged checkout on an SCC login node: J0 pins -> CPU and GPU arrays -> JR reduce.
-# --dry-run prints the qsub lines; SCC_PROJECT must be set (env.sh). PILOT=1: E-13 lists, own runs dir, no reduce.
+# Submit the paper DAG from a clean tagged checkout on an SCC login node: J0 pins -> CPU and GPU arrays -> JR reduce.
+# --dry-run prints the qsub lines; SCC_PROJECT must be set (env.sh). PILOT=1: pilot lists, own runs dir, no reduce.
 # SUPPL=1: suppl- lists into the same runs dir, no reduce (set AKI_RUN_DATE to the main run's; REPO to its checkout).
 # MISSING=1: only tasks whose run dir under AKI_RUN_DATE lacks metrics.json (resubmit a partly failed array).
 # ONLY=cpu: drop the GPU lists (their tasks may still be running, so MISSING would duplicate them).

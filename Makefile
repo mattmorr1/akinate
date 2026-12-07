@@ -2,16 +2,16 @@ export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
 .PHONY: pilot corpus label label-b adjudicate theta stack audit articles player mine eval compare guesser infra bundle serve upload \
 	deploy test lint sast pins paper-eval paper-reduce paper-plots scc-stage scc-submit scc-pull
 
-pilot:  ## planning/01 §8 pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
+pilot:  ## pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot
 
-corpus:  ## 01 §3 full corpus -> data/processed/full/, reports/data_card.md
+corpus:  ## full corpus -> data/processed/full/, reports/data_card.md
 	uv run python -m aki.data.corpus
 
-label:  ## 02 §1 LLM labels (Ollama on matt-pc via `ssh -N -L 11435:127.0.0.1:11434 matt-pc`)
+label:  ## LLM labels (Ollama on matt-pc via `ssh -N -L 11435:127.0.0.1:11434 matt-pc`)
 	uv run python -m aki.labeling.runner llm
 
-label-b:  ## simulator LLM (02 §5)
+label-b:  ## simulator LLM
 	uv run python -m aki.labeling.runner llm_b
 
 stack:  ## supervised theta candidates: cross-validated log-loss on gold cells -> reports/stack.md
@@ -20,22 +20,22 @@ stack:  ## supervised theta candidates: cross-validated log-loss on gold cells -
 adjudicate:  ## blind judge CSV (configs/labeling.yaml adjudicate) -> labels_claude.parquet, a theta annotator
 	uv run python -m aki.labeling.adjudicate
 
-theta:  ## 02 §2 calibration + theta.npy, reports/calibration.md
+theta:  ## calibration + theta.npy, reports/calibration.md
 	uv run python -m aki.model.theta
 
 audit:  ## offline label audit (no LLM/network) -> reports/label_audit.md, data/interim/audit/questions.parquet
 	uv run python -m aki.labeling.audit
 
-articles:  ## E-04 enwiki article text per entity -> data/raw/wikipedia/ (player sim source; free, cached)
+articles:  ## enwiki article text per entity -> data/raw/wikipedia/ (player sim source; free, cached)
 	uv run python -m aki.data.wikipedia
 
-player:  ## E-04 dense player answers (Ollama on matt-pc, hours) -> labels_player.parquet; `sim: player` evals need it
+player:  ## dense player answers (Ollama on matt-pc, hours) -> labels_player.parquet; `sim: player` evals need it
 	uv run python -m aki.eval.player $(PLAYER)
 
 mine:  ## question mining: LLM proposals for look-alike clusters, ranked by in-cluster EIG -> data/interim/mine/
 	uv run python -m aki.labeling.mine
 
-eval:  ## 02 §5 simulated players, reports/eval.md; SLUG=x -> train/runs/<date>-eval-<corpus>-x/; STUDY=configs/studies/y.yaml
+eval:  ## simulated players, reports/eval.md; SLUG=x -> train/runs/<date>-eval-<corpus>-x/; STUDY=configs/studies/y.yaml
 	uv run python -m aki.eval.run $(SLUG) $(if $(STUDY),--study $(STUDY)) $(if $(REP),--rep $(REP))
 
 compare:  ## paired B - A on two eval runs' traces (same targets and noise keys): A=run_dir B=run_dir
@@ -45,15 +45,15 @@ guesser:  ## LLM asker vs the engine on the player sim: MODE=bank|free|agree [AS
 	uv run python -m aki.eval.guesser $(MODE) $(if $(STUDY),--study $(STUDY)) $(if $(ASKER),--asker $(ASKER)) \
 	  $(if $(REP),--rep $(REP))
 
-pins:  ## 05 E-06 verify configs/canonical.yaml (corpus, theta, bundles, label digests); refuses a dirty tree
+pins:  ## verify configs/canonical.yaml (corpus, theta, bundles, label digests); refuses a dirty tree
 	uv run python -m aki.eval.pins verify
 
-paper-eval:  ## 05 CPU arms locally, sequentially (jobs/scc/studies.txt); SCC runs the same list as an array
+paper-eval:  ## CPU arms locally, sequentially (jobs/scc/studies.txt); SCC runs the same list as an array
 	jobs/scc/expand.sh jobs/scc/studies.txt | while read -r s r; do \
 	  uv run python -m aki.eval.run --no-report --study configs/studies/$$s.yaml $$([ $$r = 0 ] || echo --rep $$r) \
 	  || exit 1; done
 
-paper-reduce:  ## 05 E-12 configs/paper.yaml claims from pooled runs -> paper/generated/{claims.json,macros.tex,diff.md}
+paper-reduce:  ## configs/paper.yaml claims from pooled runs -> paper/generated/{claims.json,macros.tex,diff.md}
 	uv run python -m aki.eval.paper
 
 paper-plots:  ## paper/figures/*.tex from the same pooled runs (AKI_RUN_DATE=<run date>)
@@ -62,11 +62,11 @@ paper-plots:  ## paper/figures/*.tex from the same pooled runs (AKI_RUN_DATE=<ru
 SCC_PROJECT ?= ds340
 SCC_BASE = /projectnb/$(SCC_PROJECT)/students/mattmorr
 TAG ?= paper-eval-v1
-scc-stage:  ## 05 E-11 git bundle of TAG, inputs and Ollama blobs -> SCC (needs `ssh -fN bu` open; SCC_PROJECT=...)
+scc-stage:  ## git bundle of TAG, inputs and Ollama blobs -> SCC (needs `ssh -fN bu` open; SCC_PROJECT=...)
 	SCC_PROJECT=$(SCC_PROJECT) TAG=$(TAG) SCC_DIR=$(SCC_DIR) jobs/scc/stage.sh
 
 SCC_DIR ?= akinate
-scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run; PILOT=1 E-13 pilot; SUPPL=1 suppl- arms; MISSING=1 gaps of AKI_RUN_DATE)
+scc-submit:  ## the paper DAG on SCC (ARGS=--dry-run; PILOT=1 pilot; SUPPL=1 suppl- arms; MISSING=1 gaps of AKI_RUN_DATE)
 	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM) PILOT=$(PILOT) SUPPL=$(SUPPL) MISSING=$(MISSING) ONLY=$(ONLY) AKI_RUN_DATE=$(AKI_RUN_DATE) \
 	  REPO=$(SCC_BASE)/$(SCC_DIR); $(SCC_BASE)/$(SCC_DIR)/jobs/scc/submit.sh $(ARGS)'
 
@@ -95,10 +95,10 @@ infra:  ## one-time GCP setup: APIs, Firestore, bundle bucket, least-privilege r
 	gcloud projects add-iam-policy-binding $(PROJECT) --condition None --role roles/run.builder --member \
 	  serviceAccount:$$(gcloud projects describe $(PROJECT) --format='value(projectNumber)')-compute@developer.gserviceaccount.com
 
-bundle:  ## A-02 frozen serving bundle -> data/bundles/$(VERSION)/ (theta + tuned knobs of $(RUN))
+bundle:  ## frozen serving bundle -> data/bundles/$(VERSION)/ (theta + tuned knobs of $(RUN))
 	uv run python -m aki.app.bundle $(VERSION) $(RUN)
 
-serve:  ## A-02 local server on :8080, games -> data/games/
+serve:  ## local server on :8080, games -> data/games/
 	AKI_BUNDLE=data/bundles/$(VERSION) uv run uvicorn --factory aki.app.server:from_env --port 8080 --reload
 
 upload:  ## copy a bundle to gs://$(BUCKET)/$(VERSION)/

@@ -1,4 +1,4 @@
-"""Class hierarchy closure (D-05, planning/01 §5): P279 ancestors up to depth 3, pruned of near-universal classes."""
+"""Class hierarchy closure: P279 ancestors up to depth 3, pruned of near-universal classes."""
 
 import polars as pl
 

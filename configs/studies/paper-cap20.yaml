@@ -1,4 +1,4 @@
-# 05 J3: EIG vs half-split vs random under a strict 20-question cap (no extension), on v6.
+# EIG vs half-split vs random under a strict 20-question cap (no extension), on v6.
 model:
   engine: {t_max: 20, extend: 0}
 eval:

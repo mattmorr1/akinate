@@ -1,4 +1,4 @@
-"""E-05: the LLM guesser obeys play()'s budget, bank mode constrains ids by schema, guesses match corpus labels."""
+"""LLM guesser: the guesser obeys play()'s budget, bank mode constrains ids by schema, guesses match corpus labels."""
 
 import json
 from pathlib import Path

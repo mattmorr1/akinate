@@ -1,4 +1,4 @@
-# 03 A3: reliability vs raw map, crossed with judge (claude) labels present / absent from sources and annotators.
+# reliability vs raw map, crossed with judge (claude) labels present / absent from sources and annotators.
 eval:
   fixed: {gamma: 0.0, tau_guess: 0.8}   # v4 knobs (train/runs/2026-11-15-eval-full-tmax30): no per-arm retuning
   reference: null

@@ -1,4 +1,4 @@
-"""A-02: strict replay, guess/reject flow, idempotent finish, forgery rejected. Synthetic bundle, no corpus."""
+"""Server: strict replay, guess/reject flow, idempotent finish, forgery rejected. Synthetic bundle, no corpus."""
 
 import json
 import uuid

@@ -1,4 +1,4 @@
-# 03 A5: EIG vs half-split vs random under a strict 30-question cap (no extension after a wrong guess).
+# EIG vs half-split vs random under a strict 30-question cap (no extension after a wrong guess).
 model:
   engine: {t_max: 30, extend: 0}
 eval:

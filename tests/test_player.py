@@ -1,4 +1,4 @@
-"""E-04: article lookup goes QID -> enwiki title -> extract; the player answers per cell, cached, rho slips."""
+"""Player: article lookup goes QID -> enwiki title -> extract; the player answers per cell, cached, rho slips."""
 
 import json
 from pathlib import Path

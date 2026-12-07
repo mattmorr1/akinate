@@ -1,4 +1,4 @@
-# 05 J2: success vs corpus size on v6 theta (the prior cut to the n most-linked entities).
+# success vs corpus size on v6 theta (the prior cut to the n most-linked entities).
 eval:
   pins: configs/canonical.yaml
   full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse

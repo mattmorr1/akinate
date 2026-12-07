@@ -1,4 +1,4 @@
-"""Eval runner (E-02, planning/02 §5, 03): tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
+"""Eval runner: tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
 Arms are paired by common random numbers: answer and category noise are keyed by (response seed, attempt, target)."""
 
 import argparse
@@ -392,7 +392,7 @@ def main(argv: list[str]) -> None:
     cat, pcs, eps = category_codes(ents), ecfg["p_cat_sim"], mcfg["prior"]["epsilon"]
 
     h_full = en.h_theta(full, C)
-    if fx := ecfg.get("fixed"):  # frozen knobs: sensitivity studies must not retune per arm (03 A2)
+    if fx := ecfg.get("fixed"):  # frozen knobs: sensitivity studies must not retune per arm
         grid, best = list[dict[str, Any]](), {"gamma": fx["gamma"], "tau_guess": fx["tau_guess"]}
     else:
         tune_tg = targets(tune, sl, ecfg["gamma_sim"], n, tseed, popular=True)
@@ -574,7 +574,8 @@ def main(argv: list[str]) -> None:
               f"q_all={r['questions_all']:.1f} d={r['diff_vs_full']:+.3f}")
     if args.no_report:
         return
-    (config.ROOT / "reports/eval.md").write_text("\n\n".join([
+    (rpt := config.ROOT / "reports/eval.md").parent.mkdir(parents=True, exist_ok=True)
+    rpt.write_text("\n\n".join([
         *header("Simulated-player evaluation", "make eval", prov),
         f"Entities: {len(tune)} tuning / {len(test)} test, stratified by category. {n} games per condition"
         + (f" ({c} attempts per test entity for uniform targets)" if (c := ecfg.get("census")) else "")

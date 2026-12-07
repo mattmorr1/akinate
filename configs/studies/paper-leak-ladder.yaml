@@ -1,4 +1,4 @@
-# 05 J7 figure: the six theta constructions of the simulator-swap figure under the llama player (a theta source), at v6
+# figure: the six theta constructions of the simulator-swap figure under the llama player (a theta source), at v6
 # knobs; the granite side is paper-canonical (same names, same keyed games). Declared leakage study.
 eval:
   pins: configs/canonical.yaml

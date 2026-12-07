@@ -1,4 +1,4 @@
-# 03 A2 arm: hybrid player, numeric slip 0.0. Same theta, knobs, targets and noise keys; compare runs with make compare.
+# arm: hybrid player, numeric slip 0.0. Same theta, knobs, targets and noise keys; compare runs with make compare.
 eval:
   fixed: {gamma: 0.0, tau_guess: 0.8}   # v4 knobs (train/runs/2026-11-15-eval-full-tmax30): no per-arm retuning
   reference: null

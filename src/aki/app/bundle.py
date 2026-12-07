@@ -1,4 +1,4 @@
-"""Serving bundle (A-02): theta, prior and tuned knobs of one eval run, frozen as data/bundles/<version>/.
+"""Serving bundle: theta, prior and tuned knobs of one eval run, frozen as data/bundles/<version>/.
 `make bundle VERSION=v4 RUN=train/runs/<run>`, then `make upload`. Versions are immutable."""
 
 import hashlib

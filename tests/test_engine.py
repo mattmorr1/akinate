@@ -1,4 +1,4 @@
-"""S-01 acceptance (planning/02 §3): belief invariants, EIG vs brute force, noise-free toy game."""
+"""Engine: belief invariants, EIG vs brute force, noise-free toy game."""
 
 import numpy as np
 import pytest

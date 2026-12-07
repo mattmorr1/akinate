@@ -18,7 +18,7 @@ nocuda() {  # an exclusive GPU already held by another context: SGE exit 99 requ
 IFS=, read -ra GPUS <<< "$CUDA_VISIBLE_DEVICES"
 HOSTS=() OLOGS=() OLLAMA_PIDS=()
 trap 'kill "${OLLAMA_PIDS[@]}" 2>/dev/null' EXIT
-for k in "${!GPUS[@]}"; do  # one at a time: concurrent discovery probes race on exclusive GPUs (E-13, scc-701)
+for k in "${!GPUS[@]}"; do  # one at a time: concurrent discovery probes race on exclusive GPUs
   HOSTS+=("127.0.0.1:$(python3 -c 'import socket; s = socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])')")
   OLOGS+=("$RUN_LOG/ollama-$JOB_ID-${SGE_TASK_ID:-0}-$k.log")
   CUDA_VISIBLE_DEVICES=${GPUS[k]} OLLAMA_HOST=${HOSTS[k]} "$OLLAMA_BIN" serve > "${OLOGS[k]}" 2>&1 &

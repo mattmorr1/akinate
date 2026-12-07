@@ -1,5 +1,5 @@
 """Question mining (`make mine`): an LLM proposes questions for look-alike clusters, ranked by in-cluster EIG. Output
-is for human review only; nothing enters the bank until pasted into configs/manual_questions.yaml (01 §2 screen)."""
+is for human review only; nothing enters the bank until pasted into configs/manual_questions.yaml."""
 
 import json
 import re

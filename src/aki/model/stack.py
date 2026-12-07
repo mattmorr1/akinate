@@ -194,6 +194,7 @@ def main() -> None:
     table = md(rows)
     n_gold = {s: int((c.src == i).sum()) for i, s in enumerate(GOLD)}
     out = config.ROOT / "reports/stack.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n\n".join([
         *header("Supervised theta: cross-validated log-loss on gold cells", "make stack",
                 {"config_hash": config.config_hash(sc), "git_sha": config.git_sha()}),

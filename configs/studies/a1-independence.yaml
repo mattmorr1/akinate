@@ -1,4 +1,4 @@
-# 03 A1: do reliability annotators sharing the simulator's model (llm_b, player) inflate Full? Sources [llm, claude] fixed.
+# do reliability annotators sharing the simulator's model (llm_b, player) inflate Full? Sources [llm, claude] fixed.
 eval:
   fixed: {gamma: 0.0, tau_guess: 0.8}   # v4 knobs (train/runs/2026-11-15-eval-full-tmax30): no per-arm retuning
   reference: null

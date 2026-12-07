@@ -1,4 +1,4 @@
-"""Paper reduce (planning/05 E-12): resolve every claim in configs/paper.yaml from pooled replicate runs to exactly one
+"""Paper reduce: resolve every claim in configs/paper.yaml from pooled replicate runs to exactly one
 value with a target-clustered CI, run the predeclared Holm and TOST families, and write paper/generated/."""
 
 import functools

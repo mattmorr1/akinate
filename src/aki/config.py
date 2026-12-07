@@ -1,4 +1,4 @@
-"""YAML config loading plus the provenance stamped onto every processed artifact (planning/00 §8)."""
+"""YAML config loading plus the provenance stamped onto every processed artifact."""
 
 import hashlib
 import json

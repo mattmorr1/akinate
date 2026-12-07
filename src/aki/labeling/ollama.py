@@ -1,4 +1,4 @@
-"""Ollama chat client (planning/02 §1): JSON-schema-constrained answers, disk-cached per (model digest, prompt)."""
+"""Ollama chat client: JSON-schema-constrained answers, disk-cached per (model digest, prompt)."""
 
 import json
 import os

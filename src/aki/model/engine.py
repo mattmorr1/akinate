@@ -1,4 +1,4 @@
-"""Game engine (S-01, planning/02 §3): Bayes update over entities, EIG question selection, guess policy. theta and C
+"""Game engine: Bayes update over entities, EIG question selection, guess policy. theta and C
 are fixed, so per-cell answer entropies are computed once and a turn is two mat-vecs, O(N·M)."""
 
 from dataclasses import dataclass

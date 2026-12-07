@@ -1,5 +1,5 @@
-# Manual boolean questions (planning/01 §6.2). group = template family (template_id).
-# manual_feature covers thing features ("Does it have legs?"); labeled by the LLM only (planning/02 §1).
+# Manual boolean questions. group = template family (template_id).
+# manual_feature covers thing features ("Does it have legs?"); labeled by the LLM only.
 - {slug: is_alive_thing, group: manual_physical, applies_to: [thing], text: "Is it alive?"}
 - {slug: hold_one_hand, group: manual_physical, applies_to: [thing], text: "Can you hold it in one hand?"}
 - {slug: bigger_than_car, group: manual_physical, applies_to: [thing, place], text: "Is it bigger than a car?"}
@@ -30,7 +30,7 @@
 - {slug: made_of_metal, group: manual_feature, applies_to: [thing], text: "Is it made of metal?"}
 - {slug: is_vehicle, group: manual_feature, applies_to: [thing], text: "Is it a vehicle?"}
 - {slug: is_worn, group: manual_feature, applies_to: [thing], text: "Do you wear it?"}
-# Full-bank additions (01 §6.2): mostly things, which have almost no Wikidata facts.
+# Full-bank additions: mostly things, which have almost no Wikidata facts.
 - {slug: is_pet, group: manual_feature, applies_to: [thing], text: "Do people keep it as a pet?"}
 - {slug: is_mammal, group: manual_feature, applies_to: [thing], text: "Is it a mammal?"}
 - {slug: is_bird, group: manual_feature, applies_to: [thing], text: "Is it a bird?"}

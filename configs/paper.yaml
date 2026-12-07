@@ -1,4 +1,4 @@
-# Claim registry (planning/05 §8) for `make paper-reduce`. Merging this file before J1 runs is the preregistration of
+# Claim registry for `make paper-reduce`. Merging this file before J1 runs is the preregistration of
 # the primary (Holm) and equivalence (TOST) families. Values are fractions; contrasts are b - a on paired games.
 out: paper/generated
 canonical_bundle: data/bundles/v6
@@ -32,7 +32,7 @@ runs:  # run-dir suffix after the date; `-r*` pools replicates (pairs are replic
   live: guesser-live-r*
 
 claims:
-  # Primary family (05 §5.3): Holm over P1-P5, popularity targets, rho 0.1, pooled replicates
+  # Primary family: Holm over P1-P5, popularity targets, rho 0.1, pooled replicates
   - {id: P1, macro: PrimVsVfour, family: primary, run: canonical, a: v4 bundle, b: Full, targets: popularity, rho: 0.1, where: "C19", paper: 0.083}
   - {id: P2, macro: PrimVsHalfSplit, family: primary, run: canonical, a: B4 half-split question, b: Full, targets: popularity, rho: 0.1, where: "C16", paper: 0.028}
   - {id: P3, macro: PrimVsDS, family: primary, run: canonical, a: DS (4 sources), b: Full, targets: popularity, rho: 0.1, where: "C22", paper: 0.040}
@@ -62,7 +62,7 @@ claims:
   # C16 EIG vs random and the ledger rows that are exploratory (not in a family)
   - {id: C16, macro: EIGVsRandom, run: canonical, a: B0 random question, b: Full, targets: popularity, rho: 0.1, paper: 0.597}
   - {id: C17, macro: TmaxThirtyVsTwenty, run: canonical, a: "Full, t_max 20", b: Full, targets: popularity, rho: 0.1, paper: 0.031}
-  # C19-C23 v4 -> v6 ladder (05 §6.1)
+  # C19-C23 v4 -> v6 ladder
   - {id: C19a, macro: VfourBundle, run: canonical, system: v4 bundle, targets: popularity, rho: 0.1}
   - {id: C19b, macro: VfourThetaAtVsixKnobs, run: canonical, a: v4 theta @ v6 knobs, b: Full, targets: popularity, rho: 0.1}
   - {id: C19c, macro: VfourKnobsEffect, run: canonical, a: v4 bundle, b: v4 theta @ v6 knobs, targets: popularity, rho: 0.1}

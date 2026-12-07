@@ -1,4 +1,4 @@
-# 05 J6: oracle theta = raw map of granite's own answers, a keyed fraction mirrored; t_max 20 (replaces the hard-coded
+# oracle theta = raw map of granite's own answers, a keyed fraction mirrored; t_max 20 (replaces the hard-coded
 # flip curve in paper/figures/make_plots.py).
 model:
   engine: {t_max: 20}

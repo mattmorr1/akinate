@@ -5,7 +5,7 @@
 #$ -l mem_per_core=4G
 #$ -l h_rt=6:00:00
 # CPU array task: line $SGE_TASK_ID of the task file is `study rep` (rep 0: one unreplicated run). omp 3 = 12G:
-# a canonical replicate peaks near 9.3G (E-13 pilot), and the reaper kills tasks over their request.
+# a canonical replicate peaks near 9.3G (SCC pilot), and the reaper kills tasks over their request.
 source "${REPO:?qsub -V exports REPO}/jobs/scc/env.sh"  # spooled copy: no dirname $0
 set -euo pipefail
 cpuok

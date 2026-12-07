@@ -1,4 +1,4 @@
-"""Wikidata client (D-01, planning/01 §4): SPARQL and wbsearchentities behind a disk cache whose keys are
+"""Wikidata client: SPARQL and wbsearchentities behind a disk cache whose keys are
 whitespace-normalized and endpoint-free, so reformatting a query or switching to QLever reuses the response."""
 
 import json

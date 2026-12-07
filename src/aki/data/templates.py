@@ -1,4 +1,4 @@
-"""Template engine (D-06, planning/01 §6): facts + templates.yaml -> question rows. Thresholds are rounded to
+"""Template engine: facts + templates.yaml -> question rows. Thresholds are rounded to
 human-friendly values before anything else uses them, so question text and labeling logic agree."""
 
 import math
@@ -44,7 +44,7 @@ def threshold_label(x: float, how: str) -> str:
 
 def check_sensitive(templates: list[Q], sensitive: list[str]) -> None:
     if bad := [t["id"] for t in templates if t.get("pid") in sensitive]:
-        raise ValueError(f"templates use sensitive properties (planning/01 §2): {bad}")
+        raise ValueError(f"templates use sensitive properties: {bad}")
 
 
 def _q(t: Q, text: str, value_qid: str | None = None, threshold: float | None = None) -> Q:
@@ -96,7 +96,7 @@ def manual(rows: list[Q]) -> list[Q]:
 
 
 def stamp(rows: list[Q], now: datetime | None = None) -> pl.DataFrame:
-    """Assign dense question_id in input order; reject duplicate keys or texts (D-06 acceptance)."""
+    """Assign dense question_id in input order; reject duplicate keys or texts."""
     df = pl.DataFrame(rows, infer_schema_length=None).with_row_index("question_id").with_columns(
         pl.lit(now or datetime.now(UTC)).alias("created_at"))
     for col in ("question_key", "text"):

@@ -1,4 +1,4 @@
-# LLM labeling (planning/02 §1). Ollama runs on matt-pc; tunnel it first:
+# LLM labeling. Ollama runs on matt-pc; tunnel it first:
 #   ssh -N -L 11435:127.0.0.1:11434 matt-pc
 host: http://localhost:11435
 corpus_dir: data/processed/full
@@ -8,7 +8,7 @@ workers: 2                # match OLLAMA_NUM_PARALLEL on the server
 timeout_s: 300
 max_fail_frac: 0.02       # warn above this parse-failure rate
 options: {temperature: 0, num_ctx: 4096}
-profiles:                 # llm, llm_b, llm_c feed theta; the player sim (granite3.3:8b) is disjoint from all of them (02 §5)
+profiles:                 # llm, llm_b, llm_c feed theta; the player sim (granite3.3:8b) is disjoint from all of them
   llm: {model: "qwen3:8b"}
   llm_b: {model: "llama3.1:8b"}
   llm_c: {model: "gemma2:9b", workers: 1, options: {num_ctx: 2048}}
@@ -23,7 +23,7 @@ mine:                     # `make mine`: question proposals for look-alike clust
   max_corr: 0.9           # drop candidates this correlated with an existing question on the sampled entities
   options: {num_ctx: 8192}
   blocked_terms: [religio, christian, muslim, jewish, ethnic, racial, sexual, gay, lesbian, disease, illness, disabilit,
-                  "died of", "cause of death", suicide]   # 01 §2 screen before the human review, not instead of it
+                  "died of", "cause of death", suicide]   # before the human review, not instead of it
 audit:                    # `make audit`: offline label accuracy / question specificity audit
   out_md: reports/label_audit.md
   out_table: data/interim/audit/questions.parquet
