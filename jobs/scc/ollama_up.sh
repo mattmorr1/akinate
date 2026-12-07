@@ -1,6 +1,6 @@
 # Sourced by GPU tasks as `ollama_up.sh PLAYER [ASKER]`: one private Ollama per assigned GPU on a free port, digests
 # checked against canonical.yaml. Two GPUs: player on the first (AKI_OLLAMA_HOST), asker on the second (AKI_ASKER_HOST).
-OLLAMA_BIN=$(command -v ollama) || { echo "no ollama on PATH or in $BASE/bin (A5)" >&2; exit 2; }
+OLLAMA_BIN=$(command -v ollama) || { echo "no ollama on PATH or in $BASE/bin" >&2; exit 2; }
 # SCC GPUs are Exclusive_Process: a second CUDA probe zeroes the device, and Vulkan then offers the unassigned GPUs (the
 # reaper kills those). One CUDA library = one probe; no Vulkan/ROCm; one model (one runner context) per GPU.
 [ -n "${CUDA_VISIBLE_DEVICES:-}" ] || { echo "no CUDA_VISIBLE_DEVICES: SGE assigned no GPU" >&2; exit 4; }
