@@ -1,0 +1,12 @@
+# J1t: the gamma x tau_guess grid on the tuning split (theta pinned; knobs reported, not adopted).
+eval:
+  pins: configs/canonical.yaml
+  bootstrap: 10000
+  stack: []
+  reference: null
+  t_max: []
+  ensemble: null
+  theta_variants: []
+  rho: [0.1]
+  systems: [Full]
+  primary: {contrasts: []}

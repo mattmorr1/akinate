@@ -1,0 +1,16 @@
+# R2 sibling tempering at v6 under the granite player (replaces the llama-era V2 rows): numeric siblings after the first
+# answer use C^beta. paper-temper-shift adds the correlated simulator built to reward it.
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every target-pool entity once per replicate
+  bootstrap: 10000
+  stack: []
+  reference: null
+  t_max: []
+  ensemble: null
+  theta_variants: []
+  rho: [0.1]
+  beta_sibling: [0.5, 0.75]
+  systems: [Full, "Full, sibling beta 0.5", "Full, sibling beta 0.75"]
+  primary: {contrasts: []}

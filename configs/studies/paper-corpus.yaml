@@ -1,0 +1,15 @@
+# success vs corpus size on v6 theta (the prior cut to the n most-linked entities).
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every test entity once per replicate (5 replicates = census k=5)
+  bootstrap: 10000
+  stack: []
+  reference: null
+  t_max: []
+  rho: [0.0, 0.1]
+  corpus_n: [100, 200, 400, 800, 1200]
+  theta_variants: []
+  systems: [Full, "Full, corpus top 100", "Full, corpus top 200", "Full, corpus top 400", "Full, corpus top 800",
+            "Full, corpus top 1200"]
+  primary: {contrasts: []}

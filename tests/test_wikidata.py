@@ -1,4 +1,4 @@
-"""D-01 acceptance: cached reruns make zero network calls; retry honors Retry-After; failures never cache."""
+"""Wikidata client: cached reruns make zero network calls; retry honors Retry-After; failures never cache."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -41,6 +41,14 @@ def test_retry_after_then_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     wd = Wikidata(WikidataConfig(user_agent="t", cache_dir=tmp_path), client(lambda _: next(replies)))
     assert len(wd.sparql(Q)) == 1
     assert slept[0] == 3.0 and 0 <= slept[1] <= 2.0
+
+
+def test_retry_after_is_capped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr(net.time, "sleep", slept.append)
+    replies = iter([httpx.Response(429, headers={"Retry-After": "86400"}), httpx.Response(200, json=RESP)])
+    wd = Wikidata(WikidataConfig(user_agent="t", cache_dir=tmp_path, max_wait_s=5.0), client(lambda _: next(replies)))
+    assert len(wd.sparql(Q)) == 1 and slept == [5.0]
 
 
 def test_gives_up_after_max_retries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

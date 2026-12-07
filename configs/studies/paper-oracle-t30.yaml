@@ -1,0 +1,20 @@
+# oracle theta = raw map of granite's own answers, a keyed fraction mirrored; t_max 30 (replaces the hard-coded
+# flip curve in paper/figures/make_plots.py).
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every test entity once per replicate (5 replicates = census k=5)
+  bootstrap: 10000
+  stack: []
+  reference: null
+  t_max: []
+  rho: [0.0, 0.1]
+  theta_variants:
+    - {name: oracle flip 0, oracle_flip: 0.0}
+    - {name: oracle flip 0.02, oracle_flip: 0.02}
+    - {name: oracle flip 0.05, oracle_flip: 0.05}
+    - {name: oracle flip 0.1, oracle_flip: 0.1}
+    - {name: oracle flip 0.15, oracle_flip: 0.15}
+    - {name: oracle flip 0.2, oracle_flip: 0.2}
+  systems: [Full, oracle flip 0, oracle flip 0.02, oracle flip 0.05, oracle flip 0.1, oracle flip 0.15, oracle flip 0.2]
+  primary: {contrasts: []}

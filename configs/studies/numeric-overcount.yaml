@@ -1,4 +1,4 @@
-# V2/R2: sibling numeric questions share one fact. Correlated sim (a family's step shifts one threshold per game, replacing
+# Sibling numeric questions share one fact. Correlated sim (a family's step shifts one threshold per game, replacing
 # the extra per-question numeric slip) exposes the overcount; "Full, sibling beta b" tempers siblings after the first answer.
 eval:
   fixed: {gamma: 0.0, tau_guess: 0.8}

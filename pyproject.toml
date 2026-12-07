@@ -49,4 +49,5 @@ reportUnknownMemberType = false
 testpaths = ["tests"]
 
 [tool.deadcode]
-ignore-names = ["finish", "from_env"]  # FastAPI route and uvicorn --factory entry point
+ignore-names = ["from_env"]  # uvicorn --factory entry point
+ignore-names-if-decorated-with = ["@app.*"]  # FastAPI routes register by decorator

@@ -1,4 +1,4 @@
-"""Fact extraction (D-04, planning/01 §4.1-4.2): full statements (not truthy wdt:) for rank and time precision, then
+"""Fact extraction: full statements (not truthy wdt:) for rank and time precision, then
 the best rank per (entity, pid), preferred else normal, which reproduces truthy semantics with ranks recorded."""
 
 import calendar

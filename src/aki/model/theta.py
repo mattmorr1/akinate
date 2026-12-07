@@ -1,4 +1,4 @@
-"""Theta table (L-03, planning/02 §2): Wikidata labels, LLM-vs-Wikidata calibration report, theta.npy assembly.
+"""Theta table: Wikidata labels, LLM-vs-Wikidata calibration report, theta.npy assembly.
 Open world: a missing claim never yields a Wikidata no; `wikidata_absent` rows feed calibration only."""
 
 from collections.abc import Sequence
@@ -13,7 +13,7 @@ from aki import config
 from aki.data import closure, schema
 from aki.report import header, md
 
-ALIVE_BORN_AFTER = 1910  # 01 §6.3: no P570 and born after this -> alive; earlier -> unknown
+ALIVE_BORN_AFTER = 1910  # no P570 and born after this -> alive; earlier -> unknown
 YES, NO = 0, 4
 type F64 = npt.NDArray[np.float64]
 
@@ -34,7 +34,7 @@ def _derived(f: pl.DataFrame) -> dict[str, pl.DataFrame]:
 def wikidata_labels(ents: pl.DataFrame, facts: pl.DataFrame, qs: pl.DataFrame, templates: list[dict[str, Any]],
                     manual_map: dict[str, dict[str, list[str]]] | None = None) -> pl.DataFrame:
     """Labels on applicable cells: categorical match -> yes (other values only -> wikidata_absent no), numeric vs
-    threshold, derived booleans per 01 §6.3, and positive-only manual_wikidata hits. `facts` should be class-closed."""
+    threshold, derived booleans, and positive-only manual_wikidata hits. `facts` should be class-closed."""
     cells = (qs.explode("applies_to").join(ents.select("entity_id", "category"), left_on="applies_to",
                                            right_on="category")
              .select("entity_id", "question_key", "template_id", "kind", "pid", "value_qid", "threshold"))
@@ -152,7 +152,7 @@ def reliability(A: npt.NDArray[np.int8], iters: int, strength: float, clip: Sequ
 
 def assemble(ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame, llms: Sequence[pl.DataFrame], c: npt.ArrayLike,
              cfg: dict[str, Any], rel: Rel | None = None) -> npt.NDArray[np.float32]:
-    """First rule wins (02 §2): Wikidata yes/no, then the LLM sources covering the cell, then theta_na, else unlabeled.
+    """First rule wins: Wikidata yes/no, then the LLM sources covering the cell, then theta_na, else unlabeled.
     LLM cells: mean of c[answer] (disagreement lands near 0.5), or with `rel` the Dawid-Skene posterior per question."""
     theta = np.where(applicable(ents, qs), float(cfg["unlabeled"]), float(cfg["na"])).astype(np.float32)
     col = dict(zip(qs["question_key"], qs["question_id"], strict=True))
@@ -244,6 +244,7 @@ def main() -> None:
     schema.save_theta(corpus, theta, ents)
     np.save(corpus / "calibration_c.npy", c)
     out = config.ROOT / "reports/calibration.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
     srcs = ", ".join(d["source"][0] for d in llms)
     out.write_text(report(rep, wd, theta, qs, ents, {**prov, "llm": srcs, "corpus": cfg["corpus_dir"]}))
     print(f"theta {theta.shape} sources=[{srcs}] -> {corpus / 'theta.npy'}; {rep['logloss']}")

@@ -1,0 +1,4 @@
+{
+ "provenance": {"config_hash": "67ac66b9d3b2dd86", "git_sha": "1f152c6", "sim": "player:granite3.3:8b (enwiki article, dense labels_player_granite) + Wikidata numeric facts", "live_player": "player:granite3.3:8b", "seeds": {"target": 0, "response": 0}, "study": "configs/studies/paper-asker.yaml", "pins": {"pins": "configs/canonical.yaml", "pins_sha256": "7ad583ecd28354107b3114e171a4186fb874385f9712111c3d47a69120d532a0", "git_sha": "1f152c6", "allow_dirty": false}},
+ "agreement": {"cells": 2000, "exact": 0.78, "polarity_on_firm": 0.9109916367980884, "firm_both": 0.837, "confusion": [[208, 10, 52, 7, 92], [1, 1, 2, 5, 1], [25, 3, 72, 5, 130], [5, 0, 1, 1, 10], [37, 2, 36, 16, 1278]], "live_parse_failures": 0, "player_digest": "aacf043297ef43fdfbc9e7c7234bbc1d9bb5edf5b0a577462470cff7f37a3aa7"}
+}

@@ -1,6 +1,8 @@
-"""Paired statistics for eval games (planning/03): target-clustered bootstrap CIs, sign-flip p values, Holm.
+"""Paired statistics for eval games: target-clustered bootstrap CIs, sign-flip p values, exact
+McNemar, TOST equivalence, Holm. Pooling replicates = concatenating games: a target keeps all its seeds and attempts.
 `python -m aki.eval.stats RUN_A RUN_B` compares two runs game by game from their traces (A2-style sim changes)."""
 
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,7 +26,28 @@ def cluster_diff(tg: I64, a: F64, b: F64, boots: int, seed: int) -> dict[str, An
     bs, null = (w @ d) / (w @ n), np.abs(rng.choice([-1.0, 1.0], (boots, t)) @ d) / n.sum()
     obs = float(d.sum() / n.sum())
     return {"diff": obs, "diff_ci": np.quantile(bs, [0.025, 0.975]).tolist(),
+            "diff_ci90": np.quantile(bs, [0.05, 0.95]).tolist(),
             "p": float((1 + (null >= abs(obs) - 1e-12).sum()) / (boots + 1))}
+
+
+def mcnemar(a: npt.NDArray[np.bool_], b: npt.NDArray[np.bool_]) -> float:
+    """Exact two-sided McNemar p on paired wins (games treated as independent, unlike the clustered sign flip)."""
+    n01, n10 = int((~a & b).sum()), int((a & ~b).sum())
+    n, k = n01 + n10, min(n01, n10)
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2**n) if n else 1.0
+
+
+def tost(d: dict[str, Any], margin: float) -> bool:
+    """Equivalent within +-margin at alpha 0.05: the 90% bootstrap CI of the paired difference lies inside it."""
+    lo, hi = d["diff_ci90"]
+    return bool(-margin < lo and hi < margin)
+
+
+def ci_ratio(d: dict[str, Any], a: npt.NDArray[np.bool_], b: npt.NDArray[np.bool_]) -> float:
+    """Paired clustered CI width over the unpaired (independent-samples normal) width for the same difference."""
+    pa, pb, n = float(a.mean()), float(b.mean()), len(a)
+    unpaired = 2 * 1.96 * math.sqrt((pa * (1 - pa) + pb * (1 - pb)) / n)
+    return (d["diff_ci"][1] - d["diff_ci"][0]) / unpaired if unpaired > 0 else math.nan
 
 
 def holm(p: list[float]) -> list[float]:

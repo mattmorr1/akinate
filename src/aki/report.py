@@ -1,5 +1,6 @@
 """Markdown for the generated reports/: one table formatter and the provenance header they all start with."""
 
+import json
 import math
 from typing import Any, cast
 
@@ -20,6 +21,14 @@ def md(t: pl.DataFrame | list[dict[str, Any]]) -> str:
     cols, rows = (t.columns, t.iter_rows()) if isinstance(t, pl.DataFrame) else (list(t[0]), (r.values() for r in t))
     return "\n".join(["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols),
                       *("| " + " | ".join(map(cell, r)) + " |" for r in rows)])
+
+
+def rows_json(d: dict[str, Any]) -> str:
+    """Run JSON with one line per top-level key and per row of a list of dicts, so a run diffs at ~1 line per row."""
+    def v(x: Any) -> str:
+        rows = bool(x) and isinstance(x, list) and isinstance(x[0], dict)
+        return "[\n  " + ",\n  ".join(map(json.dumps, cast("list[Any]", x))) + "\n ]" if rows else json.dumps(x)
+    return "{\n" + ",\n".join(f" {json.dumps(k)}: {v(x)}" for k, x in d.items()) + "\n}\n"
 
 
 def header(title: str, cmd: str, prov: dict[str, Any]) -> list[str]:

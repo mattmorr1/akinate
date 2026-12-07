@@ -1,8 +1,10 @@
-"""YAML config loading plus the provenance stamped onto every processed artifact (planning/00 §8)."""
+"""YAML config loading plus the provenance stamped onto every processed artifact."""
 
 import hashlib
 import json
+import os
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
@@ -24,7 +26,15 @@ def _git(*args: str) -> str:
 
 
 def git_sha() -> str:
-    return _git("rev-parse", "--short", "HEAD") + ("-dirty" if _git("status", "--porcelain") else "")
+    """Untracked files (a sibling array task's new run dir) do not make a tree dirty; edits to tracked files do."""
+    dirty = _git("status", "--porcelain", "--untracked-files=no")
+    return _git("rev-parse", "--short", "HEAD") + ("-dirty" if dirty else "")
+
+
+def run_dir(name: str) -> Path:
+    """<AKI_RUNS_DIR or train/runs>/<AKI_RUN_DATE or today>-<name>: a batch job pins one date for all its tasks."""
+    day = os.environ.get("AKI_RUN_DATE") or date.today().isoformat()
+    return Path(os.environ.get("AKI_RUNS_DIR") or ROOT / "train/runs") / f"{day}-{name}"
 
 
 def merge(base: Any, over: Any) -> Any:

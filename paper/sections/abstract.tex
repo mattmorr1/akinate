@@ -1,0 +1,7 @@
+\begin{abstract}
+LLMs know enough about famous entities to play twenty questions, yet they play it poorly.
+We test whether the failure lies in knowledge or in search by separating the two: LLMs only fill a table of \emph{yes}-probabilities for 282 questions about each of 1{,}585 Wikidata entities, and a Bayesian engine tracks a posterior over the entities and asks the question of maximal expected information gain.
+On paired games against a simulated player, the engine built from qwen3:8b's labels wins \BenchBankQwenOnlyTen\% of the games in which qwen3:8b, asking from the same question bank, wins \BenchBankLLMTen\%.
+With three averaged labelers the engine wins \FullPop\% at 10\% answer noise; answered by the same live player as a 4$\times$ larger LLM asker writing its own questions, it keeps \keep{\LiveFullTwenty}{\LiveFullZero}\% of its noise-free success at 20\% noise, against \keep{\BenchBigLLMTwenty}{\BenchBigLLMZero}\% for the asker.
+Paired ablations over five replicates show that soft belief updating (\PrimVsElim{} points over elimination) and the knowledge base (+\absv{\QwenOnly} for three labelers over one, \PrimVsDS{} for averaging over Dawid--Skene) matter more than the question-selection rule under the default budget (\PrimVsHalfSplit{} for EIG over half-splitting, \CapTwentyEIGVsHalf{} under a strict 20-question cap).
+\end{abstract}

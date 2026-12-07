@@ -1,0 +1,24 @@
+\begin{tikzpicture}[font=\footnotesize,
+  st/.style={draw=#1!70!black, fill=#1!12, rounded corners=2pt, align=center, minimum height=11mm, inner sep=2.5pt},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!70}, lab/.style={font=\scriptsize, black!75}]
+\node[st=c4, text width=24mm] (prior) at (0,0) {\textbf{Prior} $\pi_0\propto(1{+}\text{sitelinks})^{\gamma}$, soft category turn};
+\node[st=c1, text width=20mm] (belief) at (3.4,0) {\textbf{Belief} $\pi_t(e)$\\over all entities};
+\node[st=c5, text width=29mm] (stop) at (10.6,0) {\textbf{Stop?} (Eq.~\ref{eq:stop})\\$\max_e\pi_t(e)\ge\tg$ or $t\ge t_{\max}$};
+\node[st=c3, text width=24mm] (guess) at (14.4,0) {\textbf{Guess}\\$\hat e=\arg\max_e\pi_t(e)$};
+\node[st=c6, text width=34mm] (select) at (10.6,-2.1) {\textbf{Ask} (Eq.~\ref{eq:eig})\\$q^\star=\arg\max_q\mathrm{EIG}_t(q)$};
+\node[st=c2, text width=20mm] (player) at (7.0,-2.1) {\textbf{Player}\\answers $a\in\mathcal{A}$};
+\node[st=c1, text width=34mm] (update) at (3.4,-2.1) {\textbf{Bayes update} (Eq.~\ref{eq:update})\\$\pi_{t+1}(e)\propto\pi_t(e)\,P(a\mid e,q^\star)$};
+\node[st=c4, text width=62mm] (theta) at (7.0,-3.65) {\textbf{Table $\theta$ + answer model} (Eq.~\ref{eq:lik})\quad $P(a\mid e,q)=\theta_{eq}C_{1a}+(1-\theta_{eq})C_{0a}$};
+\node[lab] (win) at (14.4,-2.1) {\textbf{correct: win}};
+\draw[arr] (prior) -- (belief);
+\draw[arr] (belief) -- node[lab, above] {after each answer} (stop);
+\draw[arr] (stop) -- node[lab, above] {yes} (guess);
+\draw[arr] (stop) -- node[lab, right] {no} (select);
+\draw[arr] (select) -- node[lab, above] {$q^\star$} (player);
+\draw[arr] (player) -- node[lab, above] {$a$} (update);
+\draw[arr] (update) -- node[lab, right] {$t\gets t{+}1$} (belief);
+\draw[arr] (guess) -- (win);
+\draw[arr] (guess.north) -- ++(0,0.42) -| node[lab, pos=0.25, above] {rejected: $\pi_t(\hat e)\gets0$, $t_{\max}\gets t_{\max}{+}5$ (at most 3 guesses)} (belief.north);
+\draw[arr] (theta.west) -| (update.south);
+\draw[arr] (theta.east) -| (select.south);
+\end{tikzpicture}

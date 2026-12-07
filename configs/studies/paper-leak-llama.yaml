@@ -1,0 +1,16 @@
+# the leak on v6 itself. Same constructions under the llama player (a theta source): the -llama contrast here vs
+# the same contrast under granite in paper-canonical. Declared leakage study: the guard stamps instead of refusing.
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every test entity once per replicate (5 replicates = census k=5)
+  bootstrap: 10000
+  stack: []
+  allow_shared_sim: true
+  reference: null
+  t_max: []
+  rho: [0.1]
+  player: {model: "llama3.1:8b", labels: player}
+  theta_variants: [{name: -llama (qwen+gemma+judge), drop: [llm_b]}]
+  systems: [Full, -llama (qwen+gemma+judge)]
+  primary: {contrasts: []}

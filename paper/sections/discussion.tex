@@ -1,0 +1,24 @@
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{Ask LLMs for knowledge; leave search to probability.}
+As a labeler, qwen3:8b answers one narrow question about one named entity, and its labels alone support an engine that wins \BenchBankQwenOnlyTen\% of the games in which it wins \BenchBankLLMTen\% as the asker.
+As an asker, it must also hold a belief over 1{,}585 candidates, revise it after noisy answers and decide when to guess; it does none of these reliably, and a 4$\times$ larger model writing its own questions narrows the gap without closing it.
+For identification over a closed candidate set, our results favor compiling per-item LLM answers into an explicit model and searching it exactly over letting the LLM search.
+
+\paragraph{Get the update and the labels right first.}
+Soft updating and the knowledge base account for most of the performance; EIG over a one-line half-split rule adds \absv{\PrimVsHalfSplit} points, and matters most when the question budget is strict.
+At the default noise, the three fitted alternatives (Dawid--Skene, the calibrated map and the EM-fitted answer model) all lost to unfitted counterparts; each was fit to a proxy, binary truth, closed-world facts or one simulator's answer style, rather than to a player's graded belief.
+With only proxies to fit, simple unfitted components were the safer default.
+
+\section{Limitations}\label{sec:limits}
+\begin{itemize}
+\item \textbf{Simulated players only.} The player is an LLM reading Wikipedia, with uniform noise as a stand-in for human error and numeric questions answered from Wikidata; a player that also answers numeric questions from the article, without Wikidata, lowers success by \absv{\ArticleOnly} points \ci{\absv{\ArticleOnlyHi}}{\absv{\ArticleOnlyLo}} at $\rho=0$, larger than any ablation, and part of this is the shared-source advantage noted in \autoref{sec:protocol}. Absolute success rates describe this simulator and even how it is queried: the same player answering one question at a time costs the engine \absv{\LiveChannelTen} points against its dense answer table (\autoref{sec:rq1}). The ranking of components, measured with the channel held fixed, is the more transferable result.
+\item \textbf{Limited askers.} The askers are one family at 8B and 32B, at temperature 0 with one prompt, and the two differ in mode as well as size; the comparison does not bound frontier models or LLM askers with explicit search \citep{hu2024uot}.
+\item \textbf{Modeling shortcuts.} The corpus holds 1{,}585 popular entities, and \autoref{eq:update} treats answers as independent given the entity, although sibling threshold questions (born before 1900, 1920, \dots) depend on one fact.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+The 8B and 32B LLMs we tested fail at twenty questions mainly because of how they search, not what they know.
+Built only from qwen3:8b's labels, a greedy Bayesian engine wins \BenchBankQwenOnlyTen\% of the games in which qwen3:8b as the asker wins \BenchBankLLMTen\%; with three averaged labelers it wins \FullPop\% at 10\% answer noise and retains a larger share of its success under noise than a 4$\times$ larger LLM asker.
+Most of that performance comes from two simple choices, updating beliefs softly and averaging several cheap labelers, rather than from the question-selection rule or any fitted component.
+Because the engine ranks the target near the top long before it is confident, the next gains lie in questions that separate look-alike entities, and the next test is human players on the same paired protocol.

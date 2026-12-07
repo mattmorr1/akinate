@@ -1,0 +1,18 @@
+\section{Related Work}\label{sec:related}
+
+\paragraph{Question selection by information gain.}
+Choosing queries by expected information gain goes back to \citet{lindley1956} and Shannon's entropy \citep{shannon1948}; \citet{chaloner1995} and \citet{rainforth2024} review Bayesian experimental design, and the same criterion drives active learning \citep{mackay1992,houlsby2011,settles2009}.
+Optimal decision trees are NP-hard to build \citep{hyafil1976}, so greedy one-step selection is standard; \citet{dasgupta2005} and \citet{golovin2010} bound its cost, the latter under noisy observations.
+For twenty questions with symmetric noise the greedy entropy-reducing policy is optimal \citep{jedynak2012}, and \citet{pelc2002} surveys search with lies.
+Our engine is the textbook greedy policy; we measure what it and each other component are worth in a realistic game.
+
+\paragraph{Combining noisy annotators.}
+\citet{dawid1979} estimate a confusion matrix per annotator with EM, and the two-coin variant reduces each annotator to a sensitivity and specificity \citep{raykar2010}. \citet{whitehill2009} add item difficulty, and \citet{snow2008} show that a few non-expert labels can match an expert.
+These models assume independent errors and a binary truth; with a few correlated LLM annotators and graded answers, we find a plain average is better.
+
+\paragraph{LLMs as annotators and players.}
+LLM labels rival crowd workers on several annotation tasks \citep{wang2021,gilardi2023}, and LLM judges favor their own model family \citep{zheng2023,panickssery2024}.
+Twenty questions is an established probe of LLM planning: LLMs plan poorly when they must both ask and deduce \citep{zhang2024twenty,bertolazzi2023}.
+Closest to our work, several methods add information gain to an LLM asker: Uncertainty of Thoughts simulates answers with the LLM and picks questions by expected gain \citep{hu2024uot}, \citet{mazzaccara2024} train askers toward informative questions with preference optimization, and \citet{piriyakulkij2023} and \citet{grand2024lips} pair LLM-proposed hypotheses or questions with explicit Bayesian inference.
+These keep the LLM in the loop at play time.
+We instead compile the LLM's knowledge once into an inspectable table, run exact Bayesian search over it, and measure on paired games how much each component, and the search itself, is worth.

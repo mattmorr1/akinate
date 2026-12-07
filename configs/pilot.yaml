@@ -1,4 +1,4 @@
-# Pilot subset (planning/01 §8): 40 people, 30 places, 30 things; ~60 questions.
+# Pilot subset: 40 people, 30 places, 30 things; ~60 questions.
 # An entry is a search label, or {label, qid} to pin an ambiguous search. Review
 # data/interim/pilot/resolution.csv after every build.
 seed: 0
@@ -7,7 +7,7 @@ interim_dir: data/interim/pilot
 report: reports/pilot_data_card.md
 search_candidates: 7
 
-prior: {gamma: 0.7, epsilon: 0.05}     # planning/02 §3
+prior: {gamma: 0.7, epsilon: 0.05}
 
 # Pilot has ~30 entities per category, so full-bank support floors are scaled down.
 selection_overrides:
@@ -91,7 +91,7 @@ entities:
     - {label: Grand Canyon, qid: Q118841}  # search picks Grand Canyon University
     - Sahara
     - Niagara Falls
-  thing:    # McRae concept names as a starting list (planning/01 §3.3)
+  thing:    # McRae concept names as a starting list
     - dog
     - {label: cat, qid: Q146}             # search picks the "Wikimedia category" item
     - horse

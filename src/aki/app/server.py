@@ -1,4 +1,4 @@
-"""Stateless game API (A-02): every request replays the client-held transcript and must match the engine move for move,
+"""Stateless game API: every request replays the client-held transcript and must match the engine move for move,
 so a logged game is one the model really played. Env: AKI_BUNDLE, AKI_COHORT, AKI_FIRESTORE (unset = local JSON)."""
 
 import hashlib

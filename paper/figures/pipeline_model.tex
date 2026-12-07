@@ -1,0 +1,11 @@
+\begin{tikzpicture}[font=\footnotesize, node distance=4.5mm,
+  box/.style={draw=#1!70!black, fill=#1!12, rounded corners=2pt, align=center, text width=21.5mm, minimum height=13mm, inner sep=2pt},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!70}]
+\node[box=c4] (wd) {\textbf{1. Wikidata}\\1{,}585 entities,\\facts, popularity};
+\node[box=c4, right=of wd] (bank) {\textbf{2. Questions}\\282 yes/no\\questions};
+\node[box=c2, right=of bank] (lab) {\textbf{3. LLM labels}\\3 open LLMs\\answer every cell};
+\node[box=c1, right=of lab] (theta) {\textbf{4. Table $\theta$}\\fact if known,\\else mean label};
+\node[box=c6, right=of theta] (eng) {\textbf{5. Engine}\\Bayesian search,\\panel (b)};
+\foreach \a/\b in {wd/bank, bank/lab, lab/theta, theta/eng} \draw[arr] (\a) -- (\b);
+\draw[arr] (wd.south) -- ++(0,-4mm) -| node[pos=0.25, below, font=\scriptsize] {known facts bypass the LLMs} (theta.south);
+\end{tikzpicture}

@@ -1,0 +1,18 @@
+# R2 under a correlated simulator: a family's yes/no step moves one threshold for the whole game (numeric_shift 0.2)
+# instead of the per-question numeric slip, so siblings really share one error. Same systems as paper-temper.
+eval:
+  pins: configs/canonical.yaml
+  full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse
+  census: 1                    # uniform targets: every target-pool entity once per replicate
+  bootstrap: 10000
+  stack: []
+  reference: null
+  t_max: []
+  ensemble: null
+  theta_variants: []
+  rho: [0.1]
+  rho_kind: {numeric: 0.0}
+  player: {numeric_shift: 0.2}
+  beta_sibling: [0.5, 0.75]
+  systems: [Full, "Full, sibling beta 0.5", "Full, sibling beta 0.75"]
+  primary: {contrasts: []}

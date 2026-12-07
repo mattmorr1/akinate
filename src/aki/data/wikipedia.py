@@ -1,4 +1,4 @@
-"""Article text per entity for the player sim (E-04): QID -> enwiki title -> plain-text extract.
+"""Article text per entity for the player sim: QID -> enwiki title -> plain-text extract.
 Responses cache under the player cache_dir, so player evals rebuild offline; `make articles` warms it."""
 
 from collections.abc import Sequence

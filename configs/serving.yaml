@@ -1,4 +1,4 @@
-# Serving policy (A-02): per client IP, every cohort. A human answers ~10 questions/min.
+# Serving policy: per client IP, every cohort. A human answers ~10 questions/min.
 rate: {per_min: 60, burst: 30}   # token bucket over /api/*, per instance; over it -> 429 + Retry-After
 card: {cards: 3, gamma: 0.7}     # card mode: deal from the bundle's test entities, weighted like eval gamma_sim
 games_per_day: 5                 # finished games logged per IP per UTC day; extra games still play, unlogged

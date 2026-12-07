@@ -1,0 +1,85 @@
+\clearpage
+\section{Additional results}\label{app:full}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Success of every system, 5{,}000 games per popularity cell and 5{,}545 per uniform cell. $\bar q$ is mean questions per game (popularity, $\rho=0.1$).}
+\label{tab:full}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Popularity, $\rho=$} & \multicolumn{3}{c}{Uniform, $\rho=$} &\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+System & 0 & 0.1 & 0.2 & 0 & 0.1 & 0.2 & $\bar q$\\
+\midrule
+\csname @@input\endcsname figures/tab_full.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{LLM askers (qwen3) against the same player, targets and noise: success (\%), five replicates of 200 games per cell (qwen3:32b: three). The engine rows read the same targets; the live rows are answered by the live player, like the free-text askers.}
+\label{tab:askers}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Asker & $\rho=0$ & 0.1 & 0.2 & $\bar q$\\
+\midrule
+qwen3:8b, our bank & \BenchBankLLMZero & \BenchBankLLMTen & \BenchBankLLMTwenty & \\
+qwen3:8b, free text & \BenchLLMZero & \BenchLLMTen & \BenchLLMTwenty & \BenchTurnsLLMTen\\
+qwen3:32b, free text & \BenchBigLLMZero & \BenchBigLLMTen & \BenchBigLLMTwenty & \\
+\midrule
+engine, qwen3-only $\theta$, answer table & \BenchBankQwenOnlyZero & \BenchBankQwenOnlyTen & \BenchBankQwenOnlyTwenty & \\
+engine, full $\theta$, answer table & \BenchBankOursZero & \BenchBankOursTen & \BenchBankOursTwenty & \BenchTurnsOursTen\\
+engine, qwen3-only $\theta$, live player & \LiveQwenZero & \LiveQwenTen & \LiveQwenTwenty & \\
+engine, full $\theta$, live player & \LiveFullZero & \LiveFullTen & \LiveFullTwenty & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Label quality without a simulator: $\theta$ from LLM labels alone, scored on held-out test cells that Wikidata decides (\LabelCells{} cells). Agreement is with the player's answers.}
+\label{tab:labelq}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Combiner & Log-loss & Brier & AUC & Player agreement\\
+\midrule
+average (ours) & \LabelLogloss & \LabelBrier & \LabelAUC & \LabelPlayerAgree\%\\
+calibrated map & \CalibLogloss & \CalibBrier & \CalibAUC & \CalibPlayerAgree\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{How each labeler and the player use the five answers (fraction of labeled cells). The labelers differ sharply in how often they hedge.}
+\label{tab:labels}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Role & Model & Cells & yes & probably & unknown & prob.\ not & no\\
+\midrule
+labeler & qwen3:8b & 190{,}440 & .154 & .036 & .008 & .092 & .709\\
+labeler & llama3.1:8b & 190{,}440 & .182 & .003 & .052 & .000 & .763\\
+labeler & gemma2:9b & 190{,}440 & .169 & .107 & .097 & .464 & .163\\
+judge & Claude (20 questions) & 8{,}990 & .045 & .026 & .004 & .059 & .867\\
+\midrule
+player & granite3.3:8b & all & .181 & .007 & .116 & .009 & .688\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering\resizebox{0.6\linewidth}{!}{\input{figures/plot_corpus}}
+\caption{Corpus size. The prior is restricted to the $n$ most popular entities ($\theta$ unchanged; five replicates of 1{,}000 games, popularity targets, $\rho=0.1$). Covered success counts only games whose target is among the $n$; the dashed line is the full 1{,}585-entity engine on the same covered games. Bars are the paired 95\% interval of the difference from the full engine, centred on each point.}
+\label{fig:corpus}
+\end{figure}
+
+\section{Example game}\label{app:game}
+\begin{tcolorbox}[colback=black!3,colframe=black!40,boxrule=0.4pt,arc=1pt,left=4pt,right=4pt,top=3pt,bottom=3pt,fontupper=\footnotesize,title={\footnotesize Akinate vs the simulated player, target Bill Gates, $\rho=0$ (no injected noise)},fonttitle=\bfseries,coltitle=black,colbacktitle=black!10]
+\label{box:game}
+Each step shows the question, the answer, and the target's posterior rank before $\to$ after (1 is the most probable).\\[2pt]
+1~born before 1900? no (67$\to$13) \textbullet{} 2~alive? \textbf{no} (13$\to$\textbf{194}) \textbullet{} 3--4~born before 1920, 1940? no (194$\to$40) \textbullet{} 5~before 1960? yes (40$\to$29) \textbullet{} 6~US citizen? yes (29$\to$26) \textbullet{} 7--9~actor, athlete, musician? no (26$\to$6) \textbullet{} 10~engineer? no (6$\to$14) \textbullet{} 11~American? yes \textbullet{} 12--13~producer, politician? no \textbullet{} 14~known for science? yes (5$\to$4) \textbullet{} 15--16~naturalist, mathematician? no (4$\to$\textbf{1}) \textbullet{} 17~founded a tech company? yes \textbullet{} 18~billionaire? yes \textbullet{} 19--20~AAAS Fellow, Hollywood star? no \textbullet{} 21--35: Presidential Medal of Freedom yes, CEO yes, inventor yes, Time Person of the Year yes, glasses yes, usually pictured with a beard \textbf{yes}, Time 100 yes, Golden Globe Cecil B.\ DeMille Award \textbf{yes}, and others.\\[2pt]
+Guesses: Warren Buffett ($\pi=0.653$, rejected) $\to$ Steve Jobs (0.781, rejected) $\to$ \textbf{Bill Gates} (0.899, correct) after 35 questions.\\[2pt]
+\emph{Reading.} Even without injected noise the player makes errors: ``alive? no'', ``beard? yes'' and the Golden Globe award. The soft update survives them. The alive error drops the target from rank 13 to 194, yet 14 answers later it is the most probable entity. Elimination would have pushed the target out of contention at question 2. From question 16 on, the target is first or second in the belief, but posterior mass shared with look-alike billionaires keeps $\max\pi$ below $\tg$ until late in the game. The two rejected guesses then remove the look-alikes.\\[2pt]
+{\scriptsize Game from the pinned canonical run \run{2026-12-06-eval-full-paper-canonical-r1}, system Full.}
+\end{tcolorbox}

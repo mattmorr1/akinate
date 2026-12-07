@@ -1,8 +1,8 @@
 # Validation infrastructure and the 03 ablation screen
-**Date:** 2026-11-25 · **Tickets:** E-02, planning/03 · **Data:** base run `train/runs/2026-11-25-eval-full-crn`; theta af5ec6be
+**Date:** 2026-11-25 · **Tickets:** E-02, [planning/03](https://github.com/mattmorr1/akinate/blob/archive/planning/planning/03-validation-and-ablation-studies.md) · **Data:** base run `train/runs/2026-11-25-eval-full-crn`; theta af5ec6be
 
 ## Question
-planning/03 asked for decoupled seeds, keyed answer noise, all-game metrics, target-clustered paired statistics with a
+[planning/03](https://github.com/mattmorr1/akinate/blob/archive/planning/planning/03-validation-and-ablation-studies.md) asked for decoupled seeds, keyed answer noise, all-game metrics, target-clustered paired statistics with a
 declared Holm family, and a first screen of A1-A3, A5 (and A7) at rho 0.1 with frozen knobs. Which ablations move Full?
 
 ## Setup

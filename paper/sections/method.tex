@@ -1,0 +1,80 @@
+\section{The System}\label{sec:method}
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}{\textwidth}\centering\resizebox{0.94\linewidth}{!}{\input{figures/pipeline_model}}
+\caption{Pipeline. Wikidata supplies entities, popularity and recorded facts; three LLMs label every remaining (entity, question) cell; $\theta$ takes the fact when one exists and the mean label otherwise.}\label{fig:pipeline}
+\end{subfigure}\\[6pt]
+\begin{subfigure}{\textwidth}\centering\resizebox{0.94\linewidth}{!}{\input{figures/engine_loop}}
+\caption{Engine. One game: the belief over entities is updated after every answer, the most informative question is asked until one entity is probable enough or the budget runs out, and a rejected guess removes that entity and extends the budget.}\label{fig:engine}
+\end{subfigure}
+\caption{Akinate. LLMs supply knowledge only through $\theta$; all search happens in the engine.}
+\label{fig:arch}
+\end{figure*}
+
+\autoref{fig:arch} shows the system: an offline pipeline that builds the table $\theta$ (a) and an engine that plays with it (b).
+
+\subsection{Corpus and questions}\label{sec:corpus}
+The corpus has $N=1{,}585$ Wikidata entities in three categories.
+\emph{People} (700) have at least 60 Wikipedia language editions (\emph{sitelinks}, our popularity measure), at most 15\% per occupation, none born after 2008.
+\emph{Places} (500) are countries, cities over one million inhabitants and landmarks.
+\emph{Things} (385) are hand-listed common nouns, each pinned to the intended Wikidata item.
+Identifying a uniformly drawn target takes $\log_2N=10.6$ bits.
+
+There are 282 yes/no questions: templates over Wikidata properties (occupation, citizenship, awards, numeric thresholds such as ``born before 1950?'' placed at corpus quantiles) and hand-written questions that Wikidata does not encode (``Is it edible?''). Each question declares the categories it applies to; sensitive properties such as religion, ethnicity and health are excluded.
+A player answers with one of $\mathcal{A}=\{\textsc{yes},\textsc{probably},\textsc{unknown},\textsc{probably not},\textsc{no}\}$, indexed $a=0,\dots,4$.
+
+\subsection{The knowledge base \texorpdfstring{$\theta$}{theta}}\label{sec:theta}
+Cell $\theta_{eq}$ is the probability that a typical player considers question $q$ true of entity $e$.
+\emph{Wikidata} decides a template cell when it records a matching claim (\emph{yes}) or, for complete numeric facts such as birth year, either way. A missing claim means \emph{unknown}, not \emph{no} \citep{galarraga2013}; reading it as \emph{no} would plant tens of thousands of false negatives. Wikidata decides 26{,}212 cells.
+\emph{LLM labels} cover all 190{,}440 cells where a question applies to the entity's category. Three open-weight models, qwen3:8b \citep{qwen3}, llama3.1:8b \citep{llama3} and gemma2:9b \citep{gemma2}, each answer every cell with one of the five options given the entity's name, description and category. A Claude judge also labels the 8{,}990 cells of 20 questions on which the three disagreed most; removing it changes success by under half a point (\autoref{tab:full}).
+Each cell takes the first applicable rule:
+\begin{equation}\label{eq:rawmap}
+\theta_{eq}=\begin{cases}
+0.97 \text{ or } 0.03 & \text{Wikidata says yes or no},\\
+0.05 & q \text{ does not apply to } e\text{'s category},\\
+\frac{1}{|S_{eq}|}\sum_{s\in S_{eq}} r(a_{s,eq}),\quad r=(0.95,0.75,0.5,0.25,0.05) & \text{otherwise},
+\end{cases}
+\end{equation}
+where $S_{eq}$ is the set of sources that labeled the cell.
+Facts are clipped short of 0 and 1 so that one wrong answer is never fatal, and averaging keeps disagreement visible: two \emph{yes} and one \emph{no} give $\theta=0.65$, an uncertain cell.
+RQ3 compares this average with two fitted combiners: two-coin \emph{Dawid--Skene} \citep{dawid1979,raykar2010}, which learns each labeler's sensitivity and specificity by EM and outputs a posterior that the cell is true, and a \emph{calibrated map} that replaces $r$ with the rate at which each LLM answer coincides with a Wikidata \emph{yes}.
+
+\subsection{The engine}\label{sec:engine}
+The engine keeps a belief $\pi_t(e)$ over all entities after $t$ answers (\autoref{fig:engine}).
+
+\paragraph{Answer model.}
+A player who considers the cell true answers with probabilities $C_1=(0.70,0.15,0.08,0.04,0.03)$; one who considers it false uses the reverse, $C_0$. Hence
+\begin{equation}\label{eq:lik}
+P(a\mid e,q)=\theta_{eq}\,C_{1a}+(1-\theta_{eq})\,C_{0a}.
+\end{equation}
+A \textsc{yes} is $0.70/0.03\approx23$ times likelier from a true cell than a false one, a \textsc{probably} only about 4 times, so hedges move the belief less.
+
+\paragraph{Update and question choice.}
+After answer $a$ to question $q$, Bayes' rule gives
+\begin{equation}\label{eq:update}
+\pi_{t+1}(e)=\frac{\pi_t(e)\,P(a\mid e,q)}{\sum_{e'}\pi_t(e')\,P(a\mid e',q)}.
+\end{equation}
+No entity is eliminated, so a wrong answer lowers the target's probability and later answers can restore it.
+The engine asks the unasked question with the largest expected information gain,
+\begin{equation}\label{eq:eig}
+\mathrm{EIG}_t(q)=H\Big(\textstyle\sum_e\pi_t(e)\,P(\cdot\mid e,q)\Big)-\textstyle\sum_e\pi_t(e)\,H\big(P(\cdot\mid e,q)\big),
+\end{equation}
+with $H$ the entropy in bits. The first term rewards questions whose answer is unpredictable under the current belief; the second penalizes questions that candidates would answer inconsistently, such as those with uncertain labels.
+Because \autoref{eq:lik} is linear in $\theta$, both terms are matrix--vector products over the $N\times282$ table, about 1\,ms per turn on a laptop CPU.
+Since $\theta$ never reaches 0 or 1, an answer carries at most about 0.5 bits, so a uniformly drawn target needs at least about 21 answers.
+
+\paragraph{Prior, stopping and guesses.}
+The prior is $\pi_0(e)\propto(1+\text{sitelinks}_e)^{\gamma}$ with $\gamma=0.7$, mixed with 5\% uniform mass. The game opens by asking for the category, treated as soft evidence (the named category's entities are weighted 0.95, the others 0.025).
+The engine guesses $\hat e=\arg\max_e\pi_t(e)$ when
+\begin{equation}\label{eq:stop}
+\max_e\pi_t(e)\ge\tg\qquad\text{or}\qquad t\ge t_{\max},
+\end{equation}
+with $\tg=0.8$ and $t_{\max}=30$. A rejected guess sets $\pi_t(\hat e)=0$ and adds 5 questions; a game allows 3 guesses and at most 40 questions.
+Except $\gamma$ and $\tg$ (\autoref{sec:protocol}), all constants were set by hand before evaluation and never tuned.
+
+\paragraph{Baselines.}
+Three baselines share $\theta$, the prior, the category turn and the guess rule, and change one part each:
+\textbf{Random} asks random questions;
+\textbf{Elimination} replaces \autoref{eq:update} with hard elimination, giving entities on the wrong side of $\theta=0.5$ weight $10^{-9}$;
+\textbf{Half-split} asks the question whose \emph{yes} probability under $\pi_t$ is closest to 0.5.

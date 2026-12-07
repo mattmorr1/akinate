@@ -1,4 +1,4 @@
-"""Article-reading LLM player (E-04). `make player` answers every applicable cell once into labels_player.parquet so
+"""Article-reading LLM player. `make player` answers every applicable cell once into labels_player.parquet so
 evals are pure NumPy; never overridden by Wikidata, since theta's template labels already come from it."""
 
 import sys

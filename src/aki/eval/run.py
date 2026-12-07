@@ -1,4 +1,4 @@
-"""Eval runner (E-02, planning/02 §5, 03): tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
+"""Eval runner: tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
 Arms are paired by common random numbers: answer and category noise are keyed by (response seed, attempt, target)."""
 
 import argparse
@@ -6,11 +6,11 @@ import functools
 import hashlib
 import json
 import math
+import re
 import sys
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -22,14 +22,14 @@ import yaml
 from aki import config
 from aki.data import schema
 from aki.data.schema import CATEGORIES, category_codes, split
-from aki.eval import player, sim
+from aki.eval import pins, player, sim
 from aki.eval.stats import cluster_diff, holm
 from aki.labeling.ollama import ANSWERS
 from aki.model import engine as en
 from aki.model import stack
 from aki.model.prior import log_prior
 from aki.model.theta import NO, applicable, assemble, fit_reliability, matrix
-from aki.report import header, md
+from aki.report import header, md, rows_json
 
 type F64 = npt.NDArray[np.float64]
 type I64 = npt.NDArray[np.int64]
@@ -40,7 +40,7 @@ type Mask = Bool
 type System = tuple[F64, F64, F64, F64, en.EngineConfig, str, bool, Mask | None, float]  # ..., hard, never, beta
 N_CAT = len(CATEGORIES)
 NAN = float("nan")
-VARIANT_KEYS = {"name", "map", "reliability", "drop", "drop_annotators", "anchor"}
+VARIANT_KEYS = {"name", "map", "reliability", "drop", "drop_annotators", "anchor", "oracle_flip"}
 
 
 @dataclass(slots=True)
@@ -247,22 +247,43 @@ def align(th_ref: F64, lp_ref: F64, ref_qids: list[str], qids: list[str], ref_ke
     return np.where(row[:, None] >= 0, th, na), np.where(row >= 0, lp_ref[np.maximum(row, 0)], -np.inf), col < 0
 
 
-def check_independence(sim_src: str, model_sources: Sequence[str], annotator_sources: Sequence[str] = ()) -> None:
-    """Refuse any simulator model that also feeds theta directly or through Dawid-Skene reliability annotators."""
-    def norm(s: str) -> str:
-        return "llm:" + s.removeprefix("player:") if s.startswith("player:") else s
-    s = norm(sim_src)
-    if s in {norm(x) for x in model_sources}:
-        raise ValueError(f"the simulator's model {sim_src} also labeled theta {model_sources}; use a different family")
-    if s in {norm(x) for x in annotator_sources}:
-        raise ValueError(f"the simulator's model {sim_src} is a reliability annotator {annotator_sources}; leakage")
+def family(src: str, fams: dict[str, str] | None = None) -> str:
+    """Model family of a label source ("llm:qwen3:8b" -> qwen): eval.families overrides (distills), else the name's
+    leading letters, so qwen2.5 and qwen3 are one family."""
+    m = src.split(":", 1)[-1].lower()
+    return (fams or {}).get(m) or (x.group() if (x := re.match(r"[a-z]+", m)) else m)
 
+
+def check_independence(sim_src: str, model_sources: Sequence[str], annotator_sources: Sequence[str] = (),
+                       fams: dict[str, str] | None = None, allow: bool = False) -> bool:
+    """Refuse a simulator whose model family also feeds theta, directly or as a Dawid-Skene reliability annotator.
+    allow (a declared leakage study only) returns True instead, and the run stamps it."""
+    s = family(sim_src, fams)
+    for srcs, why in ((model_sources, "also labeled theta"), (annotator_sources, "is a reliability annotator")):
+        if s in {family(x, fams) for x in srcs}:
+            if allow:
+                return True
+            raise ValueError(f"the simulator's model {sim_src} {why} {list(srcs)} (family {s}); leakage")
+    return False
+
+
+def fill(pans: I8, ents: pl.DataFrame, qs: pl.DataFrame) -> I8:
+    """Cells the dense run skipped answer like a cooperative player: other category -> no, else unknown."""
+    return np.where(pans >= 0, pans, np.where(applicable(ents, qs), player.UNKNOWN, NO)).astype(np.int8)
+
+
+def oracle(filled: I8, raw_map: list[float], flip: float, seed: int) -> F64:
+    """theta = raw map of the simulator's own answers with a keyed fraction of cells mirrored (yes <-> no): label
+    noise on a perfect knowledge base (replaces the hard-coded flip curve)."""
+    f = np.random.default_rng([seed, 3, round(flip * 1e4)]).random(filled.shape) < flip
+    return np.asarray(raw_map, np.float64)[np.where(f, 4 - filled, filled)]
 
 
 def simulator(ecfg: dict[str, Any], ents: pl.DataFrame, qs: pl.DataFrame, wd: pl.DataFrame,
               rd: Callable[[str], pl.DataFrame], srcs: list[str], tc: dict[str, Any],
-              ann_srcs: Sequence[str] = ()) -> tuple[Answer, str, str, I8 | None]:
-    """(answer fn, description, its model as a label source, dense player answers or None); refuses theta's model."""
+              ann_srcs: Sequence[str] = ()) -> tuple[Answer, str, str, I8 | None, bool]:
+    """(answer fn, description, its model as a label source, dense player answers or None, leak allowed and
+    present); refuses theta's model family unless eval.allow_shared_sim."""
     # ponytail: per-kind slip stands in for humans who half-know numbers the hybrid sim reads off Wikidata
     extra = qs["kind"].replace_strict(ecfg.get("rho_kind") or {}, default=0.0, return_dtype=pl.Float64).to_numpy(
         writable=False)
@@ -275,8 +296,7 @@ def simulator(ecfg: dict[str, Any], ents: pl.DataFrame, qs: pl.DataFrame, wd: pl
                                                                 on="question_key", how="semi")
             wn = matrix(num, qs, ents.height)
             pans = np.where(wn >= 0, wn, pans)
-        # ponytail: cells the dense run skipped answer like a cooperative player: other category -> no, else unknown
-        filled = np.where(pans >= 0, pans, np.where(applicable(ents, qs), player.UNKNOWN, NO))
+        filled = fill(pans, ents, qs)
 
         fam, shift, th = families(qs), float(ecfg["player"].get("numeric_shift") or 0.0), qs["threshold"].to_numpy()
         order = {f: np.flatnonzero(fam == f)[np.argsort(th[fam == f])] for f in set(fam.tolist()) - {-1}}
@@ -302,8 +322,15 @@ def simulator(ecfg: dict[str, Any], ents: pl.DataFrame, qs: pl.DataFrame, wd: pl
         def llm_b(u: F64, t: int, j: int, rho: float) -> int:
             return sim.answer(u[j], float(th_sim[t, j]), C_sim, rho + extra[j])
         ans, desc = llm_b, "wikidata + labels_llm_b (raw map)"
-    check_independence(sim_src, srcs, ann_srcs)
-    return ans, desc, sim_src, pans
+    leak = check_independence(sim_src, srcs, ann_srcs, ecfg.get("families"), bool(ecfg.get("allow_shared_sim")))
+    return ans, desc, sim_src, pans, leak
+
+
+def references(ref: str | list[str | dict[str, str]] | None) -> list[dict[str, str]]:
+    """eval.reference: a bundle path, or a list of paths / {path, knobs: served | full, name}. knobs full = the
+    bundle's theta under Full's prior, knobs and exclusions (isolates the labels from the rest of a release)."""
+    rs = [] if ref is None else [ref] if isinstance(ref, str) else ref
+    return [{"path": r, "knobs": "served"} if isinstance(r, str) else {"knobs": "served", **r} for r in rs]
 
 
 def bundle(ref: Path, ents: pl.DataFrame, qs: pl.DataFrame, na: float
@@ -330,8 +357,13 @@ def main(argv: list[str]) -> None:
     ap = argparse.ArgumentParser(prog="aki.eval.run")
     ap.add_argument("slug", nargs="?", default="")
     ap.add_argument("--study", help="YAML with model:/eval: sections deep-merged over configs/ (configs/studies/)")
+    ap.add_argument("--rep", type=int, help="replicate r: target and response seeds = r, run dir suffix -r<r>")
+    ap.add_argument("--no-report", action="store_true", help="skip reports/eval.md (array tasks; the reduce writes it)")
     args = ap.parse_args(argv)
     mcfg, ecfg = config.study(args.study, "model.yaml", "eval.yaml")
+    if args.rep is not None:
+        ecfg["seeds"] = {"target": args.rep, "response": args.rep}
+    pinned = pins.verify(ecfg["pins"]) if ecfg.get("pins") else None
     if mcfg["theta"] != config.load("model.yaml")["theta"]:
         raise ValueError("a study cannot change model.theta (Full is theta.npy as built); use eval.theta_variants")
     corpus, tc, seed, n = config.ROOT / mcfg["corpus_dir"], mcfg["theta"], ecfg["seed"], ecfg["n_games"]
@@ -350,14 +382,17 @@ def main(argv: list[str]) -> None:
     ann_srcs = [rd(a)["source"][0] for a in list[str](rc.get("annotators") or [])] if rel_on else []
     tune, test = split(ents, ecfg["tune_frac"], np.random.default_rng(seed))
     never, fam = en.excluded(qs["question_key"].to_list(), mcfg.get("exclude_questions")), families(qs)
-    ans, sim_desc, sim_src, pans = simulator(ecfg, ents, qs, wd, rd, srcs, tc, ann_srcs)
+    ans, sim_desc, sim_src, pans, leak = simulator(ecfg, ents, qs, wd, rd, srcs, tc, ann_srcs)
+    if ff := ecfg.get("full_from"):  # Full must be the served bundle's theta; its tuned knobs unless fixed overrides
+        ecfg["fixed"] = ecfg.get("fixed") or pins.bundle_knobs(ff, corpus, list(mcfg.get("exclude_questions") or []))
+        pins.check_bundle(ff, mcfg, ecfg["fixed"], args.study)
     sl = ents["sitelinks"].to_numpy().astype(np.float64)
     base = en.EngineConfig.from_dict(mcfg["engine"])
     base = replace(base, p_cat=p_cat(base.p_cat))
     cat, pcs, eps = category_codes(ents), ecfg["p_cat_sim"], mcfg["prior"]["epsilon"]
 
     h_full = en.h_theta(full, C)
-    if fx := ecfg.get("fixed"):  # frozen knobs: sensitivity studies must not retune per arm (03 A2)
+    if fx := ecfg.get("fixed"):  # frozen knobs: sensitivity studies must not retune per arm
         grid, best = list[dict[str, Any]](), {"gamma": fx["gamma"], "tau_guess": fx["tau_guess"]}
     else:
         tune_tg = targets(tune, sl, ecfg["gamma_sim"], n, tseed, popular=True)
@@ -414,6 +449,12 @@ def main(argv: list[str]) -> None:
     if never.any():
         systems["Full, all questions"] = system(nv=None)
     for v in (v for v in list[dict[str, Any]](ecfg.get("theta_variants") or []) if want(v["name"])):
+        if "oracle_flip" in v:
+            if pans is None:
+                raise ValueError(f"{v['name']}: oracle_flip needs the dense player (sim: player)")
+            systems[v["name"]] = system(oracle(fill(pans, ents, qs), tc["raw_map"], float(v["oracle_flip"]), seed))
+            lineage[v["name"]] = [str(ecfg["player"].get("labels") or "player")]
+            continue
         th, lineage[v["name"]] = variant(v)
         systems[v["name"]] = system(th)
     if kinds := list[str](ecfg.get("stack") or []):  # supervised theta (aki.model.stack), fit on gold cells only
@@ -436,28 +477,37 @@ def main(argv: list[str]) -> None:
         name = "Ensemble " + "+".join(ens)
         systems[name], lineage[name] = system(assemble(ents, qs, wd, [rd(p) for p in ens], tc["raw_map"], tc).astype(
             np.float64)), ens
-    if ref := ecfg.get("reference"):
-        name, th_ref, lp_ref, C_ref, e_ref, nv_ref = bundle(config.ROOT / ref, ents, qs, float(tc["na"]))
-        systems[name], lineage[name] = system(th_ref, C_ref, lp_ref, e_ref, nv=nv_ref), None
+    for r in references(ecfg.get("reference")):
+        name, th_ref, lp_ref, C_ref, e_ref, nv_ref = bundle(config.ROOT / r["path"], ents, qs, float(tc["na"]))
+        if r["knobs"] == "full":  # entities the bundle lacks stay unguessable; questions it lacks stay unasked
+            name = r.get("name") or f"{name.removesuffix(' bundle')} theta @ Full knobs"
+            systems[name] = system(th_ref, p=np.where(np.isinf(lp_ref), -np.inf, lp), nv=never | nv_ref)
+        else:
+            systems[r.get("name") or name] = system(th_ref, C_ref, lp_ref, e_ref, nv=nv_ref)
+        lineage[r.get("name") or name] = None
     if keep:
         systems = {k: v for k, v in systems.items() if k in keep}
     if "Full" not in systems:
         raise ValueError("eval.systems must keep Full: every paired difference is against it")
-    def model(src: str) -> str:  # "llm:llama3.1:8b", "player:llama3.1:8b" -> "llama3.1:8b"
-        return src.split(":", 1)[-1]
+    fams, sim_fam = ecfg.get("families"), family(sim_src, ecfg.get("families"))
     shares = {k: None if (lin := lineage.get(k, full_lin)) is None else any(
-        model(rd(p)["source"][0]) == model(sim_src) for p in lin) for k in systems}
+        family(rd(p)["source"][0], fams) == sim_fam for p in lin) for k in systems}
     variant({"name": "Full"})
     W = matrix(wd.filter(pl.col("source") == "wikidata"), qs, ents.height)[test]
+    lq: dict[str, Any] = {"truth": {k: truth_quality(th[test], W) for k, th in llm_only.items() if k in systems}}
     report += ["## Label quality vs Wikidata truth (test cells Wikidata decides; theta from LLM labels alone)",
-               md([{"theta": k, **truth_quality(th[test], W)} for k, th in llm_only.items() if k in systems])]
+               md([{"theta": k, **v} for k, v in lq["truth"].items()])]
     if pans is not None:
         thetas = {k: systems[k][0] for k in systems if k == "Full" or lineage.get(k) is not None}
+        lq["player"] = {k: quality(th[test], pans[test], C) for k, th in thetas.items()}
         report += ["## Label quality vs player (test entities, applicable cells)",
-                   md([{"theta": k, **quality(th[test], pans[test], C)} for k, th in thetas.items()])]
+                   md([{"theta": k, **v} for k, v in lq["player"].items()])]
 
-    sets = {"popularity": targets(test, sl, ecfg["gamma_sim"], n, tseed, True),
-            "uniform": np.repeat(test, c) if (c := ecfg.get("census")) else targets(test, sl, 0, n, tseed, False)}
+    if (ts := ecfg.get("target_split", "test")) not in ("test", "tune"):
+        raise ValueError(f"eval.target_split {ts!r}: test | tune")
+    pool = tune if ts == "tune" else test  # tune: entities theta was never selected on (05 selection-bias check)
+    sets = {"popularity": targets(pool, sl, ecfg["gamma_sim"], n, tseed, True),
+            "uniform": np.repeat(pool, c) if (c := ecfg.get("census")) else targets(pool, sl, 0, n, tseed, False)}
     pc: dict[str, Any] = ecfg.get("primary") or {}
     contrasts = [(str(a), str(b)) for a, b in list[list[str]](pc.get("contrasts") or [])]
     if missing := {k for x in contrasts for k in x} - set(systems):
@@ -489,8 +539,8 @@ def main(argv: list[str]) -> None:
     for r, p in zip(prim, holm([r["p"] for r in prim]), strict=True):
         r["p_holm"] = p
 
-    slug = f"-{args.slug or Path(args.study or '').stem}".rstrip("-")
-    run_dir = config.ROOT / "train/runs" / f"{date.today()}-eval-{corpus.name}{slug}"
+    slug = f"-{args.slug or Path(args.study or '').stem}".rstrip("-") + ("" if args.rep is None else f"-r{args.rep}")
+    run_dir = config.run_dir(f"eval-{corpus.name}{slug}")
     (run_dir / "artifacts").mkdir(parents=True, exist_ok=True)
     qids, theta_sha = ents["qid"].to_list(), hashlib.sha256(np.load(corpus / "theta.npy").tobytes()).hexdigest()
     manifest = {"split_seed": seed, "tune_frac": ecfg["tune_frac"], "seeds": ecfg["seeds"],
@@ -502,19 +552,30 @@ def main(argv: list[str]) -> None:
                 "tune": [qids[i] for i in tune], "test": [qids[i] for i in test]}
     prov = {"config_hash": config.config_hash(mcfg, ecfg), "git_sha": config.git_sha(), "study": args.study,
             "corpus": mcfg["corpus_dir"], "llm": ", ".join(srcs), "sim": sim_desc, "theta_sha256": theta_sha,
-            "split_sha256": manifest["split_sha256"], "seeds": f"split {seed}, target {tseed}, response {rseed}"}
-    (run_dir / "split.json").write_text(json.dumps(manifest, indent=1))
+            "split_sha256": manifest["split_sha256"], "seeds": f"split {seed}, target {tseed}, response {rseed}",
+            "full_from": ecfg.get("full_from"), "target_split": ts, "shared_sim_allowed": leak,
+            **({"pins": pinned} if pinned else {})}
+    (run_dir / "split.json").write_text(rows_json(manifest))
     (run_dir / "config.yaml").write_text(yaml.safe_dump({"model": mcfg, "eval": ecfg, "provenance": prov, "tuned": {
         "gamma": best["gamma"], "tau_guess": best["tau_guess"]}}, sort_keys=False))
-    (run_dir / "metrics.json").write_text(json.dumps({"provenance": prov, "tuning": grid, "test": rows,
-                                                      "primary": prim, "scaling": scale}, indent=1))
+    (run_dir / "metrics.json").write_text(rows_json({"provenance": prov, "tuning": grid, "test": rows,
+                                                     "primary": prim, "scaling": scale, "label_quality": lq}))
     tr = pl.concat(frames)
     tr.with_columns(target_qid=pl.Series(qids).gather(tr["target"])).write_parquet(run_dir / "artifacts/traces.parquet")
     cols = ("targets", "rho", "system", "success", "success_ci", "questions_all", "questions", "diff_vs_full",
             "diff_ci", "p_vs_full", "shares_sim_model")
     sec = ("targets", "rho", "system", "first_guess", "success@10", "success@20", "success@30", "questions_p90",
            "wrong_sure", "macro_entity", "all_fail", *(f"success_{c}" for c in CATEGORIES))
-    (config.ROOT / "reports/eval.md").write_text("\n\n".join([
+    if pinned:
+        (run_dir / "pins.json").write_text(rows_json(pinned))
+    print(f"tuned gamma={best['gamma']} tau={best['tau_guess']}; {run_dir}")
+    for r in rows:
+        print(f"{r['targets']:>10} rho={r['rho']:.1f} {r['system']:<32} success={r['success']:.3f} "
+              f"q_all={r['questions_all']:.1f} d={r['diff_vs_full']:+.3f}")
+    if args.no_report:
+        return
+    (rpt := config.ROOT / "reports/eval.md").parent.mkdir(parents=True, exist_ok=True)
+    rpt.write_text("\n\n".join([
         *header("Simulated-player evaluation", "make eval", prov),
         f"Entities: {len(tune)} tuning / {len(test)} test, stratified by category. {n} games per condition"
         + (f" ({c} attempts per test entity for uniform targets)" if (c := ecfg.get("census")) else "")
@@ -538,10 +599,6 @@ def main(argv: list[str]) -> None:
         "## Test split", md([{k: r[k] for k in cols} for r in rows]),
         "## Secondary endpoints", md([{k: r[k] for k in sec} for r in rows]),
     ]) + "\n")
-    print(f"tuned gamma={best['gamma']} tau={best['tau_guess']}; reports/eval.md, {run_dir}")
-    for r in rows:
-        print(f"{r['targets']:>10} rho={r['rho']:.1f} {r['system']:<32} success={r['success']:.3f} "
-              f"q_all={r['questions_all']:.1f} d={r['diff_vs_full']:+.3f}")
 
 
 if __name__ == "__main__":
