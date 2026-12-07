@@ -1,14 +1,14 @@
 \begin{abstract}
 The obvious way to build an Akinator-style twenty-questions guesser today is to ask an LLM to play.
-We measured that bar: a local 8B model (qwen3:8b) asking its own questions identified the target in 5\% of 100 games, and 4\% when restricted to our question bank.
+We measured that bar: a local 8B model (qwen3:8b) asking its own questions identified the target in 4.6\% of games at 10\% answer noise, 2.0\% when restricted to our question bank, and a 4$\times$ larger qwen3:32b reached 20.5\%.
 This paper asks whether a \emph{small, transparent} Bayesian guesser can clear that bar by a wide margin, and what each part of the work contributes.
 Our system, Akinate, covers 1{,}585 popular Wikidata entities and 282 questions.
 It stores one number per (entity, question) cell, the probability $\theta$ that a typical player says \emph{yes}; Wikidata facts fill 26{,}212 cells and the average answer of three local LLMs (qwen3, llama3.1, gemma2) fills the rest.
 The asker updates a posterior over entities with Bayes' rule, picks the question with the largest expected information gain (EIG), and guesses once one entity holds 80\% of the belief.
-On the same 100 targets and simulated player, an early version of this engine already won 36\% against the LLM's 5\% (McNemar $p<10^{-5}$). That comparison is from an earlier simulator, and we state its caveats.
-Our main evaluation uses one setting: 1{,}000 paired games per condition against a simulated player (granite3.3:8b reading the target's Wikipedia article) from a model family that built none of the labels.
-There the final system wins 72.7\% of popularity-weighted games at 10\% answer noise (95\% CI $[0.699, 0.754]$), against 13.0\% for random questions.
-Ranked by effect, the parts buy: soft Bayesian updating instead of elimination, $+19.3$ points; a knowledge base from several LLM families, $+8.3$ over our previous release; plain averaging instead of Dawid--Skene, $+4.0$; EIG instead of half-splitting, $+2.8$ and 2.7 fewer questions per game.
-A fitted answer channel, calibrated label maps, supervised stacking, a popularity prior and a judge model did not help.
-Finally, an earlier simulator that shared a model with our labelers made one choice look twice as valuable as it is, which is why the evaluator must be independent.
+We evaluate against a simulated player from a model family that built none of the labels (granite3.3:8b reading the target's Wikipedia article), with five replicates of 1{,}000 paired games per condition.
+Using a $\theta$ built from qwen3:8b's labels alone, the engine wins 63.7\% of the games in which qwen3:8b itself, picking from the same bank, wins 2.0\%: the same model is a good labeler and a poor asker.
+The final system wins 73.9\% of popularity-weighted games at 10\% answer noise and 65.0\% at 20\%, keeping 82\% of its noise-free success where qwen3:32b keeps 45\%.
+Ranked by effect, the parts buy: soft Bayesian updating instead of elimination, $+19.8$ points; v6's knowledge base over our previous release, $+9.4$; plain averaging of labels instead of Dawid--Skene, $+7.2$; EIG instead of half-splitting, $+4.0$, rising to $+12.9$ under a strict 20-question cap.
+A fitted answer channel and a calibrated label map did not help, and the popularity prior and a judge model each changed success by under one point.
+Finally, a simulator that shares a model with the labelers inflates the value of that model's labels from 2.6 to 7.0 points, which is why the evaluator must be independent.
 \end{abstract}

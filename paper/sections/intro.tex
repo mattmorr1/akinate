@@ -6,8 +6,8 @@ Today the obvious way to build such a guesser is to skip the library and ask a l
 LLMs know a great deal about famous people, places and things, and they can write sensible questions.
 
 \paragraph{The bar to beat.}
-We tried this first. A local 8B model, qwen3:8b, played the asker against a simulated player in 100 games, writing its own questions; it identified the target in 5\% of them.
-Restricted to our question bank it did no better (4\%).
+We tried this first. A local 8B model, qwen3:8b, played the asker against a simulated player, writing its own questions; at 10\% answer noise it identified the target in 4.6\% of games.
+Restricted to our question bank it did no better (2.0\%), and the 4$\times$ larger qwen3:32b reached 20.5\%.
 The transcripts show why: the model asks one-attribute questions (``Is it a book? A movie? A theory?'') instead of splitting the candidates, and then guesses the most famous member of a coarse class. For Bill Gates, after ``scientist? yes'', it guessed Einstein, Gauss and Turing.
 This agrees with \citet{zhang2024twenty}, who find that LLMs plan poorly when they must both ask and deduce.
 The LLM clearly \emph{knows} enough; what it lacks is a way to keep track of 1{,}585 candidates and to choose questions that separate them.
@@ -29,23 +29,23 @@ LLMs fill the rest, including questions that people answer easily but Wikidata d
 \paragraph{Research questions.}
 Every table and figure in \autoref{sec:results} answers one of four questions.
 \begin{description}[font=\normalfont\bfseries,style=unboxed,leftmargin=1em]
-\item[RQ1, can it beat a plain LLM?] How does the engine compare with an LLM asking its own questions, and how often does the final system win? (\autoref{tab:guesser}, \autoref{tab:headline}, \autoref{fig:rho})
-\item[RQ2, what does the engine buy?] What do soft updating, EIG question selection, the stop rule and the question budget each contribute? (\autoref{tab:ledger}a, \autoref{fig:cum}, \autoref{fig:rank})
-\item[RQ3, what does the knowledge base buy?] How much do more labelers and the way they are combined matter? (\autoref{tab:ledger}b)
+\item[RQ1, can it beat a plain LLM?] How does the engine compare with an LLM asking its own questions, and how often does the final system win? (\autoref{fig:hero}, \autoref{fig:frontier})
+\item[RQ2, what does the engine buy?] What do soft updating, EIG question selection, the stop rule and the question budget each contribute? (\autoref{fig:forest}a, \autoref{fig:cum}, \autoref{fig:rank})
+\item[RQ3, what does the knowledge base buy?] How much do more labelers and the way they are combined matter? (\autoref{fig:forest}b, \autoref{fig:waterfall})
 \item[RQ4, where are the limits?] How does accuracy change with corpus size, and which kinds of entities are hard? (\autoref{fig:corpus})
 \end{description}
 
 \paragraph{One evaluation setting.}
 Human games are slow, so we evaluate with a simulated player: an LLM that reads the target's Wikipedia article and answers each question.
 All main results use one setting: the granite3.3:8b player, a model family that labeled none of $\theta$, against our final release (bundle v6).
-We used other simulators during development. One of them, llama3.1:8b, is also one of our labelers and inflated some results. \autoref{sec:robust} summarizes what those runs taught us, and the appendix holds their numbers.
-The one exception is the LLM-asker comparison above, which was run once, early, against the llama3.1 player; \autoref{sec:rq1} states exactly what that comparison can and cannot show.
+Every condition plays five replicates of 1{,}000 games, and every system hears identical answers, so differences of 2--3 points are measurable.
+We used other simulators during development. One of them, llama3.1:8b, is also one of our labelers and inflates the value of its own labels; \autoref{sec:robust} measures that leak, and the appendix holds the earlier runs.
 
 \paragraph{Contributions.}
 \begin{enumerate}
-\item Evidence that a Bayesian engine over an LLM-built table beats an LLM playing the asker directly by a wide margin, with the comparison's caveats stated.
-\item A complete, reproducible system (\autoref{fig:pipeline-model}): a 1{,}585-entity corpus, a 282-question bank, 190{,}440 labeled cells from each of three local LLMs, an EIG engine, and a stateless web game.
-\item A ranked account of what each design choice buys against an independent simulated player, using paired games so that small differences are measurable (\autoref{tab:ledger}).
-\item Negative results that a builder can reuse: plain averaging beats Dawid--Skene, calibration and supervised stacking for $\theta$; a fitted answer channel and a popularity prior do not help; EIG's advantage over half-splitting is real but small when the budget is generous.
+\item Evidence that a Bayesian engine over an LLM-built table beats the same LLM playing the asker by 62 points on identical games, and that a 4$\times$ larger asker narrows but does not close the gap.
+\item A complete, reproducible system (\autoref{fig:pipeline-model}): a 1{,}585-entity corpus, a 282-question bank, 190{,}440 applicable cells labeled by each of three local LLMs, an EIG engine, and a stateless web game.
+\item A ranked account of what each design choice buys against an independent simulated player, using paired games so that small differences are measurable (\autoref{fig:forest}, \autoref{fig:waterfall}).
+\item Negative results that a builder can reuse: plain averaging beats Dawid--Skene, calibration and supervised stacking for $\theta$; a fitted answer channel and a popularity prior do not help; EIG's advantage over half-splitting is small with a generous budget and triples under a strict one.
 \end{enumerate}
 \autoref{sec:method} describes the system, \autoref{sec:protocol} the evaluation, \autoref{sec:results} the results, and \autoref{sec:discussion}--\ref{sec:conclusion} discuss what they mean, where they stop, and the ethics of a game about real people.

@@ -4,7 +4,7 @@ All tables in this appendix section use the primary setting (v6, granite3.3 hybr
 
 \begin{table}[H]
 \centering\footnotesize
-\caption{Success of every system in \run{2026-11-29-eval-full-v5-cand}, $n=1{,}000$ games per cell (Wilson half-width $\le0.031$). $\bar q$ is mean questions over all games (pop, $\rho=0.1$). ``Raw map'' equals Full because v6 is the raw map. Generated from \texttt{metrics.json} by \texttt{paper/figures/make\_plots.py}.}
+\caption{Success of every system in \run{2026-12-06-eval-full-paper-canonical-r{1..5}}, $n=5{,}000$ games per popularity cell and 5{,}545 per uniform cell. $\bar q$ is mean questions over all games (pop, $\rho=0.1$). ``Raw map'' equals Full because v6 is the raw map. Generated from \texttt{metrics.json} by \texttt{paper/figures/make\_plots.py}.}
 \label{tab:full-v6}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
@@ -19,7 +19,7 @@ System & 0 & 0.1 & 0.2 & 0 & 0.1 & 0.2 & $\bar q$\\
 
 \begin{table}[H]
 \centering\footnotesize
-\caption{Secondary endpoints for Full (v6) and B4. $s@k$ is success with at most $k$ questions; ``1st'' is success on the first guess; ``wrong-sure'' is rejected guesses per game made at $\pi\ge\tg$; ``macro'' averages success per distinct target; ``all-fail'' is the share of distinct targets never solved. Source as \autoref{tab:full-v6}.}
+\caption{Secondary endpoints for Full (v6) and B4. $s@k$ is success with at most $k$ questions; ``1st'' is success on the first guess; ``wrong-sure'' is rejected guesses per game made at $\pi\ge\tg$; ``macro'' averages success per distinct target; ``all-fail'' is the share of distinct targets never solved. From the earlier single-replicate run \run{2026-11-29-eval-full-v5-cand} (1{,}000 games per condition), so levels differ slightly from \autoref{tab:full-v6}.}
 \label{tab:secondary}
 \begin{tabular}{@{}llrrrrrrrrrr@{}}
 \toprule
@@ -70,18 +70,18 @@ raw map, qwen3 + judge & \run{11-25-a1-anchored} & 18{,}176 & .758 & .229 & .764
 \toprule
 Parameter & Values tried & Final & Where\\
 \midrule
-prior sharpness $\gamma$ & 0, 0.7 (tuned) & 0.7 & \autoref{tab:ledger}\\
+prior sharpness $\gamma$ & 0, 0.7 (tuned) & 0.7 & \autoref{fig:forest}\\
 guess threshold $\tg$ & 0.8, 0.9, 0.95 (tuned); decaying to $\tau_{\mathrm{end}}\in\{0.3,0.5,0.7\}$; Bayes-risk $\lambda\in\{0,0.02,0.05\}$ & 0.8 & \autoref{tab:negative}\\
-budget $t_{\max}$ / extension & 20, 25, 30 / +5 per miss; strict caps 20, 30 (extension 0) & 30 / +5 & \autoref{tab:ledger}, \ref{tab:ablation}\\
-answer channel $C$ & configured; calibrated $c$ map; EM-fitted global $C$ & configured & \autoref{tab:ledger}\\
-$\theta$ sources & qwen3 + judge (DS, v4); 3 LLMs + judge (DS); qwen3 + gemma2 + judge; qwen3 + llama3.1; 4 sources & 4 sources & \autoref{tab:ledger}\\
-$\theta$ combiner & raw map; consensus DS; anchored DS; calibrated; stack (logistic, GBDT); blends & raw map & \autoref{tab:ledger}, \ref{tab:negative}\\
+budget $t_{\max}$ / extension & 20, 25, 30 / +5 per miss; strict caps 20, 30 (extension 0) & 30 / +5 & \autoref{fig:forest}, \ref{tab:ablation}\\
+answer channel $C$ & configured; calibrated $c$ map; EM-fitted global $C$ & configured & \autoref{fig:forest}\\
+$\theta$ sources & qwen3 + judge (DS, v4); 3 LLMs + judge (DS); qwen3 + gemma2 + judge; qwen3 + llama3.1; 4 sources & 4 sources & \autoref{fig:forest}\\
+$\theta$ combiner & raw map; consensus DS; anchored DS; calibrated; stack (logistic, GBDT); blends & raw map & \autoref{fig:forest}, \ref{tab:negative}\\
 category evidence $\pcat$ & 0.95; $1/3$ (off) & 0.95 & \autoref{tab:ablation}\\
-question set & 282 active; all 335; masks on/off & 282 & \autoref{tab:ledger}, \ref{tab:negative}\\
+question set & 282 active; all 335; masks on/off & 282 & \autoref{fig:forest}, \ref{tab:negative}\\
 sibling tempering $\beta$ & 1, 0.75, 0.5 & 1 & \autoref{tab:ablation}\\
 corpus size $n$ & 100, 200, 400, 800, 1200, 1585 & 1585 & \autoref{fig:corpus}\\
 \midrule
-sim noise $\rho$ / numeric slip & 0, 0.1, 0.2 / 0, 0.1 & -- & \autoref{fig:rho}\\
+sim noise $\rho$ / numeric slip & 0, 0.1, 0.2 / 0, 0.1 & -- & \autoref{fig:hero}\\
 sim player & llama3.1 single, llama3.1 dense, granite3.3 dense; article-only vs hybrid & granite hybrid & \autoref{sec:robust}\\
 sim category accuracy & 0.9, 0.7, $1/3$ & 0.9 & \autoref{tab:ablation}\\
 \bottomrule
@@ -94,6 +94,13 @@ sim category accuracy & 0.9, 0.7, $1/3$ & 0.9 & \autoref{tab:ablation}\\
 \centering
 \input{figures/plot_flip}
 \caption{Label errors are costly: an oracle $\theta$ copied from the llama3.1 player, with a share of cells flipped. Pop, $\rho=0$, 20 questions.}\label{fig:flip}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\input{figures/plot_simswap}
+\caption{The same six label constructions scored by two simulated players. Labels, split, targets and settings ($\gamma=0$, $\tg=0.8$) are fixed; only the player changes (pop, $\rho=0.1$, 1{,}000 test games per dot). Systems that use llama3.1 labels lose 8.1--10.7 points when the llama player is replaced by the independent granite player; systems without llama labels lose 2.8--5.7. Anchoring Dawid--Skene to Wikidata and dropping the llama labels gave the best labels against Wikidata facts (log-loss 0.472, AUC 0.868) and the worst games under the llama player. Runs: \run{2026-11-25-eval-full-a1-*} (llama) and \run{2026-11-27-eval-full-granite}, \run{-a1-granite} (granite). DS = Dawid--Skene.}
+\label{fig:simswap}
 \end{figure}
 The runs below used the llama3.1:8b player, which is also one of our labelers (\autoref{sec:robust}), or earlier versions of the system. Their effects are useful as development evidence, but they are not comparable with the main results, and those that compare $\theta$ constructions are affected by leakage.
 

@@ -1,21 +1,21 @@
 \section{Discussion}\label{sec:discussion}
 
 \paragraph{Why the engine beats the LLM asker.}
-The LLM asker and our engine draw on the same kind of knowledge; qwen3 is both the failed asker and one of our labelers.
+The LLM asker and our engine draw on the same knowledge: qwen3:8b is both the failed asker and one of our labelers, and an engine whose $\theta$ comes from qwen3:8b alone wins 63.7\% of games where qwen3:8b as the asker wins 2.0\%.
 The difference is division of labor.
 As a labeler, the LLM answers one narrow question about one named entity, which it does well (91.9\% agreement of the averaged labels with an independent player).
 As an asker, it must also hold a belief over 1{,}585 candidates in its context, update it after noisy answers, and pick questions that split that belief; it does none of these reliably, and its guesses fall back on the most famous member of a broad class.
 The Bayesian engine does exactly those three things in a few vector operations.
-Every later improvement in this paper (more labelers, averaging, EIG, the budget) widened a gap that was already large with our first working engine.
-We expect a much larger LLM to narrow it, but the comparison suggests that the cheapest way to make a small LLM useful for this game is to ask it for facts and leave the search to probability.
+A 4$\times$ larger asker narrows the gap, from 62 to 43 points against the qwen3-only engine, but it degrades faster with noise because it takes every answer at face value (\autoref{fig:hero}).
+The cheapest way to make a small LLM useful for this game is to ask it for facts and leave the search to probability; whether a frontier-scale asker closes the gap is open.
 
 \paragraph{What each design choice buys, in order.}
-\autoref{tab:ledger} gives a ranking that a builder of a similar system can use.
-Keeping beliefs soft is worth about 19 points, because it turns every wrong answer from a lost game into a temporary setback.
-Next comes the knowledge base: three independent cheap labelers, averaged, are worth about 8 points over one labeler combined with Dawid--Skene, and the combiner alone accounts for about 4 of them.
-EIG is worth about 3 points and 3 questions per game over a one-line half-split rule, and roughly 8 points when only 20 questions are allowed.
-The budget trades about 3 points for 7 questions.
-Everything else we measured, including the prior, the fitted answer model, the judge, the third labeler family and the question audit, sits within a point or two of zero.
+\autoref{fig:forest} gives a ranking that a builder of a similar system can use.
+Keeping beliefs soft is worth about 20 points, and more as noise grows, because it turns every wrong answer from a lost game into a temporary setback.
+Next comes the knowledge base: three independent cheap labelers, averaged, are worth about 9 points over our previous single-labeler Dawid--Skene release, and the combiner alone is worth 3 to 7 points depending on how many sources it combines.
+EIG is worth about 4 points and 3 questions per game over a one-line half-split rule, and 13 points when only 20 questions are allowed.
+The budget trades about 4 points for 7 questions.
+Everything else we measured, including the prior, the fitted answer model, the judge, the third labeler family and the question audit, sits within two points of zero.
 For a course-scale project the practical recipe is therefore: get the update right, spend effort on labels from several model families, and treat the question-selection rule as a refinement.
 
 \paragraph{Why the simple choices won.}
@@ -32,7 +32,7 @@ The general lesson is that a learned component is only as good as the match betw
 For noiseless yes/no questions, maximizing EIG and splitting the belief in half are the same rule.
 Our five-answer, noisy setting makes them differ only through the second term of \autoref{eq:eig}, which penalizes questions on which the labels are uncertain.
 With a generous budget, a slightly worse question costs a little time but rarely the game, so the two rules end up close in success and differ in game length.
-Under a strict 20-question cap, or at higher noise, every question counts, and the gap grows to 6--8 points.
+At higher noise or under a strict cap every question counts, and the gap grows: to 5 points at $\rho=0.2$, 9 under a strict 30-question cap and 13 under a strict 20.
 A product that wants short games should therefore care about EIG more than one that tolerates 30-plus questions.
 
 \paragraph{The information ceiling explains the late wins.}
@@ -44,8 +44,8 @@ Questions that separate look-alikes would raise the information per answer: our 
 Alternatively, accepting a lower guess threshold late in the game would convert near-certain ranks into earlier wins, although our one decaying-threshold experiment did not beat the fixed rule.
 
 \paragraph{How much to trust the headline number.}
-The v6 configuration was chosen after we saw exploratory test-split results for three candidate knowledge bases, so the 1{,}109 test entities have been reused for selection, and 72.7\% is optimistic by an unknown but probably small amount (the candidates differed by 2--4 points).
-The paired differences in \autoref{tab:ledger} are less affected, since each compares two fixed systems on the same games.
+The v6 configuration was chosen after we saw exploratory test-split results for three candidate knowledge bases, so the 1{,}109 test entities have been reused for selection, and 73.9\% is optimistic by an unknown but probably small amount (the candidates differed by 2--4 points).
+The paired differences in \autoref{fig:forest} are less affected, since each compares two fixed systems on the same games.
 More fundamentally, all numbers measure play against an LLM reading Wikipedia, and \autoref{sec:robust} shows that the choice of simulator can halve or double an effect.
 We regard the ranking of design choices as more trustworthy than any single success rate.
 
@@ -58,11 +58,11 @@ Our uniform answer noise and numeric slip are crude stand-ins, and the hybrid pl
 Human success could be higher (people use the hedged answers the engine is built for) or lower (people misremember dates).
 
 \paragraph{The LLM-asker comparison is not like-for-like.}
-The headline comparison with an LLM asker used 100 games per condition, the early engine, no injected noise, one 8B asker and the llama3.1 player, which is now one of our labelers. It shows a large gap, not its size for v6 or for larger models.
+The free-text askers heard the live granite player, while the engines read its dense answer table, which matched live answers on 81\% of cells; only the bank comparison shares one channel, and it is the one we test. The askers ran at temperature 0 with one prompt, two to four replicates, and one model family up to 32B, so the gap says nothing about frontier models or better prompting.
 
 \paragraph{One independent simulator, and test reuse.}
 Granite3.3 shares no model with our labelers, but it is still an LLM trained on similar web text, so beliefs that all LLMs share and humans do not would go undetected.
-A second independent family, or human games, would test whether the ranking in \autoref{tab:ledger} is stable.
+A second independent family, or human games, would test whether the ranking in \autoref{fig:forest} is stable.
 As discussed above, the test split was reused to choose v6.
 
 \paragraph{Small, popular, English-centric corpus.}
@@ -100,7 +100,7 @@ We did not measure label accuracy or game success by gender, nationality or era,
 \paragraph{Popularity bias.}
 Inclusion requires at least 60 Wikipedia language editions for people, which favors people who are prominent in many Wikipedias and likely skews toward men and toward Western public life.
 The occupation caps (at most 15\% per bucket) limit one form of skew, but we did not report the corpus's gender or regional composition.
-Within the corpus, the engine is not biased toward famous targets: success on uniform targets equals success on popularity-weighted ones (72.7\% each), and the popularity prior can be switched off at no measurable cost ($\gamma=0$ was nominally 1.0 point better).
+Within the corpus, the engine is not biased toward famous targets: success on uniform targets is within 1.5 points of success on popularity-weighted ones (72.5\% against 73.9\%), and switching the popularity prior off costs 0.8 points, within our $\pm2$-point equivalence margin.
 The larger exclusion is outside the corpus: anyone not covered cannot be guessed at all, and \autoref{fig:corpus} shows that coverage is the price of accuracy.
 
 \paragraph{Data provenance and licensing.}
@@ -124,18 +124,18 @@ Our corpus contains only highly visible public figures, and we do not build or r
 
 \section{Conclusions}\label{sec:conclusion}
 We asked whether a small, transparent Bayesian guesser can beat a plain LLM at twenty questions, and what each part of the work contributes.
-On identical games, even our earliest working engine won 36\% against 5\% for an 8B LLM writing its own questions; that comparison is old, small and used a simulator that is not our main one, so we treat it as a clear direction rather than a precise margin.
-The finished system, evaluated against an independent simulated player, identifies the target in 72.7\% of games at 10\% answer noise, 60 points above random questions.
+On identical games, an engine built only from qwen3:8b's labels wins 63.7\% where qwen3:8b asking from the same bank wins 2.0\%, and qwen3:32b writing its own questions reaches only 20.5\%.
+The finished system, evaluated against an independent simulated player, identifies the target in 73.9\% of games at 10\% answer noise, 61 points above random questions.
 
 Our answers to the four research questions are as follows.
-\textbf{RQ1:} yes; the engine beats the LLM asker by a wide margin, and the final system degrades gracefully with noise.
-\textbf{RQ2:} soft Bayesian updating is the most valuable engine choice ($+19.3$ points); EIG beats half-splitting modestly ($+2.8$ points, 2.7 fewer questions), more so when questions are scarce; and the question budget, not the confidence threshold, decides most games.
-\textbf{RQ3:} the knowledge base matters about as much as the policy. Several independent LLM families, plainly averaged, beat our earlier single-labeler Dawid--Skene table by 8.3 points, and averaging beats every fitted combiner we tried.
+\textbf{RQ1:} yes; the engine beats every LLM asker we ran by over 40 points, and it keeps 82\% of its noise-free success at 20\% noise where the best asker keeps 45\%.
+\textbf{RQ2:} soft Bayesian updating is the most valuable engine choice ($+19.8$ points); EIG beats half-splitting modestly ($+4.0$ points, 2.6 fewer questions), and by 12.9 points under a strict 20-question cap; and the question budget, not the confidence threshold, decides most games.
+\textbf{RQ3:} the knowledge base matters about as much as the policy. Several independent LLM families, plainly averaged, beat our earlier single-labeler Dawid--Skene release by 9.4 points, and averaging beats every fitted combiner we tried.
 \textbf{RQ4:} accuracy falls with each doubling of the corpus, people are the hardest category, and the remaining errors are concentrated on look-alike entities.
 
 Three lessons extend beyond this game.
 First, \textbf{simple, unfitted components are strong defaults when the only training targets are proxies}: every fitted alternative we tried (Dawid--Skene, calibration, stacking, a fitted answer model) lost to an unfitted one.
-Second, \textbf{an evaluator must not share a model with what it evaluates}: our earlier simulator made one design choice look twice as valuable as it is.
+Second, \textbf{an evaluator must not share a model with what it evaluates}: a llama3.1 player made the llama3.1 labels look 2.7 times as valuable as the independent player does.
 Third, \textbf{open-world reading of a knowledge base is a design requirement}: treating Wikidata's missing claims as false would have turned 78{,}778 open cells into confident \emph{no}s, many of them wrong, and the one component fit that way (the calibrated map) lost.
 
-The next steps follow from the limitations: re-run the LLM asker, including a larger model, against the independent player and the v6 engine for a like-for-like comparison; run the human study with the frozen v6 bundle and v4 as a paired control, review and label the 227 mined look-alike questions, audit label accuracy and success by gender and region, and add the consent and retention steps that a public deployment needs.
+The next steps follow from the limitations: test a frontier-scale asker on the same games; run the human study with the frozen v6 bundle and v4 as a paired control, review and label the 227 mined look-alike questions, audit label accuracy and success by gender and region, and add the consent and retention steps that a public deployment needs.
