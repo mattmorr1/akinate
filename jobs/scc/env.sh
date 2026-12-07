@@ -6,3 +6,7 @@ export OLLAMA_MODELS=$BASE/ollama/models OLLAMA_NUM_PARALLEL=4 OLLAMA_MAX_LOADED
 export OLLAMA_NOPRUNE=1 HF_HUB_OFFLINE=1 PATH=$BASE/bin:$HOME/.local/bin:$PATH
 module load python3/3.12.4 >/dev/null 2>&1 || true  # A3: uv brings its own interpreter when the module is absent
 aki() { (cd "$REPO" && UV_OFFLINE=1 uv run --frozen python -m "$@"); }
+cpuok() {  # polars 2.x is built for x86-64-v3: a node without it dies on SIGILL, so requeue (exit 99), 3 tries then 6
+  (cd "$REPO" && UV_OFFLINE=1 uv run --frozen python -c 'import polars' >/dev/null 2>&1) && return
+  local f=$BASE/logs/retry-cpu-$JOB_ID-${SGE_TASK_ID:-0} t; t=$(( $(cat "$f" 2>/dev/null || echo 0) + 1 )); echo "$t" > "$f"
+  echo "polars cannot load on $(hostname) ($(grep -m1 'model name' /proc/cpuinfo)), try $t/3" >&2; exit $((t < 3 ? 99 : 6)); }
