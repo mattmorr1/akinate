@@ -4,6 +4,7 @@ OLLAMA_BIN=$(command -v ollama) || { echo "no ollama on PATH or in $BASE/bin (A5
 # SCC GPUs are Exclusive_Process: a second CUDA probe zeroes the device, and Vulkan then offers the unassigned GPUs (the
 # reaper kills those). One CUDA library = one probe; no Vulkan/ROCm; one model (one runner context) per GPU.
 [ -n "${CUDA_VISIBLE_DEVICES:-}" ] || { echo "no CUDA_VISIBLE_DEVICES: SGE assigned no GPU" >&2; exit 4; }
+pin  # here, not in ollama_task.sh: qsub spools the task script at submit, this file is read at run time
 export CUDA_DEVICE_ORDER=PCI_BUS_ID OLLAMA_VULKAN=0 GGML_VK_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES=
 export OLLAMA_LLM_LIBRARY=cuda_v12 OLLAMA_SCHED_SPREAD=0
 echo "$(hostname) CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES" >&2

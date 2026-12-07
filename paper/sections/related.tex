@@ -8,9 +8,11 @@ Our engine is the textbook greedy policy; we measure what it and each other comp
 
 \paragraph{Combining noisy annotators.}
 \citet{dawid1979} estimate a confusion matrix per annotator with EM, and the two-coin variant reduces each annotator to a sensitivity and specificity \citep{raykar2010}. \citet{whitehill2009} add item difficulty, and \citet{snow2008} show that a few non-expert labels can match an expert.
-These models assume independent errors and a binary truth; we find that with four correlated annotators and graded answers, a plain average is better.
+These models assume independent errors and a binary truth; with a few correlated LLM annotators and graded answers, we find a plain average is better.
 
 \paragraph{LLMs as annotators and players.}
-LLM labels rival crowd workers on several annotation tasks \citep{wang2021,gilardi2023}, and LLM judges favor their own model family \citep{zheng2023,panickssery2024}, which is why our evaluator shares no model with our labelers.
-We use open-weight labelers \citep{qwen3,llama3,gemma2} so every label can be regenerated on one GPU.
-\citet{zhang2024twenty} use twenty questions to probe LLM planning and find that even strong models plan poorly when they must both ask and deduce; RQ1 quantifies that gap against an explicit search over the same model's knowledge.
+LLM labels rival crowd workers on several annotation tasks \citep{wang2021,gilardi2023}, and LLM judges favor their own model family \citep{zheng2023,panickssery2024}.
+Twenty questions is an established probe of LLM planning: LLMs plan poorly when they must both ask and deduce \citep{zhang2024twenty,bertolazzi2023}.
+Closest to our work, several methods add information gain to an LLM asker: Uncertainty of Thoughts simulates answers with the LLM and picks questions by expected gain \citep{hu2024uot}, \citet{mazzaccara2024} train askers toward informative questions with preference optimization, and \citet{piriyakulkij2023} and \citet{grand2024lips} pair LLM-proposed hypotheses or questions with explicit Bayesian inference.
+These keep the LLM in the loop at play time.
+We instead compile the LLM's knowledge once into an inspectable table, run exact Bayesian search over it, and measure on paired games how much each component, and the search itself, is worth.

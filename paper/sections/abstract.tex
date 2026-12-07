@@ -1,8 +1,7 @@
 \begin{abstract}
-Large language models know enough about famous people, places and things to play twenty questions, yet they play it poorly: on our benchmark, qwen3:8b choosing questions from a fixed bank identifies the target in 2.0\% of games, and qwen3:32b writing its own questions in 20.5\%.
-We argue that the failure is one of search, not knowledge, and test this by separating the two.
-Akinate uses LLMs only to fill a table $\theta$ giving the probability that a player answers \emph{yes} to each of 282 questions about each of 1{,}585 Wikidata entities. A Bayesian engine then keeps a posterior over the entities and asks the question with the largest expected information gain (EIG).
-Built from qwen3:8b's labels alone, the engine wins 63.7\% of the games in which qwen3:8b as the asker wins 2.0\%.
-Averaging the labels of three open LLMs raises success to 73.9\% at 10\% answer noise, and the engine keeps 82\% of its noise-free success at 20\% noise, where qwen3:32b keeps 45\%.
-Paired ablations over 5{,}000 games per condition rank the components: soft updating beats hard elimination by 19.8 points, plain averaging beats Dawid--Skene by 7.2, and EIG beats half-splitting by 4.0 (12.9 under a strict 20-question cap).
+LLMs know enough about famous entities to play twenty questions, yet they play it poorly.
+We test whether the failure lies in knowledge or in search by separating the two: LLMs only fill a table of \emph{yes}-probabilities for 282 questions about each of 1{,}585 Wikidata entities, and a Bayesian engine tracks a posterior over the entities and asks the question of maximal expected information gain.
+On paired games against a simulated player, the engine built from qwen3:8b's labels wins 63.7\% of the games in which qwen3:8b, asking from the same question bank, wins 2.0\%.
+With three averaged labelers the engine wins 73.9\% at 10\% answer noise and keeps 82\% of its noise-free success at 20\% noise, against 44\% for a 4$\times$ larger LLM asker writing its own questions.
+Paired ablations over 5{,}000 games per arm show that soft belief updating ($+19.8$ points over elimination) and the knowledge base ($+7.8$ for three labelers over one, $+7.2$ for averaging over Dawid--Skene) matter more than the question-selection rule under the default budget ($+4.0$ for EIG over half-splitting, $+12.9$ under a strict 20-question cap).
 \end{abstract}

@@ -1,22 +1,25 @@
 \section{Evaluation}\label{sec:protocol}
 
+\paragraph{Model roles.}
+Each LLM has one role: three 8--9B open models from different families label $\theta$ (\autoref{sec:theta}); granite3.3:8b, from a fourth family, plays the player, so that the evaluator shares no model with the labels; and qwen3, the family of one labeler, plays the asker, so that the asker and an engine built on its labels share one knowledge source.
+
 \paragraph{Simulated player.}
-Human games are slow, so the player is an LLM, granite3.3:8b, that reads the first 8{,}000 characters of the target's English Wikipedia article and answers the engine's questions. It comes from a model family independent of the labeling models, to avoid leakage between $\theta$ and the evaluator. Numeric threshold questions that Wikidata decides are answered from the Wikidata fact, because an 8B model is unreliable at threshold arithmetic over an article. The player names the correct category with probability 0.9.
+The player reads the first 8{,}000 characters of the target's English Wikipedia article and answers each question. Numeric threshold questions that Wikidata decides are answered from the Wikidata fact, because an 8B model is unreliable at threshold arithmetic; this is the one source the player shares with $\theta$, and it favors systems that hold Wikidata facts (\autoref{sec:limits} bounds the effect). The player names the correct category with probability 0.9.
 
 \paragraph{Games.}
 Entities are split once, stratified by category, into 476 tuning and 1{,}109 test entities.
 Each condition plays five replicates of 1{,}000 test games with their own seeds, pooled to 5{,}000 games.
 Targets are drawn in proportion to popularity (sitelinks$^{0.7}$, the default, since people more often think of famous entities) or uniformly (5{,}545 games, each test entity once per replicate).
-To imitate human mistakes, each answer is replaced by a uniformly random option with probability $\rho\in\{0,0.1,0.2\}$, plus 0.1 on numeric questions; $\rho=0.1$ is the default.
+As a stress test for human error, each answer is replaced by a uniformly random option with probability $\rho\in\{0,0.1,0.2\}$, plus 0.1 on numeric questions; $\rho=0.1$ is the default.
 Noise draws are keyed by (game, question), so systems that ask the same question in the same game hear the same answer.
-Only $\gamma\in\{0,0.7\}$ and $\tg\in\{0.8,0.9,0.95\}$ were tuned, on tuning entities.
+Only $\gamma\in\{0,0.7\}$ and $\tg\in\{0.8,0.9,0.95\}$ were tuned, on tuning entities; the lowest threshold won.
 
 \paragraph{LLM askers.}
-qwen3 plays the asker at temperature 0 against the same player, targets and noise, in two modes: \emph{bank}, choosing each question from our 282, and \emph{free}, writing its own. The asker sees the full transcript, may guess at any turn, and plays under the engine's budget (30 questions, +5 per rejected guess, 3 guesses). We run qwen3:8b in bank mode, which isolates search because the qwen3-only engine has the same knowledge, and qwen3:32b in free mode as the strongest asker; each point pools 400 games.
+qwen3 plays the asker at temperature 0 against the same player, targets and noise, in two modes: \emph{bank}, choosing each question from our 282, and \emph{free}, writing its own. The asker sees the full transcript, may guess at any turn, and plays under the engine's budget (30 questions, +5 per rejected guess, 3 guesses). We run qwen3:8b in bank mode, matched to an engine whose $\theta$ uses only qwen3:8b's labels (and Wikidata facts), and the 4$\times$ larger qwen3:32b in free mode; each point pools 400 games. The bank asker and the engines read the player's precomputed answers to the bank; the free-text asker hears the live player, whose answers agreed exactly with the precomputed ones on 81\% of cells in a pilot.
 
 \paragraph{Statistics.}
 Success is the fraction of games won within three guesses.
 Intervals are 95\% bootstraps that resample target entities with all their games (10{,}000 draws) \citep{efron1979}, since games on a popular target recur; for the full system this gives about $\pm2.4$ points.
-A difference between two systems is computed game by game on identical targets and answers, with $p$ values from flipping the sign of each target's summed difference; pairing halves the interval width.
-Four contrasts were declared primary and are Holm-corrected \citep{holm1979}: the full system against B3, B4 and Dawid--Skene, and the qwen3-only engine against qwen3:8b in bank mode.
+A difference between two systems is computed game by game on identical targets and answers, with $p$ values from flipping the sign of each target's summed difference; pairing makes these intervals far narrower than an unpaired comparison.
+Four contrasts were declared primary and are Holm-corrected \citep{holm1979}: the full system against Elimination, Half-split and Dawid--Skene, and the qwen3-only engine against qwen3:8b in bank mode.
 Choices expected to be neutral are tested for equivalence within $\pm2$ points (TOST on the 90\% interval).

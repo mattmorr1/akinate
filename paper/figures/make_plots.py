@@ -99,8 +99,8 @@ class Axes:
         (OUT / f"{name}.tex").write_text("\\begin{tikzpicture}\n" + "\n".join(self.out) + "\n\\end{tikzpicture}\n")
 
 
-SYS = [("Full", "Akinate", "c1,very thick"), ("B4 half-split question", "B4 half-split", "c2,thick"),
-       ("B3 hard elimination", "B3 elimination", "c3,thick,dashed"), ("B0 random question", "B0 random", "black!45,thick,densely dotted")]
+SYS = [("Full", "Akinate", "c1,very thick"), ("B4 half-split question", "Half-split", "c2,thick"),
+       ("B3 hard elimination", "Elimination", "c3,thick,dashed"), ("B0 random question", "Random questions", "black!45,thick,densely dotted")]
 ASK = [("free-qwen3_32b", "LLM asker free (qwen3:32b)", "qwen3:32b asks (free text)", "c4,very thick"),
        ("bank-qwen3_8b", "LLM asker bank (qwen3:8b)", "qwen3:8b asks (our bank)", "c6,thick,dashed")]
 RHOS = (0.0, 0.1, 0.2)
@@ -128,7 +128,7 @@ def hero_plot():
     # engines: paper-canonical (5 x 1,000 games per point); askers: their own runs (n per point in the caption)
     can = pooled("paper-canonical")
     series = [(lab, sty, can.filter(pl.col("system") == s)) for s, lab, sty in SYS[:1]]
-    series += [("Ours, qwen3-only $\\theta$", "c1,thick,dashed", can.filter(pl.col("system") == "qwen-only theta"))]
+    series += [("Akinate, qwen3-only $\\theta$", "c1,thick,dashed", can.filter(pl.col("system") == "qwen-only theta"))]
     series += [(lab, sty, can.filter(pl.col("system") == s)) for s, lab, sty in SYS[1:]]
     series += [(lab, sty, pooled(k, kind="guesser").filter(pl.col("system") == s)) for k, s, lab, sty in ASK]
     out = [r"\begin{groupplot}[aki, group style={group size=2 by 1, horizontal sep=0.9cm, y descriptions at=edge left},"
@@ -150,12 +150,12 @@ def hero_plot():
 
 def frontier_plot():
     can = pooled("paper-canonical", "popularity", 0.1)
-    pts = [("Full", "Akinate", "c1", "south east"), ("qwen-only theta", "Akinate, qwen3-only $\\theta$", "c1", "north west"),
-           ("Full, t_max 20", "Akinate, 20 questions", "c1", "east"), ("B4 half-split question", "half-split", "c2", "west"),
-           ("B3 hard elimination", "elimination", "c3", "west"), ("B0 random question", "random questions", "black!60", "north east")]
+    pts = [("Full", "Akinate", "c1", "south east"), ("qwen-only theta", "Akinate, qwen3-only $\\theta$", "c1", "north east"),
+           ("Full, t_max 20", "Akinate, 20 questions", "c1", "east"), ("B4 half-split question", "Half-split", "c2", "west"),
+           ("B3 hard elimination", "Elimination", "c3", "west"), ("B0 random question", "Random", "black!60", "north")]
     rows = [(lab, col, anc, g) for s, lab, col, anc in pts for g in [can.filter(pl.col("system") == s)]]
     rows += [(lab, sty.split(",")[0], anc, pooled(k, "popularity", 0.1, "guesser").filter(pl.col("system") == s))
-             for (k, s, lab, sty), anc in zip(ASK, ("east", "west"))]
+             for (k, s, lab, sty), anc in zip(ASK, ("east", "south west"))]
     out = [r"\begin{axis}[aki, width=8.6cm, height=6.2cm, xmin=8, xmax=42, ymin=0, ymax=0.85,"
            r" xlabel={questions per game (mean, all games)}, ylabel={success rate}, clip=false]"]
     for lab, col, anc, g in rows:
@@ -168,10 +168,10 @@ def frontier_plot():
 
 
 FOREST = [("(a) Engine", [("B3 hard elimination", "soft update vs hard elimination"), ("B4 half-split question", "EIG vs half-split"),
-                          ("Full, t_max 20", "30 vs 20 questions"), ("Full, gamma=0", "popularity prior vs uniform"),
-                          ("Full, fitted C", r"hand-set vs fitted $C$")]),
-          ("(b) Knowledge base", [("DS (4 sources)", "averaging vs Dawid--Skene"), ("Calibrated c", "averaging vs calibrated map"),
-                                  ("qwen-only theta", "three labelers vs qwen3 alone")])]
+                          ("Full, t_max 20", "30- vs 20-question budget"), ("Full, gamma=0", "popularity prior vs uniform"),
+                          ("Full, fitted C", "hand-set vs EM-fitted answer model")]),
+          ("(b) Knowledge base", [("qwen-only theta", "three labelers vs qwen3 alone"), ("DS (4 sources)", "averaging vs Dawid--Skene"),
+                                  ("Calibrated c", "averaging vs calibrated map")])]
 
 
 def forest_plot():
@@ -204,7 +204,7 @@ def traces_plots():
     t = pooled("paper-canonical", "popularity", 0.1)
     common = r"aki, width=7.4cm, height=5.4cm, legend style={at={(0.97,0.97)}, anchor=north east}"
     rk = [rf"\begin{{axis}}[{common}, xmin=0, xmax=30,"
-          r" ymode=log, ymin=1, ymax=600, log basis y=10, xlabel={questions answered}, ylabel={median target rank $+1$}]"]
+          r" ymode=log, ymin=1, ymax=600, log basis y=10, xlabel={questions answered}, ylabel={median target rank (1 = most probable)}]"]
     for s, lab, sty in SYS:
         g = t.filter(pl.col("system") == s)
         ok, R = g["ok"].to_numpy(), g["ranks"].to_list()
@@ -237,7 +237,7 @@ def corpus_plot():
                                                 f"\\newcommand{{\\CorpusDropMax}}{{{max(drops):.1f}}}\n")
     ax = Axes((math.log2(80), math.log2(2000)), (0, 1.0))
     ax.frame([(math.log2(n), f"{n:,}".replace(",", "{,}")) for n in (100, 200, 400, 800, 1585)],
-             [(v / 10, f"{v / 10:.1f}") for v in range(0, 11, 2)], "corpus size $n$ (log scale)", "rate")
+             [(v / 10, f"{v / 10:.1f}") for v in range(0, 11, 2)], "corpus size $n$ (log scale)", "success rate or coverage")
     pts = [(math.log2(s["corpus_n"]), s) for s in sc]
     ax.line([(x, s["success_covered"]) for x, s in pts] + [(math.log2(ents.height), full)], "c1,very thick", "mk1")
     ax.line([(x, s["full_covered"]) for x, s in pts], "c2,thick,dashed", "mk2")
@@ -246,7 +246,7 @@ def corpus_plot():
         ax.errbar(x, s["success_covered"] - (s["diff_covered"] - s["diff_ci"][0]),
                   s["success_covered"] + (s["diff_ci"][1] - s["diff_covered"]), "c1,thin", 0.0)
     ax.legend([("covered success, $n$-entity prior", "c1,very thick", "mk1"),
-               ("full model, same games", "c2,thick,dashed", "mk2"),
+               ("1{,}585-entity prior, same games", "c2,thick,dashed", "mk2"),
                ("target coverage", "c4,thick,densely dotted", "mk4")], f"({W - 0.1},0.1)", "south east")
     ax.write("plot_corpus")
 
@@ -255,12 +255,12 @@ def full_table():
     t = pooled("paper-canonical")
     get = {k: float(g[c].mean()) for k0, g in t.group_by("system", "targets", "rho") for c, k in (("ok", k0), ("turns", (*k0, "q")))}
     conds = [(t, r) for t in ("popularity", "uniform") for r in (0.0, 0.1, 0.2)]
-    rows = [("Full", r"\textbf{Akinate}"), ("B4 half-split question", "B4 half-split"), ("B3 hard elimination", "B3 elimination"),
-            ("B0 random question", "B0 random questions"), ("Full, t_max 20", "20-question budget"),
+    rows = [("Full", r"\textbf{Akinate}"), ("B4 half-split question", "Half-split"), ("B3 hard elimination", "Elimination"),
+            ("B0 random question", "Random questions"), ("Full, t_max 20", "20-question budget"),
             ("Full, gamma=0", r"uniform prior ($\gamma=0$)"), ("Full, fitted C", r"EM-fitted answer model"),
             ("DS (4 sources)", "Dawid--Skene combiner"), ("Calibrated c", "calibrated answer map"),
-            ("qwen-only theta", r"qwen3-only $\theta$")]
-    (OUT / "tab_full_v6.tex").write_text("".join(
+            ("-judge", "without Claude judge"), ("qwen-only theta", r"qwen3-only $\theta$")]
+    (OUT / "tab_full.tex").write_text("".join(
         " & ".join([lab, *(f"{get[(s, t, r)]:.3f}" for t, r in conds), f"{get[(s, 'popularity', 0.1, 'q')]:.1f}"]) + " \\\\\n"
         for s, lab in rows))
 

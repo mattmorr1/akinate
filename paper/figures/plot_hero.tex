@@ -5,13 +5,13 @@
 \addplot[fill=c1, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.7717) (0.1,0.7146) (0.2,0.6267) (0.2,0.6728) (0.1,0.7618) (0,0.8222)} -- cycle;
 \addplot[c1,very thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7972) (0.1,0.7386) (0.2,0.6498)}; \addlegendentry{Akinate}
 \addplot[fill=c1, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.7056) (0.1,0.6343) (0.2,0.5381) (0.2,0.5856) (0.1,0.6857) (0,0.7617)} -- cycle;
-\addplot[c1,thick,dashed, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7342) (0.1,0.6602) (0.2,0.5620)}; \addlegendentry{Ours, qwen3-only $\theta$}
+\addplot[c1,thick,dashed, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7342) (0.1,0.6602) (0.2,0.5620)}; \addlegendentry{Akinate, qwen3-only $\theta$}
 \addplot[fill=c2, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.7468) (0.1,0.6742) (0.2,0.5760) (0.2,0.6221) (0.1,0.7225) (0,0.7990)} -- cycle;
-\addplot[c2,thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7732) (0.1,0.6988) (0.2,0.5990)}; \addlegendentry{B4 half-split}
+\addplot[c2,thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7732) (0.1,0.6988) (0.2,0.5990)}; \addlegendentry{Half-split}
 \addplot[fill=c3, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.6534) (0.1,0.5166) (0.2,0.3745) (0.2,0.4133) (0.1,0.5639) (0,0.7097)} -- cycle;
-\addplot[c3,thick,dashed, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.6818) (0.1,0.5404) (0.2,0.3938)}; \addlegendentry{B3 elimination}
+\addplot[c3,thick,dashed, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.6818) (0.1,0.5404) (0.2,0.3938)}; \addlegendentry{Elimination}
 \addplot[fill=black!45, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.1514) (0.1,0.1197) (0.2,0.0933) (0.2,0.1125) (0.1,0.1425) (0,0.1781)} -- cycle;
-\addplot[black!45,thick,densely dotted, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.1644) (0.1,0.1310) (0.2,0.1028)}; \addlegendentry{B0 random}
+\addplot[black!45,thick,densely dotted, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.1644) (0.1,0.1310) (0.2,0.1028)}; \addlegendentry{Random questions}
 \addplot[fill=c4, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.2425) (0.1,0.1625) (0.2,0.0961) (0.2,0.1650) (0.1,0.2487) (0,0.3441)} -- cycle;
 \addplot[c4,very thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.2925) (0.1,0.2050) (0.2,0.1300)}; \addlegendentry{qwen3:32b asks (free text)}
 \addplot[fill=c6, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.0130) (0.1,0.0075) (0.2,0.0052) (0.2,0.0318) (0.1,0.0345) (0,0.0495)} -- cycle;
