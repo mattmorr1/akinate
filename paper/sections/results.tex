@@ -21,7 +21,8 @@ Even random questions with a Bayesian update over the full $\theta$ win \RandomP
 In free mode the asker writes its own questions, so its player must answer live; the engine's main runs read the player's dense answer table instead.
 To compare like with like we replay the engine on the free games' targets with the same live player and the same keyed slips.
 Against this player the full engine wins \LiveFullTen\% and qwen3:8b writing its own questions \LLMFreePop\%, \pts{OursLiveVsLLMTen} points; the qwen-only engine leads by \pts{QwenLiveVsLLMTen}.
-Answering live rather than from the table changes the full engine by \pts{LiveChannelTen} points, and live and dense answers agree on \LiveDenseExact\% of cells (\LiveDensePolarity\% in polarity when the dense answer is firm).
+The live player is a harder opponent than its own answer table: answering live rather than from the table changes the full engine by \pts{LiveChannelTen} points, because live and dense answers agree on only \LiveDenseExact\% of cells (\LiveDensePolarity\% in polarity when the dense answer is firm), and the engine was tuned against the table.
+Absolute success therefore depends on how the player is queried, but every comparison in this paper holds the channel fixed on both sides.
 
 \paragraph{A larger free-text asker degrades faster under noise.}
 qwen3:32b writing its own questions wins \BenchBigLLMZero\%, \BenchBigLLMTen\% and \BenchBigLLMTwenty\% at $\rho=0$, 0.1 and 0.2, \pts{OursLiveVsBigLLMTen} points below the full engine with the same live player at $\rho=0.1$.
