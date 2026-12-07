@@ -1,4 +1,4 @@
-# A-02 serving image. The bundle is not baked in: Cloud Run mounts gs://<bucket> at /bundles (make deploy).
+# Serving image. The bundle is not baked in: Cloud Run mounts gs://<bucket> at /bundles (make deploy).
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.11.19 /uv /bin/uv
 WORKDIR /app
