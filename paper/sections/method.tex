@@ -1,127 +1,79 @@
 \section{The System}\label{sec:method}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\input{figures/pipeline_model}
-\caption{How Akinate is built. Wikidata supplies the entities, their popularity and the facts it records (1). The question bank (2) is labeled for every entity by three local LLMs (3). The belief table $\theta$ (4) uses the Wikidata fact when one exists and the average LLM answer otherwise. The engine (5) updates its belief after each answer, picks the most informative next question and decides when to guess. A frozen copy of $\theta$ and the two tuned settings is served as a web game (6).}
-\label{fig:pipeline-model}
-\end{figure}
+\begin{subfigure}{\textwidth}\centering\resizebox{0.94\linewidth}{!}{\input{figures/pipeline_model}}
+\caption{Pipeline. Wikidata supplies entities, popularity and recorded facts; three LLMs label every remaining (entity, question) cell; $\theta$ takes the fact when one exists and the mean label otherwise.}\label{fig:pipeline}
+\end{subfigure}\\[6pt]
+\begin{subfigure}{\textwidth}\centering\resizebox{0.94\linewidth}{!}{\input{figures/engine_loop}}
+\caption{Engine. One game: the belief over entities is updated after every answer, the most informative question is asked until one entity is probable enough or the budget runs out, and a rejected guess removes that entity and extends the budget.}\label{fig:engine}
+\end{subfigure}
+\caption{Akinate. LLMs supply knowledge only through $\theta$; all search happens in the engine.}
+\label{fig:arch}
+\end{figure*}
 
-\autoref{fig:pipeline-model} shows the six stages. This section describes each one and states the few equations the engine needs.
+\autoref{fig:arch} shows the system: an offline pipeline that builds the table $\theta$ (a) and an engine that plays with it (b).
 
-\subsection{Corpus and question bank}\label{sec:corpus}
-The corpus $\mathcal{E}$ has $N=1{,}585$ entities in three categories.
-\emph{People} (700) are humans with at least 60 Wikipedia language editions (\emph{sitelinks}, our popularity measure), drawn from ten occupation buckets such as politicians, athletes, musicians and scientists, with at most 15\% per bucket. People born after 2008 are excluded.
-\emph{Places} (500) are 120 countries, 200 cities with at least one million inhabitants, and 180 landmarks.
-\emph{Things} (385) are hand-listed common nouns (animals, foods, objects), each pinned to the intended Wikidata item. A review found 35 wrong meanings, such as \emph{seal} resolving to a document seal and \emph{sparrow} to a missile.
-Identifying one entity uniformly at random needs $\log_2 N=10.6$ bits of information, which sets the scale of the game: about eleven perfect yes/no questions.
+\subsection{Corpus and questions}\label{sec:corpus}
+The corpus has $N=1{,}585$ Wikidata entities in three categories.
+\emph{People} (700) have at least 60 Wikipedia language editions (\emph{sitelinks}, our popularity measure), at most 15\% per occupation, none born after 2008.
+\emph{Places} (500) are countries, cities over one million inhabitants and landmarks.
+\emph{Things} (385) are hand-listed common nouns, each pinned to the intended Wikidata item.
+Identifying one of $N$ entities takes $\log_2N=10.6$ bits.
 
-The bank has 335 questions: 212 generated from Wikidata templates (occupation, citizenship, continent, awards, positions held, and numeric thresholds such as ``Was your person born before 1950?'' placed at corpus quantiles) and 123 written by hand.
-An offline audit removed 53 duplicate or high-error questions, leaving the \textbf{282 active questions} used everywhere unless stated.
-Each question declares which categories it applies to.
-Questions about sensitive properties (religion, ethnicity, sexual orientation, cause of death, medical conditions) are rejected when templates load and can never be asked (\autoref{sec:ethics}).
-A player answers with one of five options, $\mathcal{A}=\{\textsc{yes},\textsc{probably},\textsc{unknown},\textsc{probably not},\textsc{no}\}$, indexed $a=0,\dots,4$.
+There are 282 yes/no questions: templates over Wikidata properties (occupation, citizenship, awards, numeric thresholds such as ``born before 1950?'' placed at corpus quantiles) and hand-written questions that Wikidata does not encode (``Is it edible?''). Each question declares the categories it applies to, and properties such as religion, ethnicity and health are excluded.
+A player answers with one of $\mathcal{A}=\{\textsc{yes},\textsc{probably},\textsc{unknown},\textsc{probably not},\textsc{no}\}$, indexed $a=0,\dots,4$.
 
 \subsection{The knowledge base \texorpdfstring{$\theta$}{theta}}\label{sec:theta}
-The engine needs one number per cell: $\theta_{eq}$, the probability that a typical player considers question $q$ true of entity $e$.
-
-\paragraph{Wikidata, read as an open world.}
-For template questions, a matching Wikidata claim makes the cell \emph{yes}. Numeric questions such as birth year or population are decided either way, because those facts are complete for these entities.
-A missing claim, however, does \emph{not} make the cell \emph{no}: Wikidata omits many true facts, and reading absence as falsehood would plant tens of thousands of false negatives.
-Of 104{,}990 cells that templates cover, Wikidata decides 26{,}212 and leaves 78{,}778 open.
-
-\paragraph{LLM labels.}
-Three open-weight LLMs, run locally, label every one of the 190{,}440 cells where a question applies to the entity's category: qwen3:8b \citep{qwen3}, llama3.1:8b \citep{llama3} and gemma2:9b \citep{gemma2}.
-Each sees the entity's name, short description and category with a batch of questions, and answers with one of the five options as ``a typical well-informed adult player'' would. None of the 571{,}320 answers failed to parse.
-A Claude judge also blind-labeled 8{,}990 cells on 20 questions that the audit flagged as high-disagreement.
-\autoref{tab:labels} shows that the labelers use the hedged answers very differently: gemma2 answers \textsc{probably not} on 46\% of cells, while llama3.1 almost never hedges.
-That difference matters for how they should be combined.
-
-\begin{table}[t]
-\centering\small
-\caption{How each label source and the evaluation player use the five answers (fraction of labeled cells). The player is not a label source; it appears here so its answer style can be compared with the labelers'.}
-\label{tab:labels}
-\begin{tabular}{@{}llrrrrrr@{}}
-\toprule
-Role & Model & Cells & yes & probably & unknown & prob.\ not & no\\
-\midrule
-labeler & qwen3:8b & 190{,}440 & .154 & .036 & .008 & .092 & .709\\
-labeler & llama3.1:8b & 190{,}440 & .182 & .003 & .052 & .000 & .763\\
-labeler & gemma2:9b & 190{,}440 & .169 & .107 & .097 & .464 & .163\\
-judge & Claude (20 questions) & 8{,}990 & .045 & .026 & .004 & .059 & .867\\
-\midrule
-eval.\ player & granite3.3:8b (reads article) & all & .181 & .007 & .116 & .009 & .688\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph{Combining the sources (the raw map).}
-Each cell takes the first rule that applies:
+Cell $\theta_{eq}$ is the probability that a typical player considers question $q$ true of entity $e$.
+\emph{Wikidata} decides a template cell when it records a matching claim (\emph{yes}) or, for complete numeric facts such as birth year, either way. A missing claim means \emph{unknown}, not \emph{no} \citep{galarraga2013}; reading it as \emph{no} would plant tens of thousands of false negatives. Wikidata decides 26{,}212 cells.
+\emph{LLM labels} cover all 190{,}440 cells where a question applies to the entity's category. Three open-weight models, qwen3:8b \citep{qwen3}, llama3.1:8b \citep{llama3} and gemma2:9b \citep{gemma2}, each answer every cell with one of the five options given the entity's name, description and category; a Claude judge additionally labels 8{,}990 cells on 20 high-disagreement questions.
+Each cell takes the first applicable rule:
 \begin{equation}\label{eq:rawmap}
 \theta_{eq}=\begin{cases}
-0.97 \text{ or } 0.03 & \text{if Wikidata says yes or no},\\
-0.05 & \text{if } q \text{ does not apply to } e\text{'s category},\\
-\dfrac{1}{|S_{eq}|}\displaystyle\sum_{s\in S_{eq}} r(a_{s,eq}), & r=(0.95,\,0.75,\,0.5,\,0.25,\,0.05),\ \text{otherwise}.
+0.97 \text{ or } 0.03 & \text{Wikidata says yes or no},\\
+0.05 & q \text{ does not apply to } e\text{'s category},\\
+\frac{1}{|S_{eq}|}\sum_{s\in S_{eq}} r(a_{s,eq}),\quad r=(0.95,0.75,0.5,0.25,0.05) & \text{otherwise},
 \end{cases}
 \end{equation}
-Here $S_{eq}$ is the set of sources that labeled the cell and $r$ turns each answer into a probability.
-\emph{In words:} trust a recorded fact, otherwise average what the LLMs said, counting \textsc{probably} as 75\% and \textsc{unknown} as 50\%.
-Facts are clipped to $0.97/0.03$ rather than $1/0$ because players are sometimes wrong even about facts, and a hard 0 would make a single mistaken answer fatal.
-Averaging keeps disagreement visible: if two LLMs say \emph{yes} and one says \emph{no}, $\theta=0.65$, and the engine treats the cell as uncertain.
-
-\paragraph{Alternatives we evaluated.}
-We compared three more principled combiners (results in \autoref{sec:rq3}).
-\emph{Dawid--Skene} \citep{dawid1979,raykar2010} learns a sensitivity and specificity per annotator with EM and outputs a posterior that the cell is true. Our two-coin version counts \textsc{probably} as a firm answer and \textsc{unknown} as missing. It was our previous release's combiner.
-The \emph{calibrated map} replaces $r$ by the observed rate at which each LLM answer coincides with a Wikidata \emph{yes}.
-A \emph{supervised stack} (logistic regression or boosted trees) predicts gold labels from LLM answers and question features.
+where $S_{eq}$ is the set of sources that labeled the cell.
+Facts are clipped short of 0 and 1 so that one wrong answer is never fatal, and averaging keeps disagreement visible: two \emph{yes} and one \emph{no} give $\theta=0.65$, an uncertain cell.
+RQ3 compares this average with two fitted combiners: two-coin \emph{Dawid--Skene} \citep{dawid1979,raykar2010}, which learns each labeler's sensitivity and specificity by EM and outputs a posterior that the cell is true, and a \emph{calibrated map} that replaces $r$ with the rate at which each LLM answer coincides with a Wikidata \emph{yes}.
 
 \subsection{The engine}\label{sec:engine}
-The engine keeps a probability $\pi_t(e)$ for every entity after $t$ answers. Three equations define it.
+The engine keeps a belief $\pi_t(e)$ over all entities after $t$ answers (\autoref{fig:engine}).
 
 \paragraph{Answer model.}
-A player who believes the cell is true answers with probabilities $C_1=(0.70,0.15,0.08,0.04,0.03)$ over the five options; one who believes it false uses the reverse, $C_0$. Since $\theta_{eq}$ is the chance the player believes the cell true,
+A player who considers the cell true answers with probabilities $C_1=(0.70,0.15,0.08,0.04,0.03)$; one who considers it false uses the reverse, $C_0$. Hence
 \begin{equation}\label{eq:lik}
 P(a\mid e,q)=\theta_{eq}\,C_{1a}+(1-\theta_{eq})\,C_{0a}.
 \end{equation}
-\emph{In words:} the answer is a mix of the ``true'' and ``false'' answer patterns, weighted by how likely the player is to consider the cell true.
-A firm \textsc{yes} is $0.70/0.03\approx23$ times likelier from a true cell than a false one; a \textsc{probably} is only about 4 times likelier, so hedges move the belief less.
-Because $\theta$ never reaches 0 or 1, one answer carries at most about 0.5 bits, so even a perfect bank needs about 21 questions to collect the 10.6 bits that identify one entity.
+A \textsc{yes} is $0.70/0.03\approx23$ times likelier from a true cell than a false one, a \textsc{probably} only about 4 times, so hedges move the belief less.
 
-\paragraph{Posterior update.}
+\paragraph{Update and question choice.}
 After answer $a$ to question $q$, Bayes' rule gives
 \begin{equation}\label{eq:update}
 \pi_{t+1}(e)=\frac{\pi_t(e)\,P(a\mid e,q)}{\sum_{e'}\pi_t(e')\,P(a\mid e',q)}.
 \end{equation}
-\emph{In words:} multiply each candidate's probability by how well it explains the answer, then rescale so the probabilities sum to one.
-Nothing is ever eliminated, so a wrong answer lowers the target's probability but later answers can restore it. The update is one pass over $N$ entities, computed in log space.
-
-\paragraph{Question selection.}
+No entity is eliminated, so a wrong answer lowers the target's probability and later answers can restore it.
 The engine asks the unasked question with the largest expected information gain,
 \begin{equation}\label{eq:eig}
-\mathrm{EIG}_t(q)=\underbrace{H\Big(\textstyle\sum_e\pi_t(e)\,P(\cdot\mid e,q)\Big)}_{\text{how unpredictable the answer is now}}-\underbrace{\textstyle\sum_e\pi_t(e)\,H\big(P(\cdot\mid e,q)\big)}_{\text{how noisy it is for a known target}},
+\mathrm{EIG}_t(q)=H\Big(\textstyle\sum_e\pi_t(e)\,P(\cdot\mid e,q)\Big)-\textstyle\sum_e\pi_t(e)\,H\big(P(\cdot\mid e,q)\big),
 \end{equation}
-where $H(p)=-\sum_a p_a\log_2 p_a$ is entropy.
-\emph{In words:} a good question is one whose answer we cannot predict yet (first term), but which each candidate would answer consistently (second term).
-A question everyone answers \emph{no} has a small first term; a question nobody agrees on (``Is it beautiful?'') has a large second term. Both score low.
-Because \autoref{eq:lik} is linear in $\theta$, both terms reduce to two matrix--vector products over the $N\times M$ table, about 1\,ms per turn on a laptop CPU.
+with $H$ the entropy in bits. The first term rewards questions whose answer is unpredictable under the current belief; the second penalizes questions that candidates would answer inconsistently, such as those with uncertain labels.
+Because \autoref{eq:lik} is linear in $\theta$, both terms are matrix--vector products over the $N\times282$ table, about 1\,ms per turn on a laptop CPU.
+Since $\theta$ never reaches 0 or 1, an answer carries at most about 0.5 bits, so even ideal questions need about 21 answers to collect 10.6 bits.
 
-\paragraph{When to guess.}
-The engine guesses its most probable entity $\hat e=\arg\max_e\pi_t(e)$ when
+\paragraph{Prior, stopping and guesses.}
+The prior is $\pi_0(e)\propto(1+\text{sitelinks}_e)^{\gamma}$ with $\gamma=0.7$, mixed with 5\% uniform mass. The game opens by asking for the category, treated as soft evidence (the named category's entities are weighted 0.95, the others 0.025).
+The engine guesses $\hat e=\arg\max_e\pi_t(e)$ when
 \begin{equation}\label{eq:stop}
-\max_e\pi_t(e)\ge\tg\qquad\text{or}\qquad t\ge t_{\max}.
+\max_e\pi_t(e)\ge\tg\qquad\text{or}\qquad t\ge t_{\max},
 \end{equation}
-\emph{In words:} guess once one entity holds at least $\tg$ of the belief (tuned to 0.8), or when the question budget ($t_{\max}=30$) runs out.
-It also guesses if no question has meaningful EIG left ($<10^{-3}$ bits).
-A rejected guess sets that entity's probability to zero and grants 5 more questions. The game allows 3 guesses, so the longest game has 40 questions.
+with $\tg=0.8$ and $t_{\max}=30$. A rejected guess sets $\pi_t(\hat e)=0$ and adds 5 questions; a game allows 3 guesses and at most 40 questions.
 
-\paragraph{Prior and category turn.}
-The starting belief favors popular entities: $\pi_0(e)\propto(1+\text{sitelinks}_e)^{\gamma}$, mixed with 5\% uniform mass, where $\gamma=0$ is a uniform prior. The game opens by asking for the category. The answer is soft evidence: it multiplies the named category's entities by 0.95 and the others by 0.025, so a wrong category answer is survivable.
-
-\subsection{Baselines and serving}\label{sec:baselines}
-Four baselines isolate the engine's parts. All use the same $\theta$, prior, category turn and guess rule as the full system unless stated.
-\textbf{B0} asks random unasked questions.
-\textbf{B2} guesses from the prior without asking anything.
-\textbf{B3} uses hard elimination: a yes-ish answer removes every entity with $\theta<0.5$ and a no-ish answer every entity with $\theta>0.5$ (they keep a $10^{-9}$ weight).
-\textbf{B4} is the half-split asker, which picks the question whose probability of a \emph{yes} under the current belief is closest to 0.5.
-
-The frozen bundle (v6) stores $\theta$, the prior and the two tuned settings. A stateless FastAPI server replays each game's answer history on every request, so any replica can serve any turn, and the app runs on Cloud Run. \autoref{sec:ethics} describes what it logs.
+\paragraph{Baselines.}
+Three baselines share $\theta$, the prior, the category turn and the guess rule, and change one part each:
+\textbf{B0} asks random questions;
+\textbf{B3} replaces \autoref{eq:update} with hard elimination, giving entities on the wrong side of $\theta=0.5$ weight $10^{-9}$;
+\textbf{B4} asks the question whose \emph{yes} probability under $\pi_t$ is closest to 0.5 (half-splitting).

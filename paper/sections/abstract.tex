@@ -1,14 +1,8 @@
 \begin{abstract}
-The obvious way to build an Akinator-style twenty-questions guesser today is to ask an LLM to play.
-We measured that bar: a local 8B model (qwen3:8b) asking its own questions identified the target in 4.6\% of games at 10\% answer noise, 2.0\% when restricted to our question bank, and a 4$\times$ larger qwen3:32b reached 20.5\%.
-This paper asks whether a \emph{small, transparent} Bayesian guesser can clear that bar by a wide margin, and what each part of the work contributes.
-Our system, Akinate, covers 1{,}585 popular Wikidata entities and 282 questions.
-It stores one number per (entity, question) cell, the probability $\theta$ that a typical player says \emph{yes}; Wikidata facts fill 26{,}212 cells and the average answer of three local LLMs (qwen3, llama3.1, gemma2) fills the rest.
-The asker updates a posterior over entities with Bayes' rule, picks the question with the largest expected information gain (EIG), and guesses once one entity holds 80\% of the belief.
-We evaluate against a simulated player from a model family that built none of the labels (granite3.3:8b reading the target's Wikipedia article), with five replicates of 1{,}000 paired games per condition.
-Using a $\theta$ built from qwen3:8b's labels alone, the engine wins 63.7\% of the games in which qwen3:8b itself, picking from the same bank, wins 2.0\%: the same model is a good labeler and a poor asker.
-The final system wins 73.9\% of popularity-weighted games at 10\% answer noise and 65.0\% at 20\%, keeping 82\% of its noise-free success where qwen3:32b keeps 45\%.
-Ranked by effect, the parts buy: soft Bayesian updating instead of elimination, $+19.8$ points; v6's knowledge base over our previous release, $+9.4$; plain averaging of labels instead of Dawid--Skene, $+7.2$; EIG instead of half-splitting, $+4.0$, rising to $+12.9$ under a strict 20-question cap.
-A fitted answer channel and a calibrated label map did not help, and the popularity prior and a judge model each changed success by under one point.
-Finally, a simulator that shares a model with the labelers inflates the value of that model's labels from 2.6 to 7.0 points, which is why the evaluator must be independent.
+Large language models know enough about famous people, places and things to play twenty questions, yet they play it poorly: on our benchmark, qwen3:8b choosing questions from a fixed bank identifies the target in 2.0\% of games, and qwen3:32b writing its own questions in 20.5\%.
+We argue that the failure is one of search, not knowledge, and test this by separating the two.
+Akinate uses LLMs only to fill a table $\theta$ giving the probability that a player answers \emph{yes} to each of 282 questions about each of 1{,}585 Wikidata entities. A Bayesian engine then keeps a posterior over the entities and asks the question with the largest expected information gain (EIG).
+Built from qwen3:8b's labels alone, the engine wins 63.7\% of the games in which qwen3:8b as the asker wins 2.0\%.
+Averaging the labels of three open LLMs raises success to 73.9\% at 10\% answer noise, and the engine keeps 82\% of its noise-free success at 20\% noise, where qwen3:32b keeps 45\%.
+Paired ablations over 5{,}000 games per condition rank the components: soft updating beats hard elimination by 19.8 points, plain averaging beats Dawid--Skene by 7.2, and EIG beats half-splitting by 4.0 (12.9 under a strict 20-question cap).
 \end{abstract}
