@@ -59,8 +59,42 @@ player), finish at the pinned v6 prototype, so that every number in the paper co
   - main: jobs 9137109 to 9137111 (4 tasks)
   - option B: jobs 9137112 to 9137113 (20 tasks)
 
+## Result (2026-12-07 10:00, everything except live r2 to r5)
+- **Done:** agree (9137466, pinned), free qwen3:32b r3 (`num_predict` cap), and free qwen3:8b r1.
+- **Live r2, r4, r5:** reaped again. They were submitted at 89a470f, and qsub spools the task script at submit, so
+  the `pin` call added to ollama_task.sh never reached them.
+  - Fix (2a1af50, paper-eval-v8): `pin` runs from ollama_up.sh, which tasks read at run time.
+  - Live r2 to r5 were resubmitted: jobs 9140596 and 9140597.
+- **Live r3:** exhausted its 5 tries at a free GPU (exit 6).
+- **Trial reduce** without the live grids: 153 claims under one pins hash (7ad583ec…), code 778776f, 89a470f,
+  e0ca23d and 1f152c6. Popularity targets, ρ 0.1, b − a with 95% target-clustered CI, Holm p 0.0005 for P1 to P5:
+
+| claim | draft | now |
+|---|---|---|
+| P1 Full vs v4 bundle | 0.083 | 0.094 [0.073, 0.115] |
+| P2 Full vs B4 half split | 0.028 | 0.040 [0.028, 0.051] |
+| P3 Full vs DS (4 sources) | 0.040 | 0.072 [0.054, 0.089] |
+| P4 Full vs B3 elimination | 0.193 | 0.198 [0.179, 0.217] |
+| P5 qwen-only θ vs LLM asker (bank) | 0.31 (free, pilot) | 0.614 [0.574, 0.654] |
+
+- **Every grid cell has the same sign.**
+  - v4 gap: 0.080 to 0.098.
+  - DS gap: 0.046 to 0.074.
+  - Half-split gap: 0.024 to 0.051.
+- **Tuning-set targets** (never used to select θ): Full 0.750; gaps over v4, half split, DS and elimination are 0.092,
+  0.045, 0.076 and 0.214. No selection bias is visible.
+- **Sibling tempering:** β 0.5 is worse by 0.027 [0.019, 0.036]. β 0.75 is −0.006 [−0.012, 0.000], within noise.
+  Under a numeric shift the results are the same.
+- **Simulator swap** (llama player), Full minus each source arm:
+  - Full 0.088 above the swap baseline.
+  - Ensemble 0.113.
+  - DS 0.099.
+  - The qwen-plus-judge arms are 0.045 to 0.055.
+  - Without llama: 0.044.
+- **Live vs dense granite agreement:** exact 0.780, polarity on firm answers 0.911.
+
 ## Result (final)
-Pending.
+Pending: live r2 to r5, then the full reduce.
 
 ## Decision
 Pending.
