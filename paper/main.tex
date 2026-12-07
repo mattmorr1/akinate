@@ -47,6 +47,11 @@
 \def\UrlBreaks{\do\-\do\/\do\_}\newcommand{\run}[1]{\nolinkurl{#1}}
 \newcommand{\ci}[2]{\,[#1,\,#2]}
 \input{figures/plot_macros_corpus}
+\input{generated/macros}% every number below comes from `make paper-reduce` (configs/paper.yaml) unless marked
+\def\magA#1#2\relax{\ifx+#1#2\else\ifx-#1#2\else#1#2\fi\fi}\newcommand{\absv}[1]{\expandafter\magA#1\relax}
+\newcommand{\pts}[1]{\csname#1\endcsname\ci{\csname#1Lo\endcsname}{\csname#1Hi\endcsname}}
+\newcommand{\keep}[2]{\pgfmathparse{100*(#1)/(#2)}\pgfmathprintnumber[fixed,precision=0]{\pgfmathresult}}
+\newcommand{\dif}[2]{\pgfmathparse{(#1)-(#2)}\pgfmathprintnumber[fixed,precision=1,fixed zerofill]{\pgfmathresult}}
 
 \title{\textbf{Akinate: A Bayesian Twenty-Questions Engine}}
 \author{Matthew Morris \qquad Andrew Ignatescu\\[2pt] Boston University, DS340 Final Project}

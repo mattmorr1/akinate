@@ -122,3 +122,7 @@ def test_dig_fans_out_and_lookup_aggregates(tmp_path: Path) -> None:
     assert paper.lookup([d], "tuning.*.success", "min") == 0.7
     with pytest.raises(ValueError, match="give agg"):
         paper.lookup([d], "tuning.*.success")
+
+
+def test_fmt_unsigned_zero() -> None:
+    assert [paper.fmt(v, "pts") for v in (-0.0004, 0.0004, -0.012)] == ["0.0", "0.0", "-1.2"]

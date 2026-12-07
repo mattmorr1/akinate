@@ -136,8 +136,9 @@ def fmt(v: float, unit: str) -> str:
     """pct: 0.7123 -> 71.2; pts: signed points; num: 1 decimal; int; p: 3 significant digits."""
     if math.isnan(v):
         raise ValueError("NaN claim")
-    return {"pct": f"{100 * v:.1f}", "pts": f"{100 * v:+.1f}", "num": f"{v:.1f}", "int": f"{round(v):,}",
-            "p": f"{v:.3g}"}[unit]
+    pts = f"{100 * v:+.1f}"  # a rounded zero is unsigned: "[-1.2, -0.0]" reads as a bug
+    return {"pct": f"{100 * v:.1f}", "pts": "0.0" if pts[1:] == "0.0" else pts, "num": f"{v:.1f}",
+            "int": f"{round(v):,}", "p": f"{v:.3g}"}[unit]
 
 
 def macros(rows: list[dict[str, Any]]) -> str:
