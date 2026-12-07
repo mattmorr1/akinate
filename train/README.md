@@ -1,7 +1,7 @@
 # train/
 
-Eval and baseline runs: the gamma/tau_guess tuning, simulated-player games (E-02, planning/02 §5) and LLM guesser
-baselines (E-05). Each run is written by `make eval SLUG=...` or `make guesser MODE=...`:
+Eval and baseline runs: the gamma/tau_guess tuning, simulated-player games and LLM guesser
+baselines. Each run is written by `make eval SLUG=...` or `make guesser MODE=...`:
 
 ```
 train/runs/<YYYY-MM-DD>-eval-<corpus>[-<slug>]/
