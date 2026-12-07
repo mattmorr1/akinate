@@ -80,7 +80,8 @@ def bundle_drift(bundle: str, mcfg: dict[str, Any], knobs: dict[str, float], stu
     if pl.read_parquet(b / "entities.parquet")["qid"].to_list() != ents["qid"].to_list():
         return [*bad, "entities"]
     lp = log_prior(ents["sitelinks"].to_numpy().astype(np.float64), knobs["gamma"], mcfg["prior"]["epsilon"])
-    return bad + ([] if np.array_equal(lp, np.load(b / "log_prior.npy")) else ["log_prior"])
+    # atol: libm differs by an ulp across SCC CPU families (tg2: 8.9e-16 on 19/1585, same order); a knob moves far more
+    return bad + ([] if np.allclose(lp, np.load(b / "log_prior.npy"), rtol=0, atol=1e-12) else ["log_prior"])
 
 
 def check_bundle(bundle: str, mcfg: dict[str, Any], knobs: dict[str, float], study: str | None) -> None:
