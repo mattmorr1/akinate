@@ -1,0 +1,391 @@
+model:
+  corpus_dir: data/processed/full
+  seed: 0
+  theta:
+    wd_yes: 0.97
+    wd_no: 0.03
+    na: 0.05
+    unlabeled: 0.5
+    holdout_frac: 0.3
+    sources:
+    - llm
+    - llm_b
+    - llm_c
+    - claude
+    raw_map:
+    - 0.95
+    - 0.75
+    - 0.5
+    - 0.25
+    - 0.05
+    reliability:
+      enabled: false
+      annotators:
+      - llm
+      - llm_b
+      - llm_c
+      - claude
+      iters: 50
+      strength: 20
+      clip:
+      - 0.5
+      - 0.99
+    manual_wikidata:
+      manual:is_fruit:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q3314483
+        - Q13184
+        - Q844144
+        - Q140646522
+      manual:is_vegetable:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q11004
+        - Q140358161
+      manual:is_furniture:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q14745
+      manual:is_tool:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q39546
+        - Q2578402
+        - Q123588392
+      manual:musical_instrument:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q110295396
+        - Q34379
+      manual:is_vehicle:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q15618781
+        - Q140424465
+        - Q124315169
+        - Q42889
+      manual:is_worn:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q11460
+        - Q1065579
+      manual:is_bird:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q5113
+      manual:is_container:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q987767
+      manual:used_in_sport:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q768186
+      manual:is_food_dish:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q19861951
+      manual:can_eat:
+        pids:
+        - P279
+        - P31
+        qids:
+        - Q2095
+        - Q3314483
+        - Q11004
+        - Q19861951
+        - Q25403900
+      manual:made_of_wood:
+        pids:
+        - P186
+        qids:
+        - Q287
+      manual:made_of_metal:
+        pids:
+        - P186
+        qids:
+        - Q11426
+        - Q11427
+        - Q663
+      manual:made_of_glass:
+        pids:
+        - P186
+        qids:
+        - Q11469
+      manual:made_of_plastic:
+        pids:
+        - P186
+        qids:
+        - Q11474
+      manual:made_of_fabric:
+        pids:
+        - P186
+        qids:
+        - Q28823
+        - Q42329
+        - Q5856
+    stack:
+      sources:
+      - llm
+      judge: claude
+      w_absent: 0.3
+      folds: 5
+      seed: 0
+      l2: 1.0
+      rounds: 300
+      gbdt:
+        learning_rate: 0.05
+        num_leaves: 31
+        min_data_in_leaf: 50
+        feature_fraction: 0.8
+        cat_smooth: 10
+        cat_l2: 10
+        max_cat_to_onehot: 4
+        seed: 0
+        num_threads: 4
+  emission:
+    floor: 0.001
+    C:
+    - - 0.03
+      - 0.04
+      - 0.08
+      - 0.15
+      - 0.7
+    - - 0.7
+      - 0.15
+      - 0.08
+      - 0.04
+      - 0.03
+  prior:
+    gamma: 0.7
+    epsilon: 0.05
+  engine:
+    tau_guess: 0.9
+    t_max: 30
+    max_guesses: 3
+    extend: 5
+    eig_min: 0.001
+    p_cat: 0.95
+  exclude_questions:
+  - member_of|P463|Q8475|
+  - member_of|P463|Q17495|
+  - member_of|P463|Q376150|
+  - member_of|P463|Q7809|
+  - member_of|P463|Q7817|
+  - member_of|P463|Q842490|
+  - member_of|P463|Q170424|
+  - member_of|P463|Q191384|
+  - member_of|P463|Q605326|
+  - occupation_is|P106|Q12356615|
+  - occupation_is|P106|Q5322166|
+  - occupation_is|P106|Q864380|
+  - occupation_is|P106|Q18814623|
+  - place_type_is|P31|Q56061|
+  - place_type_is|P31|Q108178728|
+  - place_type_is|P31|Q208511|
+  - place_type_is|P31|Q51929311|
+  - place_type_is|P31|Q15284|
+  - place_type_is|P31|Q10864048|
+  - place_type_is|P31|Q7270|
+  - place_type_is|P31|Q179164|
+  - place_type_is|P31|Q902814|
+  - citizen_of|P27|Q174193|
+  - plays_sport|P641|Q2736|
+  - plays_instrument|P1303|Q17172850|
+  - position_held|P39|Q11696|
+  - position_held|P39|Q1467287|
+  - height_over|P2048||1.7
+  - height_over|P2048||1.75
+  - elevation_over|P2044||20
+  - elevation_over|P2044||100
+  - elevation_over|P2044||200
+  - area_over|P2046||1e+08
+  - area_over|P2046||5e+08
+  - award_received|P166|Q15056034|
+  - award_received|P166|Q28003|
+  - award_received|P166|Q14906020|
+  - award_received|P166|Q13452531|
+  - award_received|P166|Q10855195|
+  - award_received|P166|Q10855226|
+  - award_received|P166|Q126418747|
+  - position_held|P39|Q19969187|
+  - manual:tourist_destination
+  - manual:has_feathers
+  - manual:has_fur
+  - occupation_is|P106|Q33231|
+  - occupation_is|P106|Q201788|
+  - occupation_is|P106|Q1930187|
+  - occupation_is|P106|Q43845|
+  - occupation_is|P106|Q131524|
+  - occupation_is|P106|Q3391743|
+  - occupation_is|P106|Q901|
+  - founded_before|P571||1960
+eval:
+  seed: 0
+  seeds:
+    target: 5
+    response: 5
+  target_split: test
+  census: 1
+  fixed:
+    gamma: 0.7
+    tau_guess: 0.8
+  n_games: 1000
+  tune_frac: 0.3
+  gamma_sim: 0.7
+  rho:
+  - 0.0
+  - 0.1
+  rho_kind:
+    numeric: 0.0
+  tune_rho: 0.1
+  p_cat_sim: 0.9
+  C_sim:
+  - - 0.08
+    - 0.07
+    - 0.1
+    - 0.2
+    - 0.55
+  - - 0.55
+    - 0.2
+    - 0.1
+    - 0.07
+    - 0.08
+  grid:
+    gamma:
+    - 0.0
+    - 0.7
+    tau_guess:
+    - 0.8
+    - 0.9
+    - 0.95
+  bootstrap: 10000
+  t_max: []
+  ensemble:
+  - llm
+  - llm_b
+  stack: []
+  theta_variants:
+  - name: Calibrated c
+    map: calibrated
+    reliability: false
+  - name: Raw map (no reliability)
+    reliability: false
+  - name: Full, no claude labels
+    drop:
+    - claude
+  p_cat: []
+  primary:
+    targets: popularity
+    rho: 0.1
+    contrasts: []
+  reference: null
+  systems:
+  - Full
+  sim: player
+  player:
+    model: granite3.3:8b
+    article_chars: 8000
+    batch: 40
+    dense_ctx: 8192
+    workers: 2
+    cache_dir: data/raw/wikipedia
+    max_retries: 10
+    wikidata_numeric: true
+    labels: player_granite
+    numeric_shift: 0.0
+  players:
+    granite:
+      model: granite3.3:8b
+    olmo:
+      model: olmo2:13b
+      workers: 1
+    phi:
+      model: phi4:14b
+      workers: 1
+  families: {}
+  allow_shared_sim: false
+  full_from: data/bundles/v6
+  pins: configs/canonical.yaml
+  beta_sibling: []
+  guesser:
+    model: qwen3:8b
+    host: null
+    options:
+      temperature: 0
+      num_ctx: 8192
+      num_predict: 512
+    conditions:
+    - rho: 0.0
+      n: 200
+    - rho: 0.1
+      n: 200
+    - rho: 0.2
+      n: 200
+    engines:
+    - name: qwen-only theta
+      drop:
+      - llm_b
+      - llm_c
+      - claude
+    - name: B0 random question
+      policy: random
+    - name: B2 prior only
+      prior_only: true
+    - name: B3 hard elimination
+      hard: true
+    - name: B4 half-split question
+      policy: half
+    live_engines:
+    - Full
+    - qwen-only theta
+    agree_cells: 2000
+    workers: 4
+    max_retries: 10
+    run: train/runs/2026-11-03-eval-full-player
+  corpus_n: []
+provenance:
+  config_hash: 333d9ef8289bcde6
+  git_sha: 89a470f
+  study: configs/studies/paper-a2-hybrid-noslip.yaml
+  corpus: data/processed/full
+  llm: llm:qwen3:8b, llm:llama3.1:8b, llm:gemma2:9b, judge:claude-opus-5-5
+  sim: player:granite3.3:8b (enwiki article, dense labels_player_granite) + Wikidata
+    numeric facts
+  theta_sha256: 0a886eec521aa77982f7cf595bce635606cd4d35e1b6f00f4b8d2a91ba405cf2
+  split_sha256: 5376d8a92e7543f6405d32fccc9bc2e1481506d24559ebd6ec48376faf659349
+  seeds: split 0, target 5, response 5
+  full_from: data/bundles/v6
+  target_split: test
+  shared_sim_allowed: false
+  pins:
+    pins: configs/canonical.yaml
+    pins_sha256: 7ad583ecd28354107b3114e171a4186fb874385f9712111c3d47a69120d532a0
+    git_sha: 89a470f
+    allow_dirty: false
+tuned:
+  gamma: 0.7
+  tau_guess: 0.8

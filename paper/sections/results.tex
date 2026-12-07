@@ -1,5 +1,5 @@
 \section{Results}\label{sec:results}
-Unless stated, targets are popularity-weighted and $\rho=0.1$. A difference of ``$+x$ points'' is our choice minus its alternative on the same games, with its 95\% target-clustered interval in brackets; every number comes from the pinned v6 runs of \autoref{sec:protocol}. \autoref{tab:full} lists every system in every condition.
+Unless stated, targets are popularity-weighted and $\rho=0.1$. A difference of ``$+x$ points'' is our choice minus its alternative on the same games, with its 95\% target-clustered interval in brackets; every number comes from the pinned runs of \autoref{sec:protocol}. \autoref{tab:full} lists every system in every condition.
 The full system wins \FullPopZero\%, \FullPop\% and \FullPopTwenty\% of games at $\rho=0$, 0.1 and 0.2 (95\% interval \ci{\FullPopLo}{\FullPopHi} at $\rho=0.1$), and \FullUni\% on uniform targets, so it does not depend on famous entities being easy.
 
 \subsection{RQ1: Bayesian search versus the LLM asker}\label{sec:rq1}
@@ -14,7 +14,7 @@ The full system wins \FullPopZero\%, \FullPop\% and \FullPopTwenty\% of games at
 
 \paragraph{The same model is a good labeler and a poor asker.}
 qwen3:8b choosing questions from our bank wins \BenchBankLLMTen\% of games (\autoref{fig:hero}). On the same games, the engine whose $\theta$ uses only qwen3:8b's labels wins \BenchBankQwenOnlyTen\%, \pts{PrimVsLLM} points (Holm $p<0.001$).
-The engine also has Wikidata facts on 13\% of applicable cells (v6 bundle), which the player's numeric answers favor (at most \absv{\ArticleOnly} points, \autoref{sec:limits}), and the popularity prior (\absv{\EqGammaZero} points); together these cannot close a gap of \absv{\PrimVsLLM} points.
+The engine also has Wikidata facts on 13\% of applicable cells, which the player's numeric answers favor (at most \absv{\ArticleOnly} points, \autoref{sec:limits}), and the popularity prior (\absv{\EqGammaZero} points); together these cannot close a gap of \absv{\PrimVsLLM} points.
 Even random questions with a Bayesian update over the full $\theta$ win \RandomPop\%, \dif{\RandomPop}{\BenchBankLLMTen} points above the asker. The asker therefore loses mainly in combining answers and deciding when to guess; we did not separately score its question choice.
 
 \paragraph{The gap holds when both sides face the same live player.}
@@ -85,12 +85,12 @@ The calibrated map was fit with cells absent from Wikidata counted as \emph{no},
 \subsection{Robustness}\label{sec:robust}
 
 \paragraph{The gaps hold in every condition.}
-Over both target sets and all three noise levels, v6 beats the v4 bundle by \VfourGapMin{} to \VfourGapMax{} points, averaging beats Dawid--Skene by \DSGapMin{} to \DSGapMax{}, and EIG beats half-splitting by \HalfGapPopZero{} to \HalfGapPopTwenty{} on popularity targets (\HalfGapUniZero{} to \HalfGapUniTwenty{} on uniform ones).
+Over both target sets and all three noise levels, the full system beats the previously served table by \VfourGapMin{} to \VfourGapMax{} points, averaging beats Dawid--Skene by \DSGapMin{} to \DSGapMax{}, and EIG beats half-splitting by \HalfGapPopZero{} to \HalfGapPopTwenty{} on popularity targets (\HalfGapUniZero{} to \HalfGapUniTwenty{} on uniform ones).
 
 \paragraph{No selection bias from tuning.}
-$\gamma$ and $\tg$ were chosen on 476 tuning entities, and the test entities were never used to choose $\theta$ or the knobs. Evaluated on the tuning entities instead, the full system wins \TunesetFull\% (\TunesetFullUni\% uniform), and its leads over the v4 bundle (\pts{TunesetVsVfour}), half-splitting (\pts{TunesetVsHalf}), Dawid--Skene (\pts{TunesetVsDS}) and Elimination (\pts{TunesetVsElim}) match those on the test entities.
+$\gamma$ and $\tg$ were chosen on 476 tuning entities, and the test entities were never used to choose $\theta$ or the knobs. Evaluated on the tuning entities instead, the full system wins \TunesetFull\% (\TunesetFullUni\% uniform), and its leads over the previously served table (\pts{TunesetVsVfour}), half-splitting (\pts{TunesetVsHalf}), Dawid--Skene (\pts{TunesetVsDS}) and Elimination (\pts{TunesetVsElim}) match those on the test entities.
 
-\paragraph{Sibling tempering does not help at v6.}
+\paragraph{Sibling tempering does not help.}
 Tempering the likelihood of sibling questions changes success by \pts{TemperHalf} points at $\beta=0.5$ and \pts{TemperThreeQ} at $\beta=0.75$; with a player that also shifts numeric answers, by \pts{TemperShiftHalf} and \pts{TemperShiftThreeQ}.
 
 \paragraph{Part of the knowledge-base gain is simulator overlap.}

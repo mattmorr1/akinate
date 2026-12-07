@@ -1,0 +1,6 @@
+{
+ "pins": "configs/canonical.yaml",
+ "pins_sha256": "7ad583ecd28354107b3114e171a4186fb874385f9712111c3d47a69120d532a0",
+ "git_sha": "1f152c6",
+ "allow_dirty": false
+}
