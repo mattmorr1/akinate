@@ -37,7 +37,11 @@ player), finish at the pinned v6 prototype, so that every number in the paper co
     184 characters (8b), well under 200 tokens.
 - **agree, exit 137 after 549 s.** Memory does not explain it: maxvmem was 68 GB, and successful bank tasks show
   71 GB. The likely cause is the process reaper on CPU threads, because GPU tasks did not bound their BLAS threads.
-  - Fix: they are now bounded to NSLOTS. This is an inference; SCC left no reaper message.
+  - First fix: bound the BLAS threads to NSLOTS. That was not the cause.
+  - The reaper then killed agree again (9136883.4 on scc-705, 01:25): `llama-server` ran at 831% on 4 slots, 7.7
+    processors in all. Ollama's runner spawns about 8 CPU threads whatever the PE, and agree keeps it busiest.
+  - Fix (paper-eval-v7): `pin` binds the whole GPU task (ollama, llama-server, python) to NSLOTS of its allowed CPUs
+    with taskset. Setting num_thread would change the player's cache key and options, so the bind is outside Ollama.
 - **The reduce** failed, as expected, on the missing oracle-t30 runs.
 
 ## Result (resubmit and option B, first try at 89a470f)
