@@ -1,6 +1,6 @@
 \section{Results}\label{sec:results}
 Unless stated, targets are popularity-weighted and $\rho=0.1$. A difference of ``$+x$ points'' is our choice minus its alternative on the same games, with its 95\% target-clustered interval in brackets; every number comes from the pinned v6 runs of \autoref{sec:protocol}. \autoref{tab:full} lists every system in every condition.
-The full system wins \FullPopZero\%, \FullPop\% and \FullPopTwenty\% of games at $\rho=0$, 0.1 and 0.2 (\ci{\FullPopLo}{\FullPopHi} at $\rho=0.1$), and \FullUni\% on uniform targets, so it does not depend on famous entities being easy.
+The full system wins \FullPopZero\%, \FullPop\% and \FullPopTwenty\% of games at $\rho=0$, 0.1 and 0.2 (95\% interval \ci{\FullPopLo}{\FullPopHi} at $\rho=0.1$), and \FullUni\% on uniform targets, so it does not depend on famous entities being easy.
 
 \subsection{RQ1: Bayesian search versus the LLM asker}\label{sec:rq1}
 
@@ -14,7 +14,7 @@ The full system wins \FullPopZero\%, \FullPop\% and \FullPopTwenty\% of games at
 
 \paragraph{The same model is a good labeler and a poor asker.}
 qwen3:8b choosing questions from our bank wins \BenchBankLLMTen\% of games (\autoref{fig:hero}). On the same games, the engine whose $\theta$ uses only qwen3:8b's labels wins \BenchBankQwenOnlyTen\%, \pts{PrimVsLLM} points (Holm $p<0.001$).
-The engine also has Wikidata facts on 14\% of applicable cells, which the player's numeric answers favor (at most \absv{\ArticleOnly} points, \autoref{sec:limits}), and the popularity prior (\absv{\EqGammaZero} points); together these cannot close a gap of \absv{\PrimVsLLM} points.
+The engine also has Wikidata facts on 13\% of applicable cells (v6 bundle), which the player's numeric answers favor (at most \absv{\ArticleOnly} points, \autoref{sec:limits}), and the popularity prior (\absv{\EqGammaZero} points); together these cannot close a gap of \absv{\PrimVsLLM} points.
 Even random questions with a Bayesian update over the full $\theta$ win \RandomPop\%, \dif{\RandomPop}{\BenchBankLLMTen} points above the asker. The asker therefore loses mainly in combining answers and deciding when to guess; we did not separately score its question choice.
 
 \paragraph{The gap holds when both sides face the same live player.}
@@ -25,7 +25,7 @@ The live player is a harder opponent than its own answer table: answering live r
 Absolute success therefore depends on how the player is queried, but every comparison in this paper holds the channel fixed on both sides.
 
 \paragraph{A larger free-text asker degrades faster under noise.}
-qwen3:32b writing its own questions wins \BenchBigLLMZero\%, \BenchBigLLMTen\% and \BenchBigLLMTwenty\% at $\rho=0$, 0.1 and 0.2, \pts{OursLiveVsBigLLMTen} points below the full engine with the same live player at $\rho=0.1$.
+qwen3:32b writing its own questions wins \BenchBigLLMZero\%, \BenchBigLLMTen\% and \BenchBigLLMTwenty\% at $\rho=0$, 0.1 and 0.2; the full engine with the same live player leads it by \pts{OursLiveVsBigLLMTen} points at $\rho=0.1$.
 It keeps \keep{\BenchBigLLMTwenty}{\BenchBigLLMZero}\% of its noise-free success at $\rho=0.2$; the engine, answered live, keeps \keep{\LiveFullTwenty}{\LiveFullZero}\%.
 An asker reading a transcript takes each wrong answer at face value, while the soft update lets later answers outvote it.
 
@@ -41,7 +41,7 @@ An asker reading a transcript takes each wrong answer at face value, while the s
 \paragraph{Soft updating is the largest single choice.}
 Bayes' rule beats Elimination by \pts{PrimVsElim} points (\autoref{fig:forest}a), and the gap grows with noise, from \dif{\FullPopZero}{\ElimPopZero} points at $\rho=0$ to \dif{\FullPopTwenty}{\ElimPopTwenty} at $\rho=0.2$.
 Elimination ends games sooner (\autoref{fig:frontier}), because one wrong answer deletes the target for good.
-In the example game of \appendixautorefname~\ref{app:game}, the player wrongly says Bill Gates is not alive; he falls from 13th to 194th and is the most probable entity 13 answers later.
+In the example game of \appendixautorefname~\ref{app:game}, the player wrongly says Bill Gates is not alive; he falls from 13th to 194th and is the most probable entity 14 answers later.
 
 \paragraph{EIG beats half-splitting, most when questions are scarce.}
 EIG beats random questions by \pts{EIGVsRandom} points but Half-split by only \pts{PrimVsHalfSplit}.
@@ -66,7 +66,7 @@ Yet only \FullAtTwenty\% of games are won by question 20, and the engine asks \F
 The engine usually finds the target long before it is confident: at under 0.5 bits per answer, look-alike entities keep sharing probability mass below $\tg$.
 Cutting the budget from 30 to 20 questions therefore costs only \pts{TmaxThirtyVsTwenty} points.
 The same limit governs corpus size: restricting the prior to the 100 most popular entities wins only \CorpusTopHundred\% of all games, because most targets fall outside it, and success on the targets a corpus covers falls \CorpusDropMin{}--\CorpusDropMax{} points per doubling of the corpus (\autoref{fig:corpus}).
-Failures concentrate on particular entities (\NeverSolved\% of distinct uniform targets are never solved) and on people: the engine wins \CatPerson\% of person games against \CatPlace\% of place and \CatThing\% of thing games. People have the most look-alikes and the least accurate labels (qwen3 agrees with Wikidata on 63.9\% of people cells and 82.8\% of place cells).
+Failures concentrate on particular entities (\NeverSolved\% of distinct uniform targets are never solved) and on people: the engine wins \CatPerson\% of person games against \CatPlace\% of place and \CatThing\% of thing games. People have the most look-alikes and the least accurate labels (qwen3 agrees with Wikidata on 63.9\% of people cells and 82.8\% of place cells in the label audit).
 
 \paragraph{The prior and the answer model barely matter.}
 The popularity prior beats a uniform one by \absv{\EqGammaZero} points \ci{\absv{\EqGammaZeroHi}}{\absv{\EqGammaZeroLo}}, inside the $\pm2$-point equivalence margin.
