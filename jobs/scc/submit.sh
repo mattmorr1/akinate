@@ -3,6 +3,7 @@
 # --dry-run prints the qsub lines; SCC_PROJECT must be set (env.sh). PILOT=1: E-13 lists, own runs dir, no reduce.
 # SUPPL=1: suppl- lists into the same runs dir, no reduce (set AKI_RUN_DATE to the main run's; REPO to its checkout).
 # MISSING=1: only tasks whose run dir under AKI_RUN_DATE lacks metrics.json (resubmit a partly failed array).
+# ONLY=cpu: drop the GPU lists (their tasks may still be running, so MISSING would duplicate them).
 source "$(dirname "$0")/env.sh"
 set -euo pipefail
 cd "$REPO"
@@ -17,6 +18,7 @@ out=$BASE/logs/$pre$AKI_RUN_DATE-$(git rev-parse --short HEAD)
 mkdir -p "$out" "$AKI_RUNS_DIR"
 jobs/scc/expand.sh "jobs/scc/${pre}studies.txt" > "$out/cpu.tasks"
 jobs/scc/expand.sh "jobs/scc/${pre}askers.txt" > "$out/askers.all"  # free = live player: 2 GPUs (exclusive mode)
+[ "${ONLY:-}" != cpu ] || : > "$out/askers.all"
 [ -z "${MISSING:-}" ] || for f in cpu.tasks askers.all; do jobs/scc/missing.sh "$out/$f" > "$out/$f.m"; mv "$out/$f.m" "$out/$f"; done
 grep -v '^free ' "$out/askers.all" > "$out/gpu.tasks" || true; grep '^free ' "$out/askers.all" > "$out/gpu2.tasks" || true
 n() { wc -l < "$out/$1.tasks" | tr -d " "; }
