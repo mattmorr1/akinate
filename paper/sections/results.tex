@@ -80,7 +80,7 @@ The three-labeler $\theta$ beats one built from qwen3:8b alone by \absv{\QwenOnl
 \paragraph{Averaging beats fitted combiners.}
 Plain averaging beats two-coin Dawid--Skene by \pts{PrimVsDS} points (Holm $p<0.001$) and the calibrated map by \pts{VsCalibrated}.
 We attribute the Dawid--Skene loss to its assumptions: it counts \textsc{probably} as \textsc{yes} and treats agreeing LLMs as independent evidence, so its posterior saturates on exactly the cells where a player would hesitate, while averaging keeps hedges and disagreement as intermediate $\theta$.
-The calibrated map was fit with cells absent from Wikidata counted as \emph{no}, the closed-world reading the rest of the system avoids, and it is also worse on held-out cells that Wikidata decides (log-loss 0.726 against \LabelLogloss, \autoref{tab:labelq}). These results test these particular fits, not calibration or annotator models in general.
+The calibrated map was fit with cells absent from Wikidata counted as \emph{no}, the closed-world reading the rest of the system avoids, and it is also worse on held-out cells that Wikidata decides (log-loss \CalibLogloss{} against \LabelLogloss, \autoref{tab:labelq}). These results test these particular fits, not calibration or annotator models in general.
 
 \subsection{Robustness}\label{sec:robust}
 

@@ -128,13 +128,17 @@ claims:
   - {id: C12a, macro: TuneGridMin, run: tune, path: "tuning.*.success", agg: min, paper: 0.733}
   - {id: C12b, macro: TuneGridMax, run: tune, path: "tuning.*.success", agg: max, paper: 0.750}
   # Label quality (tab:labelq): deterministic in pinned theta and labels; written by the supplementary runs' code
-  - {id: LQa, macro: LabelLogloss, run: tuneset, path: label_quality.truth.Full.logloss, unit: p, paper: 0.475}
-  - {id: LQb, macro: LabelAUC, run: tuneset, path: label_quality.truth.Full.auc, unit: p, paper: 0.864}
-  - {id: LQc, macro: LabelBrier, run: tuneset, path: label_quality.truth.Full.brier, unit: p, paper: 0.158}
+  - {id: LQa, macro: LabelLogloss, run: tuneset, path: label_quality.truth.Full.logloss, unit: d3, paper: 0.475}
+  - {id: LQb, macro: LabelAUC, run: tuneset, path: label_quality.truth.Full.auc, unit: d3, paper: 0.864}
+  - {id: LQc, macro: LabelBrier, run: tuneset, path: label_quality.truth.Full.brier, unit: d3, paper: 0.158}
   - {id: LQd, macro: LabelPlayerAgree, run: tuneset, path: label_quality.player.Full.agreement, paper: 0.919}
   - {id: LQe, macro: LabelCells, run: tuneset, path: label_quality.truth.Full.cells, unit: int, paper: 18338}
-  - {id: LQf, macro: LabelLoglossNoJudge, run: tuneset, path: "label_quality.truth.-judge.logloss", unit: p, paper: 0.476}
-  - {id: LQg, macro: LabelAUCNoJudge, run: tuneset, path: "label_quality.truth.-judge.auc", unit: p, paper: 0.862}
+  - {id: LQf, macro: LabelLoglossNoJudge, run: tuneset, path: "label_quality.truth.-judge.logloss", unit: d3, paper: 0.476}
+  - {id: LQg, macro: LabelAUCNoJudge, run: tuneset, path: "label_quality.truth.-judge.auc", unit: d3, paper: 0.862}
+  - {id: LQh, macro: CalibLogloss, run: tuneset, path: label_quality.truth.Calibrated c.logloss, unit: d3, paper: 0.726}
+  - {id: LQi, macro: CalibBrier, run: tuneset, path: label_quality.truth.Calibrated c.brier, unit: d3, paper: 0.248}
+  - {id: LQj, macro: CalibAUC, run: tuneset, path: label_quality.truth.Calibrated c.auc, unit: d3, paper: 0.854}
+  - {id: LQk, macro: CalibPlayerAgree, run: tuneset, path: label_quality.player.Calibrated c.agreement, paper: 0.903}
   # Selection-bias check: v6 theta was chosen on test-split games; the 476 tuning entities never were (exploratory)
   - {id: S1, macro: TunesetFull, run: tuneset, system: Full, targets: popularity, rho: 0.1}
   - {id: S2, macro: TunesetVsVfour, run: tuneset, a: v4 bundle, b: Full, targets: popularity, rho: 0.1}
