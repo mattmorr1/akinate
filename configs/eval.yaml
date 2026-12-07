@@ -43,7 +43,7 @@ beta_sibling: []          # extra "Full, sibling beta b" systems: numeric siblin
 guesser:                  # LLM asker baselines (E-05, 05 J8) vs the granite player; qwen3 = theta's labeler family
   model: "qwen3:8b"       # same knowledge as theta, different search: RQ1 is asker vs labeler for one LLM
   host: null              # null: AKI_OLLAMA_HOST, else labeling.yaml host
-  options: {temperature: 0, num_ctx: 8192}
+  options: {temperature: 0, num_ctx: 8192, num_predict: 512}  # a move is < 200 tokens; the cap stops runaway JSON (E-14)
   conditions: [{rho: 0.0, n: 200}, {rho: 0.1, n: 200}, {rho: 0.2, n: 200}]   # per target set; first n targets of the eval run's draw
   engines:                     # rows besides Full on the same keyed games; drop: raw-map theta without those sources
     - {name: qwen-only theta, drop: [llm_b, llm_c, claude]}
