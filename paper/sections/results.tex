@@ -1,5 +1,6 @@
 \section{Results}\label{sec:results}
 Unless stated, targets are popularity-weighted and $\rho=0.1$. A difference of ``$+x$ points'' is our choice minus its alternative on the same games, with its 95\% interval in brackets. \autoref{tab:full} lists every system in every condition.
+The full system wins 79.7\%, 73.9\% and 65.0\% of games at $\rho=0$, 0.1 and 0.2 ([71.5, 76.2] at $\rho=0.1$), and nearly as often on uniform targets (78.5, 72.5 and 63.7\%), so it does not depend on famous entities being easy.
 
 \subsection{RQ1: Bayesian search versus the LLM asker}\label{sec:rq1}
 
@@ -12,76 +13,65 @@ Unless stated, targets are popularity-weighted and $\rho=0.1$. A difference of `
 \end{figure}
 
 \paragraph{The same model is a good labeler and a poor asker.}
-qwen3:8b choosing questions from our bank wins 2.0\% of games (\autoref{fig:hero}). The engine running on a $\theta$ built from qwen3:8b's labels alone wins 63.7\% of the same games, $+61.8$ points [56.1, 67.1] (Holm $p<0.001$).
-Both draw on one model's knowledge and the same questions, so the gap is search.
-The asker does not lack questions: it asks 21.5 per game, then spends all three guesses in 99\% of games without having narrowed the field.
+qwen3:8b choosing questions from our bank wins 2.0\% of games (\autoref{fig:hero}). On the same games, the engine whose $\theta$ uses only qwen3:8b's labels wins 63.7\%, $+61.8$ points [56.1, 67.1] (Holm $p<0.001$).
+The engine also has Wikidata facts on 14\% of applicable cells, which the player's numeric answers favor (at most 23.4 points, \autoref{sec:limits}), and the popularity prior (0.8 points); together these cannot close a 62-point gap.
+Even random questions with a Bayesian update over the full $\theta$ win 13.1\%, 11.1 points above the asker.
+The asker asks 21.5 questions per game and then spends all three guesses in 99\% of games, so it loses mainly in combining answers and deciding when to guess; we did not separately score its question choice.
 
-\paragraph{Scale narrows the gap; noise widens it.}
-qwen3:32b writing its own questions is the strongest asker we ran, at 29.2\%, 20.5\% and 13.0\% for $\rho=0$, 0.1 and 0.2, and still 42.5 points [35.0, 49.6] below the qwen3-only engine.
-It keeps 45\% of its noise-free success at $\rho=0.2$; the full engine keeps 82\% (79.7\% to 65.0\%).
+\paragraph{A larger free-text asker degrades faster under noise.}
+qwen3:32b writing its own questions wins 29.2\%, 20.5\% and 13.0\% at $\rho=0$, 0.1 and 0.2, 42.5 points [35.0, 49.6] below the qwen3-only engine at $\rho=0.1$.
+It keeps 44\% of its noise-free success at $\rho=0.2$; the full engine keeps 82\%.
 An asker reading a transcript takes each wrong answer at face value, while the soft update lets later answers outvote it.
-The free-text asker heard the live player, while engines read the player's precomputed answers, which agreed exactly on 81\% of cells in a pilot; the bank comparison has no such gap.
-
-\paragraph{The full system.}
-Akinate wins 79.7\%, 73.9\% and 65.0\% of games at $\rho=0$, 0.1 and 0.2 ([71.5, 76.2] at $\rho=0.1$), and nearly as often on uniform targets (78.5, 72.5 and 63.7\%), so it does not depend on famous entities being easy. Asking random questions (B0) wins 13.1\%.
 
 \begin{figure}[t]
 \centering
 \input{figures/plot_forest}
-\caption{\textbf{RQ2 and RQ3.} Our choice minus the alternative on the same 5{,}000 games, with 95\% target-clustered intervals. Blue: our choice is better. Orange: inconclusive. The shaded band is the $\pm2$-point equivalence margin. No alternative is better than our choice.}
+\caption{\textbf{RQ2 and RQ3.} Our choice minus the alternative on the same 5{,}000 games ($\rho=0.1$), with 95\% target-clustered intervals; the shaded band is the $\pm2$-point equivalence margin. Every interval excludes zero; the prior's also lies inside the margin (TOST).}
 \label{fig:forest}
 \end{figure}
 
 \subsection{RQ2: What the engine buys}\label{sec:rq2}
 
 \paragraph{Soft updating is the largest single choice.}
-Replacing Bayes' rule with elimination (B3) costs 19.8 points [17.9, 21.7] (\autoref{fig:forest}a), and the cost grows with noise, from 11.5 points at $\rho=0$ to 25.6 at $\rho=0.2$.
+Replacing Bayes' rule with Elimination costs 19.8 points [17.9, 21.7] (\autoref{fig:forest}a), and the cost grows with noise, from 11.5 points at $\rho=0$ to 25.6 at $\rho=0.2$.
 Elimination ends games sooner, after 19.1 questions instead of 30.7 (\autoref{fig:frontier}), because one wrong answer deletes the target for good.
-In the example game of \appendixautorefname~\ref{app:game}, the player wrongly says Bill Gates is not alive; he falls from rank 12 to 193 and is the most probable entity again 13 answers later.
+In the example game of \appendixautorefname~\ref{app:game}, the player wrongly says Bill Gates is not alive; he falls from 13th to 194th and is the most probable entity 13 answers later.
 
 \paragraph{EIG beats half-splitting, most when questions are scarce.}
-EIG beats random questions by 60.8 points but half-splitting (B4) by only 4.0 [2.8, 5.1], while asking 2.6 fewer questions.
+EIG beats random questions by 60.8 points but Half-split by only 4.0 [2.8, 5.1], while asking 2.6 fewer questions.
 The gap grows with noise (2.4 points at $\rho=0$, 5.1 at $\rho=0.2$), consistent with EIG's second term avoiding questions with uncertain labels, and with scarcity: under a strict cap with no extensions, EIG leads by 8.8 points [7.3, 10.4] at 30 questions and 12.9 [11.1, 14.8] at 20.
-With a generous budget the two rules usually agree, since among mostly lopsided questions the one nearest 50\% is also near the top in EIG.
+With a generous budget the two rules usually pick similar questions, because the question nearest a 50\% \emph{yes} rate also tends to rank high in EIG.
 
 \begin{figure}[t]
 \centering
-\begin{subfigure}[t]{0.325\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_frontier}}
-\caption{Success against questions per game ($\rho=0.1$).}\label{fig:frontier}
+\begin{subfigure}[t]{0.5\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_frontier}}
+\caption{Success against mean questions per game; bars are 95\% intervals.}\label{fig:frontier}
 \end{subfigure}\hfill
-\begin{subfigure}[t]{0.325\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_rank}}
-\caption{Median rank of the target after each answer (rank 0 is the mode; solved games count as 0).}\label{fig:rank}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.325\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_corpus}}
-\caption{\textbf{RQ4.} Prior restricted to the $n$ most popular entities (one replicate).}\label{fig:corpus}
+\begin{subfigure}[t]{0.47\textwidth}\centering\resizebox{\linewidth}{!}{\input{figures/plot_rank}}
+\caption{Median rank of the target after each answer (1 = most probable; solved games count as 1).}\label{fig:rank}
 \end{subfigure}
-\caption{\textbf{RQ2 and RQ4.} The cost of a win in questions (a), how fast the target rises (b), and accuracy against coverage (c). Bars are 95\% intervals.}
+\caption{\textbf{RQ2.} What a win costs in questions (a), and how fast the target rises in the belief (b).}
 \label{fig:dynamics}
 \end{figure}
 
 \paragraph{Confidence, not ranking, limits the engine.}
-After the category answer the median target ranks 258th; EIG brings it to 32nd after 5 answers, 7th after 10 and first after 20 (B4: 55, 16, 3; \autoref{fig:rank}).
+After the category answer the median target has rank 259; EIG brings it to 33 after 5 answers, 8 after 10 and 2 after 20 (Half-split: 56, 17, 4; \autoref{fig:rank}).
 Yet only 19.1\% of games are won by question 20, and a further 21.7\% at the forced guess at question 30.
-The target is found long before the engine is confident in it: at under 0.5 bits per answer, look-alike entities keep sharing probability mass below $\tg$.
+The engine usually finds the target long before it is confident: at under 0.5 bits per answer, look-alike entities keep sharing probability mass below $\tg$.
 Cutting the budget to 20 questions therefore costs 3.8 points [2.7, 4.8] while saving 6.8 questions per game.
+The same limit governs corpus size: restricting the prior to the 100 most popular entities wins 96.0\% of the games whose target it covers, but covers only 10.1\% of targets, and covered success falls \CorpusDropMin{}--\CorpusDropMax{} points per doubling of the corpus (\autoref{fig:corpus}).
+Failures concentrate on particular entities (14.5\% of distinct test targets are never solved), chiefly people, who have the most look-alikes and the least accurate labels (qwen3 agrees with Wikidata on 63.9\% of people cells and 82.8\% of place cells).
 
 \paragraph{The prior and the answer model barely matter.}
-The popularity prior beats a uniform one by 0.8 points [0.2, 1.4], equivalent to zero within $\pm2$.
-An answer model $C$ fitted by EM to the player's answers gains 1.8 points at $\rho=0$ but loses 1.6 at $\rho=0.1$ and 6.9 at $\rho=0.2$: the player rarely says \textsc{probably}, so the fitted model nearly removes that answer and becomes brittle when answers are wrong.
+The popularity prior beats a uniform one by 0.8 points [0.1, 1.5], equivalent to zero within $\pm2$.
+An answer model fitted by EM to the player's answers loses 1.6 points [0.2, 3.1] to the hand-set $C$ at $\rho=0.1$ and 6.9 at $\rho=0.2$, though it is 1.8 points better at $\rho=0$ (\autoref{tab:full}): the player rarely says \textsc{probably}, so the fitted model nearly removes that answer and becomes brittle once answers are wrong.
 
 \subsection{RQ3: What the knowledge base buys}\label{sec:rq3}
 
 \paragraph{More labelers help.}
-The three-labeler $\theta$ beats a $\theta$ built from qwen3:8b alone by 7.8 points [5.8, 9.8] (\autoref{fig:forest}b), more than EIG adds over half-splitting.
-Scored against held-out Wikidata facts, with no simulator, it has log-loss 0.475 and AUC 0.864, and it agrees with the player on 91.9\% of cells (\autoref{tab:labelq}).
+The three-labeler $\theta$ beats one built from qwen3:8b alone by 7.8 points [5.8, 9.8] (\autoref{fig:forest}b), more than EIG adds over half-splitting.
 
 \paragraph{Averaging beats fitted combiners.}
 Plain averaging beats two-coin Dawid--Skene by 7.2 points [5.4, 8.9] (Holm $p<0.001$) and the calibrated map by 3.5 [1.9, 5.0].
-Dawid--Skene counts \textsc{probably} as \textsc{yes} and treats agreeing LLMs as independent evidence, so when they agree its posterior saturates and over-sharpens exactly the cells where a player would hesitate; averaging keeps hedges and disagreement as intermediate $\theta$.
-The calibrated map was fit with cells absent from Wikidata counted as \emph{no}, which pulls every LLM \textsc{yes} down; this is the closed-world error the rest of the system avoids.
-
-\subsection{RQ4: Scale}\label{sec:rq4}
-Restricting the prior to the $n$ most popular entities trades coverage for accuracy (\autoref{fig:corpus}).
-With $n=100$ the engine wins 96.0\% of the games whose target it covers but covers only 10.1\% of targets; with $n=1{,}200$ it covers 83.6\% and wins 77.5\% of those.
-Covered success falls \CorpusDropMin{}--\CorpusDropMax{} points per doubling: each doubling adds one bit to find, which at under 0.5 bits per answer costs over two questions.
-Failures concentrate on particular entities: 14.5\% of distinct test targets are never solved. People are hardest, because same-era politicians, athletes and executives share most attributes, and because the labels are least accurate on them (qwen3 agrees with Wikidata on 63.9\% of people cells against 82.8\% for places).
+We attribute the Dawid--Skene loss to its assumptions: it counts \textsc{probably} as \textsc{yes} and treats agreeing LLMs as independent evidence, so its posterior saturates on exactly the cells where a player would hesitate, while averaging keeps hedges and disagreement as intermediate $\theta$.
+The calibrated map was fit with cells absent from Wikidata counted as \emph{no}, the closed-world reading the rest of the system avoids, and it is also worse on held-out cells that Wikidata decides (log-loss 0.726 against 0.475, \autoref{tab:labelq}). These results test these particular fits, not calibration or annotator models in general.

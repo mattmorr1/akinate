@@ -1,27 +1,25 @@
 \section{Introduction}\label{sec:intro}
 
 In twenty questions, one player thinks of an entity and the other identifies it with yes/no questions.
-Akinator made a computer version popular, using a knowledge base collected from its players over many years and accepting the hedged answers \emph{probably}, \emph{probably not} and \emph{don't know}.
-An LLM looks like a natural replacement: it has absorbed facts about most famous entities and writes fluent questions.
-As an asker, however, it fails.
-In our games, qwen3:8b asks one-attribute questions (``Is it a book? A movie?''), then guesses the most famous member of a broad class; for Bill Gates, after ``scientist? yes'', it guessed Einstein, Gauss and Turing.
-\citet{zhang2024twenty} report the same weakness in stronger models.
-The model knows that Bill Gates founded a software company; what it lacks is a way to track 1{,}585 candidates through noisy answers and choose the question that best separates them.
+An LLM looks like a natural asker: it has absorbed facts about most famous entities and writes fluent questions.
+In our games it fails. qwen3:8b asks one-attribute questions (``Is it a book? A movie?'') and then guesses the most famous member of a broad class; for Bill Gates, after ``scientist? yes'', it guessed Einstein, Gauss and Turing.
+\citet{zhang2024twenty} and \citet{bertolazzi2023} report similar weaknesses in larger models.
+The model knows that Bill Gates founded a software company; what it lacks is \emph{search}: tracking how well each of 1{,}585 candidates explains a noisy answer history, choosing the question that best separates them, and deciding when the evidence suffices to guess.
 
 We test this diagnosis by \textbf{separating knowledge from search}.
-LLMs answer the task they are good at: one factual question about one named entity, stored as a probability $\theta_{eq}$ in a table.
-A Bayesian engine does the search: it keeps a posterior over entities, updates it after each answer, and asks the question with the largest expected information gain (EIG) \citep{lindley1956,mackay1992}.
-The resulting system, Akinate, covers 1{,}585 popular Wikidata entities and 282 questions, and every decision it makes can be read off the table.
-We evaluate it against a simulated player that reads the target's Wikipedia article, on paired games in which every system hears identical answers, and ask four questions:
+LLMs answer only what they are good at, one factual question about one named entity, and the answers are compiled once into a table $\theta$ of \emph{yes}-probabilities.
+A Bayesian engine does the search: it updates a posterior over entities after each answer and asks the question with the largest expected information gain (EIG) \citep{lindley1956,mackay1992}.
+The resulting system, Akinate, covers 1{,}585 popular Wikidata entities and 282 questions.
+We evaluate it against a simulated player on paired games, in which every system hears identical answers, and ask three questions:
 \begin{description}[font=\normalfont\bfseries,style=unboxed,leftmargin=1em]
-\item[RQ1 (search vs.\ LLM asker).] Given the same knowledge, how much more often does Bayesian search identify the target than the LLM acting as asker, and how does each degrade as answer noise rises from 0 to 20\%?
-\item[RQ2 (engine).] How many points of success do soft updating, EIG question selection, the question budget, the popularity prior and the answer model each contribute?
+\item[RQ1 (search vs.\ LLM asker).] Does Bayesian search over an LLM's labels identify the target more often than the same LLM acting as asker, and how does each degrade as answer noise rises from 0 to 20\%?
+\item[RQ2 (engine).] How many points of success do soft updating, EIG question selection, the prior and the question budget each contribute, and when the engine fails, is the target ranked low, or ranked high but below the guess threshold?
 \item[RQ3 (knowledge base).] How does success depend on the number of LLM labelers and on the rule that combines their answers into $\theta$?
-\item[RQ4 (scale).] How does success change as the set of candidate entities grows?
 \end{description}
 
 \paragraph{Contributions.}
 \begin{enumerate}
-\item \textbf{Search, not knowledge, limits LLM askers.} On identical games, an engine built only from qwen3:8b's labels beats qwen3:8b asking from the same bank by 61.8 points, and beats the 4$\times$ larger qwen3:32b by 42.5 points while degrading half as fast under noise (\autoref{sec:rq1}).
-\item \textbf{A ranked, paired ablation of a complete system.} Soft updating (19.8 points) and the knowledge base (7.8 points for three labelers over one, 7.2 for averaging over Dawid--Skene) matter more than the question-selection rule (4.0 points), and every fitted alternative we tried lost to a simpler unfitted one (\autoref{sec:rq2}, \autoref{sec:rq3}).
+\item \textbf{Search, not knowledge, limits small LLM askers.} An engine built from qwen3:8b's labels beats qwen3:8b asking from the same bank by 61.8 points, and the full engine retains a larger share of its success under noise than a 4$\times$ larger free-text asker (\autoref{sec:rq1}).
+\item \textbf{A paired ablation that ranks the components.} Soft updating ($+19.8$ points) and the knowledge base ($+7.8$ for three labelers, $+7.2$ for averaging) outweigh the question rule ($+4.0$), and the three fitted components we tried, each fit to a proxy target, lost to unfitted ones at the default noise (\autoref{sec:rq2}, \autoref{sec:rq3}).
+\item \textbf{Confidence, not ranking, is the bottleneck.} By question 20 the median target is the runner-up, yet only 19.1\% of games are won by then; probability mass shared with look-alike entities keeps the engine below its guess threshold (\autoref{sec:rq2}).
 \end{enumerate}

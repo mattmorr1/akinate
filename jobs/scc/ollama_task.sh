@@ -11,7 +11,6 @@
 source "${REPO:?qsub -V exports REPO}/jobs/scc/env.sh"  # spooled copy: no dirname $0
 set -euo pipefail
 cpuok
-pin
 read -r mode asker rep < <(sed -n "${SGE_TASK_ID:-1}p" "$1")
 export RUN_LOG=$(dirname "$1") OMP_NUM_THREADS=$NSLOTS OPENBLAS_NUM_THREADS=$NSLOTS MKL_NUM_THREADS=$NSLOTS
 source "$REPO/jobs/scc/ollama_up.sh" granite3.3:8b $([ "$asker" = - ] || echo "$asker")

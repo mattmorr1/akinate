@@ -4,18 +4,18 @@
 \addplot[only marks, mark=*, mark size=2pt, c1, error bars/.cd, y dir=both, y explicit, error bar style={c1}] coordinates {(30.66,0.7386) += (0,0.0232) -= (0,0.0240)};
 \node[anchor=south east, font=\scriptsize, text=c1, inner sep=3pt] at (axis cs:30.66,0.7386) {Akinate};
 \addplot[only marks, mark=*, mark size=2pt, c1, error bars/.cd, y dir=both, y explicit, error bar style={c1}] coordinates {(30.30,0.6602) += (0,0.0255) -= (0,0.0259)};
-\node[anchor=north west, font=\scriptsize, text=c1, inner sep=3pt] at (axis cs:30.30,0.6602) {Akinate, qwen3-only $\theta$};
+\node[anchor=north east, font=\scriptsize, text=c1, inner sep=3pt] at (axis cs:30.30,0.6602) {Akinate, qwen3-only $\theta$};
 \addplot[only marks, mark=*, mark size=2pt, c1, error bars/.cd, y dir=both, y explicit, error bar style={c1}] coordinates {(23.93,0.7010) += (0,0.0236) -= (0,0.0242)};
 \node[anchor=east, font=\scriptsize, text=c1, inner sep=3pt] at (axis cs:23.93,0.7010) {Akinate, 20 questions};
 \addplot[only marks, mark=*, mark size=2pt, c2, error bars/.cd, y dir=both, y explicit, error bar style={c2}] coordinates {(33.33,0.6988) += (0,0.0237) -= (0,0.0246)};
-\node[anchor=west, font=\scriptsize, text=c2, inner sep=3pt] at (axis cs:33.33,0.6988) {half-split};
+\node[anchor=west, font=\scriptsize, text=c2, inner sep=3pt] at (axis cs:33.33,0.6988) {Half-split};
 \addplot[only marks, mark=*, mark size=2pt, c3, error bars/.cd, y dir=both, y explicit, error bar style={c3}] coordinates {(19.07,0.5404) += (0,0.0235) -= (0,0.0238)};
-\node[anchor=west, font=\scriptsize, text=c3, inner sep=3pt] at (axis cs:19.07,0.5404) {elimination};
+\node[anchor=west, font=\scriptsize, text=c3, inner sep=3pt] at (axis cs:19.07,0.5404) {Elimination};
 \addplot[only marks, mark=*, mark size=2pt, black!60, error bars/.cd, y dir=both, y explicit, error bar style={black!60}] coordinates {(39.37,0.1310) += (0,0.0115) -= (0,0.0113)};
-\node[anchor=north east, font=\scriptsize, text=black!60, inner sep=3pt] at (axis cs:39.37,0.1310) {random questions};
+\node[anchor=north, font=\scriptsize, text=black!60, inner sep=3pt] at (axis cs:39.37,0.1310) {Random};
 \addplot[only marks, mark=*, mark size=2pt, c4, error bars/.cd, y dir=both, y explicit, error bar style={c4}] coordinates {(34.20,0.2050) += (0,0.0437) -= (0,0.0425)};
 \node[anchor=east, font=\scriptsize, text=c4, inner sep=3pt] at (axis cs:34.20,0.2050) {qwen3:32b asks (free text)};
 \addplot[only marks, mark=*, mark size=2pt, c6, error bars/.cd, y dir=both, y explicit, error bar style={c6}] coordinates {(21.48,0.0200) += (0,0.0145) -= (0,0.0125)};
-\node[anchor=west, font=\scriptsize, text=c6, inner sep=3pt] at (axis cs:21.48,0.0200) {qwen3:8b asks (our bank)};
+\node[anchor=south west, font=\scriptsize, text=c6, inner sep=3pt] at (axis cs:21.48,0.0200) {qwen3:8b asks (our bank)};
 \end{axis}
 \end{tikzpicture}
