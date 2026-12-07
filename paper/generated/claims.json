@@ -1,0 +1,3347 @@
+{
+ "P1": {
+  "id": "P1",
+  "macro": "PrimVsVfour",
+  "family": "primary",
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C19",
+  "paper": 0.083,
+  "kind": "contrast",
+  "value": 0.0938,
+  "ci": [
+   0.07274792411655367,
+   0.11506706873101027
+  ],
+  "ci90": [
+   0.07627376216120638,
+   0.11149190467624936
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.1695666907728245e-48,
+  "paired_ratio": 1.174969508909048,
+  "games": 5000,
+  "p_holm": 0.0004999500049995
+ },
+ "P2": {
+  "id": "P2",
+  "macro": "PrimVsHalfSplit",
+  "family": "primary",
+  "run": "canonical",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C16",
+  "paper": 0.028,
+  "kind": "contrast",
+  "value": 0.0398,
+  "ci": [
+   0.028372839497365066,
+   0.0513992028645525
+  ],
+  "ci90": [
+   0.030021633972581657,
+   0.04962836452122429
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.647777249072475e-18,
+  "paired_ratio": 0.653847347747027,
+  "games": 5000,
+  "p_holm": 0.0004999500049995
+ },
+ "P3": {
+  "id": "P3",
+  "macro": "PrimVsDS",
+  "family": "primary",
+  "run": "canonical",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C22",
+  "paper": 0.04,
+  "kind": "contrast",
+  "value": 0.0716,
+  "ci": [
+   0.05409197682235145,
+   0.08875462719261007
+  ],
+  "ci90": [
+   0.05680917650631658,
+   0.08624819963520243
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 4.352932133453913e-35,
+  "paired_ratio": 0.9703802426532724,
+  "games": 5000,
+  "p_holm": 0.0004999500049995
+ },
+ "P4": {
+  "id": "P4",
+  "macro": "PrimVsElim",
+  "family": "primary",
+  "run": "canonical",
+  "a": "B3 hard elimination",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C15",
+  "paper": 0.193,
+  "kind": "contrast",
+  "value": 0.1982,
+  "ci": [
+   0.1789427487369406,
+   0.21742830876069358
+  ],
+  "ci90": [
+   0.18230854841523253,
+   0.21441409077392876
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.5468129753309273e-171,
+  "paired_ratio": 1.0448692469367264,
+  "games": 5000,
+  "p_holm": 0.0004999500049995
+ },
+ "P5": {
+  "id": "P5",
+  "macro": "PrimVsLLM",
+  "family": "primary",
+  "run": "asker_bank",
+  "a": "LLM asker bank (qwen3:8b)",
+  "b": "qwen-only theta",
+  "targets": 633,
+  "rho": 0.1,
+  "where": "C02",
+  "paper": 0.31,
+  "kind": "contrast",
+  "value": 0.614,
+  "ci": [
+   0.5742374746497051,
+   0.6535355523741351
+  ],
+  "ci90": [
+   0.5803571428571429,
+   0.6472910421154647
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 5.917506559451518e-175,
+  "paired_ratio": 1.2666613621416167,
+  "games": 1000,
+  "p_holm": 0.0004999500049995
+ },
+ "T1": {
+  "id": "T1",
+  "macro": "EqGammaZero",
+  "family": "tost",
+  "run": "canonical",
+  "a": "Full",
+  "b": "Full, gamma=0",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C18",
+  "paper": -0.01,
+  "kind": "contrast",
+  "value": -0.0076,
+  "ci": [
+   -0.014964821662766373,
+   -0.0005878931878761018
+  ],
+  "ci90": [
+   -0.013754327538195228,
+   -0.001601842194630357
+  ],
+  "p": 0.0430956904309569,
+  "p_mcnemar": 0.017670994240751216,
+  "paired_ratio": 0.4154270840123806,
+  "games": 5000,
+  "equivalent": true
+ },
+ "T2": {
+  "id": "T2",
+  "macro": "EqFittedC",
+  "family": "tost",
+  "run": "canonical",
+  "a": "Full",
+  "b": "Full, fitted C",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C18",
+  "paper": 0.017,
+  "kind": "contrast",
+  "value": -0.0162,
+  "ci": [
+   -0.030974341287605085,
+   -0.00163325313775667
+  ],
+  "ci90": [
+   -0.02840133956386293,
+   -0.004043178428448689
+  ],
+  "p": 0.034396560343965606,
+  "p_mcnemar": 0.0026727907128286064,
+  "paired_ratio": 0.8436125626783164,
+  "games": 5000,
+  "equivalent": false
+ },
+ "T3": {
+  "id": "T3",
+  "macro": "EqNoJudge",
+  "family": "tost",
+  "run": "canonical",
+  "a": "Full",
+  "b": "-judge",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C24",
+  "paper": -0.002,
+  "kind": "contrast",
+  "value": -0.0024,
+  "ci": [
+   -0.007706035053884196,
+   0.0026157468370432008
+  ],
+  "ci90": [
+   -0.006900523207615965,
+   0.0018003961008331338
+  ],
+  "p": 0.40845915408459155,
+  "p_mcnemar": 0.3112309933213218,
+  "paired_ratio": 0.2991860240665694,
+  "games": 5000,
+  "equivalent": true
+ },
+ "T4": {
+  "id": "T4",
+  "macro": "EqNoGemma",
+  "family": "tost",
+  "run": "canonical",
+  "a": "Full",
+  "b": "-gemma (qwen+llama+judge)",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C24",
+  "paper": -0.015,
+  "kind": "contrast",
+  "value": -0.0108,
+  "ci": [
+   -0.023205298625426744,
+   0.0015793982195692101
+  ],
+  "ci90": [
+   -0.02129339938469491,
+   -0.0003984421821333413
+  ],
+  "p": 0.09499050094990501,
+  "p_mcnemar": 0.0212375538847784,
+  "paired_ratio": 0.7148184928245516,
+  "games": 5000,
+  "equivalent": false
+ },
+ "T5": {
+  "id": "T5",
+  "macro": "EqAllQuestions",
+  "family": "tost",
+  "run": "canonical",
+  "a": "Full",
+  "b": "Full, all questions",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C24",
+  "paper": -0.003,
+  "kind": "contrast",
+  "value": -0.0178,
+  "ci": [
+   -0.03355603271459337,
+   -0.001977547788711711
+  ],
+  "ci90": [
+   -0.0310875035811747,
+   -0.004529305777584787
+  ],
+  "p": 0.0273972602739726,
+  "p_mcnemar": 0.0004050163291343665,
+  "paired_ratio": 0.9071252461523268,
+  "games": 5000,
+  "equivalent": false
+ },
+ "T6": {
+  "id": "T6",
+  "macro": "EqTmaxTwentyFive",
+  "family": "tost",
+  "run": "canonical",
+  "a": "Full, t_max 25",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "where": "C17",
+  "paper": 0.013,
+  "kind": "contrast",
+  "value": 0.0102,
+  "ci": [
+   0.0028350985649819803,
+   0.017213478075917
+  ],
+  "ci90": [
+   0.004097983428841595,
+   0.016106717660732513
+  ],
+  "p": 0.004899510048995101,
+  "p_mcnemar": 0.0024152319314589936,
+  "paired_ratio": 0.4148337755777548,
+  "games": 5000,
+  "equivalent": true
+ },
+ "C13a": {
+  "id": "C13a",
+  "macro": "FullPopZero",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 1086,
+  "rho": 0.0,
+  "paper": 0.79,
+  "kind": "value",
+  "value": 0.7972,
+  "ci": [
+   0.7717189114561125,
+   0.8222223330673051
+  ],
+  "games": 5000
+ },
+ "C13b": {
+  "id": "C13b",
+  "macro": "FullPop",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.727,
+  "kind": "value",
+  "value": 0.7386,
+  "ci": [
+   0.71460307696845,
+   0.7618163100218149
+  ],
+  "games": 5000
+ },
+ "C13c": {
+  "id": "C13c",
+  "macro": "FullPopTwenty",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 1086,
+  "rho": 0.2,
+  "paper": 0.659,
+  "kind": "value",
+  "value": 0.6498,
+  "ci": [
+   0.6266690537333304,
+   0.6727537297104261
+  ],
+  "games": 5000
+ },
+ "C13d": {
+  "id": "C13d",
+  "macro": "FullUni",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 1109,
+  "rho": 0.1,
+  "paper": 0.727,
+  "kind": "value",
+  "value": 0.7246167718665464,
+  "ci": [
+   0.7033363390441839,
+   0.7457213706041478
+  ],
+  "games": 5545
+ },
+ "C13e": {
+  "id": "C13e",
+  "macro": "RandomPop",
+  "run": "canonical",
+  "system": "B0 random question",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.13,
+  "kind": "value",
+  "value": 0.131,
+  "ci": [
+   0.11969634473829244,
+   0.1425409647518112
+  ],
+  "games": 5000
+ },
+ "C13f": {
+  "id": "C13f",
+  "macro": "PriorPop",
+  "run": "canonical",
+  "system": "B2 prior only",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.003,
+  "kind": "value",
+  "value": 0.0048,
+  "ci": [
+   0.000809204723663834,
+   0.00996883615801926
+  ],
+  "games": 5000
+ },
+ "C13g": {
+  "id": "C13g",
+  "macro": "FullQuestions",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 928,
+  "rho": 0.1,
+  "metric": "questions",
+  "unit": "num",
+  "kind": "value",
+  "value": 27.36311941510967,
+  "ci": [
+   26.827298576825346,
+   27.8948077565285
+  ],
+  "games": 3693
+ },
+ "C14a": {
+  "id": "C14a",
+  "macro": "ElimPopZero",
+  "run": "canonical",
+  "system": "B3 hard elimination",
+  "targets": 1086,
+  "rho": 0.0,
+  "paper": 0.683,
+  "kind": "value",
+  "value": 0.6818,
+  "ci": [
+   0.6534001544362444,
+   0.7096914468743364
+  ],
+  "games": 5000
+ },
+ "C14b": {
+  "id": "C14b",
+  "macro": "ElimPopTwenty",
+  "run": "canonical",
+  "system": "B3 hard elimination",
+  "targets": 1086,
+  "rho": 0.2,
+  "paper": 0.396,
+  "kind": "value",
+  "value": 0.3938,
+  "ci": [
+   0.37452550962521947,
+   0.4133491575004862
+  ],
+  "games": 5000
+ },
+ "C16": {
+  "id": "C16",
+  "macro": "EIGVsRandom",
+  "run": "canonical",
+  "a": "B0 random question",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.597,
+  "kind": "contrast",
+  "value": 0.6076,
+  "ci": [
+   0.584063397449479,
+   0.6304092257850981
+  ],
+  "ci90": [
+   0.5880465738164145,
+   0.6271356783919598
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 0.0,
+  "paired_ratio": 1.5090538700333629,
+  "games": 5000
+ },
+ "C17": {
+  "id": "C17",
+  "macro": "TmaxThirtyVsTwenty",
+  "run": "canonical",
+  "a": "Full, t_max 20",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.031,
+  "kind": "contrast",
+  "value": 0.0376,
+  "ci": [
+   0.027537246864147293,
+   0.04791271336094363
+  ],
+  "ci90": [
+   0.02893115090126829,
+   0.046261530338998554
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.2126687611518074e-17,
+  "paired_ratio": 0.5792050986122609,
+  "games": 5000
+ },
+ "C19a": {
+  "id": "C19a",
+  "macro": "VfourBundle",
+  "run": "canonical",
+  "system": "v4 bundle",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "value",
+  "value": 0.6448,
+  "ci": [
+   0.617952225614828,
+   0.6712276488316183
+  ],
+  "games": 5000
+ },
+ "C19b": {
+  "id": "C19b",
+  "macro": "VfourThetaAtVsixKnobs",
+  "run": "canonical",
+  "a": "v4 theta @ v6 knobs",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0618,
+  "ci": [
+   0.04288510101010101,
+   0.08023761379714142
+  ],
+  "ci90": [
+   0.04587684394769826,
+   0.07731001330084346
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.0828758038903073e-23,
+  "paired_ratio": 1.049951805988048,
+  "games": 5000
+ },
+ "C19c": {
+  "id": "C19c",
+  "macro": "VfourKnobsEffect",
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "v4 theta @ v6 knobs",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.032,
+  "ci": [
+   0.019045660963947185,
+   0.04502200231505645
+  ],
+  "ci90": [
+   0.0211777989387168,
+   0.04285443776872917
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 3.772464490607269e-12,
+  "paired_ratio": 0.7002403496350228,
+  "games": 5000
+ },
+ "C20": {
+  "id": "C20",
+  "macro": "QwenGemmaJudge",
+  "run": "canonical",
+  "system": "-llama (qwen+gemma+judge)",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.705,
+  "kind": "value",
+  "value": 0.7124,
+  "ci": [
+   0.687340225784631,
+   0.7371400212841496
+  ],
+  "games": 5000
+ },
+ "C21": {
+  "id": "C21",
+  "macro": "DropLlama",
+  "run": "canonical",
+  "a": "Full",
+  "b": "-llama (qwen+gemma+judge)",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": -0.042,
+  "kind": "contrast",
+  "value": -0.0262,
+  "ci": [
+   -0.038841059408478255,
+   -0.013523570985827064
+  ],
+  "ci90": [
+   -0.0367920044867682,
+   -0.0155101281207272
+  ],
+  "p": 0.00029997000299970003,
+  "p_mcnemar": 1.344203986804317e-08,
+  "paired_ratio": 0.7239388339573276,
+  "games": 5000
+ },
+ "C21b": {
+  "id": "C21b",
+  "macro": "DropQwen",
+  "run": "canonical",
+  "a": "Full",
+  "b": "-qwen (llama+gemma+judge)",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": -0.0474,
+  "ci": [
+   -0.061394832095847084,
+   -0.033967946232176
+  ],
+  "ci90": [
+   -0.05890583627142353,
+   -0.03631911854723526
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.496839702715468e-23,
+  "paired_ratio": 0.7759583819096458,
+  "games": 5000
+ },
+ "C21c": {
+  "id": "C21c",
+  "macro": "QwenOnly",
+  "run": "canonical",
+  "a": "Full",
+  "b": "qwen-only theta",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": -0.0784,
+  "ci": [
+   -0.09764474523542994,
+   -0.05837783343144144
+  ],
+  "ci90": [
+   -0.09460119715653852,
+   -0.061867860581973
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.5545131143095204e-37,
+  "paired_ratio": 1.0963427231084613,
+  "games": 5000
+ },
+ "C21d": {
+  "id": "C21d",
+  "macro": "DSQwenJudge",
+  "run": "canonical",
+  "a": "Raw qwen+judge",
+  "b": "DS qwen+judge",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": -0.0312,
+  "ci": [
+   -0.04677208774768502,
+   -0.015798646692655738
+  ],
+  "ci90": [
+   -0.04425433569390343,
+   -0.018173949613603354
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.2904781129037595e-08,
+  "paired_ratio": 0.8306212142930252,
+  "games": 5000
+ },
+ "C23": {
+  "id": "C23",
+  "macro": "VsCalibrated",
+  "run": "canonical",
+  "a": "Calibrated c",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.034,
+  "kind": "contrast",
+  "value": 0.0346,
+  "ci": [
+   0.018890150988573058,
+   0.050221625895290174
+  ],
+  "ci90": [
+   0.021473214564647146,
+   0.04758953255604666
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.303188742633992e-10,
+  "paired_ratio": 0.8919938462221002,
+  "games": 5000
+ },
+ "C24": {
+  "id": "C24",
+  "macro": "VsEnsembleTwo",
+  "run": "canonical",
+  "a": "Ensemble llm+llm_b",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.015,
+  "kind": "contrast",
+  "value": 0.02,
+  "ci": [
+   0.00701248232805035,
+   0.033433448554294476
+  ],
+  "ci90": [
+   0.008890595181967175,
+   0.031134205815173774
+  ],
+  "p": 0.0037996200379962005,
+  "p_mcnemar": 2.7419349514495508e-05,
+  "paired_ratio": 0.7580414772364336,
+  "games": 5000
+ },
+ "C27a": {
+  "id": "C27a",
+  "macro": "FullAtTwenty",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "metric": "success@20",
+  "kind": "value",
+  "value": 0.1912,
+  "ci": [
+   0.170432015373849,
+   0.21260667664842928
+  ],
+  "games": 5000
+ },
+ "C27b": {
+  "id": "C27b",
+  "macro": "FullFirstGuess",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "metric": "first_guess",
+  "kind": "value",
+  "value": 0.4882,
+  "ci": [
+   0.4612438279980281,
+   0.5147088593807343
+  ],
+  "games": 5000
+ },
+ "C31": {
+  "id": "C31",
+  "macro": "NeverSolved",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 1109,
+  "rho": 0.1,
+  "metric": "never_solved",
+  "paper": 0.242,
+  "kind": "value",
+  "value": 0.12082957619477007,
+  "ci": [
+   0.1018935978358882,
+   0.13976555455365194
+  ],
+  "games": 1109
+ },
+ "Bench-LLM-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-LLM-0",
+  "macro": "BenchLLMZero",
+  "rho": 0.0,
+  "cell_of": "Bench",
+  "system": "LLM asker free (qwen3:8b)",
+  "kind": "value",
+  "value": 0.065,
+  "ci": [
+   0.04404264968781098,
+   0.08783783783783784
+  ],
+  "games": 1000
+ },
+ "Bench-LLM-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-LLM-0.1",
+  "macro": "BenchLLMTen",
+  "rho": 0.1,
+  "cell_of": "Bench",
+  "system": "LLM asker free (qwen3:8b)",
+  "kind": "value",
+  "value": 0.046,
+  "ci": [
+   0.030420542088973473,
+   0.0634441087613293
+  ],
+  "games": 1000
+ },
+ "Bench-LLM-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-LLM-0.2",
+  "macro": "BenchLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "Bench",
+  "system": "LLM asker free (qwen3:8b)",
+  "kind": "value",
+  "value": 0.041,
+  "ci": [
+   0.027135581005804214,
+   0.05643564356435644
+  ],
+  "games": 1000
+ },
+ "Bench-Ours-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Ours-0",
+  "macro": "BenchOursZero",
+  "rho": 0.0,
+  "cell_of": "Bench",
+  "system": "Full",
+  "kind": "value",
+  "value": 0.801,
+  "ci": [
+   0.7656242140342052,
+   0.8338433368803504
+  ],
+  "games": 1000
+ },
+ "Bench-Ours-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Ours-0.1",
+  "macro": "BenchOursTen",
+  "rho": 0.1,
+  "cell_of": "Bench",
+  "system": "Full",
+  "kind": "value",
+  "value": 0.746,
+  "ci": [
+   0.7102311877111614,
+   0.7798994974874371
+  ],
+  "games": 1000
+ },
+ "Bench-Ours-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Ours-0.2",
+  "macro": "BenchOursTwenty",
+  "rho": 0.2,
+  "cell_of": "Bench",
+  "system": "Full",
+  "kind": "value",
+  "value": 0.657,
+  "ci": [
+   0.6190476190476191,
+   0.6924623627301476
+  ],
+  "games": 1000
+ },
+ "Bench-QwenOnly-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-QwenOnly-0",
+  "macro": "BenchQwenOnlyZero",
+  "rho": 0.0,
+  "cell_of": "Bench",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 0.723,
+  "ci": [
+   0.6825388800616303,
+   0.7609375127161749
+  ],
+  "games": 1000
+ },
+ "Bench-QwenOnly-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-QwenOnly-0.1",
+  "macro": "BenchQwenOnlyTen",
+  "rho": 0.1,
+  "cell_of": "Bench",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 0.639,
+  "ci": [
+   0.6004014574618951,
+   0.676877823985386
+  ],
+  "games": 1000
+ },
+ "Bench-QwenOnly-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-QwenOnly-0.2",
+  "macro": "BenchQwenOnlyTwenty",
+  "rho": 0.2,
+  "cell_of": "Bench",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 0.571,
+  "ci": [
+   0.5344112174375333,
+   0.6065737051792829
+  ],
+  "games": 1000
+ },
+ "Bench-Random-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Random-0",
+  "macro": "BenchRandomZero",
+  "rho": 0.0,
+  "cell_of": "Bench",
+  "system": "B0 random question",
+  "kind": "value",
+  "value": 0.178,
+  "ci": [
+   0.1526786867379177,
+   0.20416293717416942
+  ],
+  "games": 1000
+ },
+ "Bench-Random-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Random-0.1",
+  "macro": "BenchRandomTen",
+  "rho": 0.1,
+  "cell_of": "Bench",
+  "system": "B0 random question",
+  "kind": "value",
+  "value": 0.129,
+  "ci": [
+   0.1067757281885336,
+   0.15154536390827517
+  ],
+  "games": 1000
+ },
+ "Bench-Random-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Random-0.2",
+  "macro": "BenchRandomTwenty",
+  "rho": 0.2,
+  "cell_of": "Bench",
+  "system": "B0 random question",
+  "kind": "value",
+  "value": 0.106,
+  "ci": [
+   0.08682634730538923,
+   0.12598425196850394
+  ],
+  "games": 1000
+ },
+ "Bench-Prior-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Prior-0",
+  "macro": "BenchPriorZero",
+  "rho": 0.0,
+  "cell_of": "Bench",
+  "system": "B2 prior only",
+  "kind": "value",
+  "value": 0.001,
+  "ci": [
+   0.0,
+   0.003086499218064613
+  ],
+  "games": 1000
+ },
+ "Bench-Prior-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Prior-0.1",
+  "macro": "BenchPriorTen",
+  "rho": 0.1,
+  "cell_of": "Bench",
+  "system": "B2 prior only",
+  "kind": "value",
+  "value": 0.001,
+  "ci": [
+   0.0,
+   0.003086499218064613
+  ],
+  "games": 1000
+ },
+ "Bench-Prior-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Prior-0.2",
+  "macro": "BenchPriorTwenty",
+  "rho": 0.2,
+  "cell_of": "Bench",
+  "system": "B2 prior only",
+  "kind": "value",
+  "value": 0.001,
+  "ci": [
+   0.0,
+   0.003086499218064613
+  ],
+  "games": 1000
+ },
+ "Bench-Elim-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Elim-0",
+  "macro": "BenchElimZero",
+  "rho": 0.0,
+  "cell_of": "Bench",
+  "system": "B3 hard elimination",
+  "kind": "value",
+  "value": 0.696,
+  "ci": [
+   0.6576556101556102,
+   0.7330637007077856
+  ],
+  "games": 1000
+ },
+ "Bench-Elim-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Elim-0.1",
+  "macro": "BenchElimTen",
+  "rho": 0.1,
+  "cell_of": "Bench",
+  "system": "B3 hard elimination",
+  "kind": "value",
+  "value": 0.545,
+  "ci": [
+   0.507902718110832,
+   0.5824064711830131
+  ],
+  "games": 1000
+ },
+ "Bench-Elim-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Elim-0.2",
+  "macro": "BenchElimTwenty",
+  "rho": 0.2,
+  "cell_of": "Bench",
+  "system": "B3 hard elimination",
+  "kind": "value",
+  "value": 0.375,
+  "ci": [
+   0.341871921182266,
+   0.4079786427895923
+  ],
+  "games": 1000
+ },
+ "Bench-Half-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Half-0",
+  "macro": "BenchHalfZero",
+  "rho": 0.0,
+  "cell_of": "Bench",
+  "system": "B4 half-split question",
+  "kind": "value",
+  "value": 0.774,
+  "ci": [
+   0.736417364444347,
+   0.8101013228257811
+  ],
+  "games": 1000
+ },
+ "Bench-Half-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Half-0.1",
+  "macro": "BenchHalfTen",
+  "rho": 0.1,
+  "cell_of": "Bench",
+  "system": "B4 half-split question",
+  "kind": "value",
+  "value": 0.715,
+  "ci": [
+   0.6783967491416024,
+   0.750246890721523
+  ],
+  "games": 1000
+ },
+ "Bench-Half-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "id": "Bench-Half-0.2",
+  "macro": "BenchHalfTwenty",
+  "rho": 0.2,
+  "cell_of": "Bench",
+  "system": "B4 half-split question",
+  "kind": "value",
+  "value": 0.609,
+  "ci": [
+   0.5722822918803397,
+   0.6449358362167843
+  ],
+  "games": 1000
+ },
+ "BenchTurns-LLM-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-LLM-0",
+  "macro": "BenchTurnsLLMZero",
+  "rho": 0.0,
+  "cell_of": "BenchTurns",
+  "system": "LLM asker free (qwen3:8b)",
+  "kind": "value",
+  "value": 12.426,
+  "ci": [
+   12.06110155605791,
+   12.789695187791901
+  ],
+  "games": 1000
+ },
+ "BenchTurns-LLM-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-LLM-0.1",
+  "macro": "BenchTurnsLLMTen",
+  "rho": 0.1,
+  "cell_of": "BenchTurns",
+  "system": "LLM asker free (qwen3:8b)",
+  "kind": "value",
+  "value": 12.735,
+  "ci": [
+   12.379196247024083,
+   13.095708506058674
+  ],
+  "games": 1000
+ },
+ "BenchTurns-LLM-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-LLM-0.2",
+  "macro": "BenchTurnsLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchTurns",
+  "system": "LLM asker free (qwen3:8b)",
+  "kind": "value",
+  "value": 12.411,
+  "ci": [
+   12.103340999363406,
+   12.728207644628098
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Ours-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Ours-0",
+  "macro": "BenchTurnsOursZero",
+  "rho": 0.0,
+  "cell_of": "BenchTurns",
+  "system": "Full",
+  "kind": "value",
+  "value": 28.279,
+  "ci": [
+   27.406220773906945,
+   29.19425508999915
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Ours-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Ours-0.1",
+  "macro": "BenchTurnsOursTen",
+  "rho": 0.1,
+  "cell_of": "BenchTurns",
+  "system": "Full",
+  "kind": "value",
+  "value": 30.767,
+  "ci": [
+   29.97870713150125,
+   31.56509645092292
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Ours-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Ours-0.2",
+  "macro": "BenchTurnsOursTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchTurns",
+  "system": "Full",
+  "kind": "value",
+  "value": 32.749,
+  "ci": [
+   32.079198492432646,
+   33.436411875941324
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Random-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Random-0",
+  "macro": "BenchTurnsRandomZero",
+  "rho": 0.0,
+  "cell_of": "BenchTurns",
+  "system": "B0 random question",
+  "kind": "value",
+  "value": 39.12,
+  "ci": [
+   38.953377617499584,
+   39.278557114228455
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Random-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Random-0.1",
+  "macro": "BenchTurnsRandomTen",
+  "rho": 0.1,
+  "cell_of": "BenchTurns",
+  "system": "B0 random question",
+  "kind": "value",
+  "value": 39.38,
+  "ci": [
+   39.239447953388655,
+   39.516302689826176
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Random-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Random-0.2",
+  "macro": "BenchTurnsRandomTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchTurns",
+  "system": "B0 random question",
+  "kind": "value",
+  "value": 39.52,
+  "ci": [
+   39.39452397669439,
+   39.63402074602058
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Half-0": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Half-0",
+  "macro": "BenchTurnsHalfZero",
+  "rho": 0.0,
+  "cell_of": "BenchTurns",
+  "system": "B4 half-split question",
+  "kind": "value",
+  "value": 31.812,
+  "ci": [
+   31.160460946784042,
+   32.47104175898246
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Half-0.1": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Half-0.1",
+  "macro": "BenchTurnsHalfTen",
+  "rho": 0.1,
+  "cell_of": "BenchTurns",
+  "system": "B4 half-split question",
+  "kind": "value",
+  "value": 33.181,
+  "ci": [
+   32.60347748805336,
+   33.76482973118017
+  ],
+  "games": 1000
+ },
+ "BenchTurns-Half-0.2": {
+  "run": "asker_free",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BenchTurns-Half-0.2",
+  "macro": "BenchTurnsHalfTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchTurns",
+  "system": "B4 half-split question",
+  "kind": "value",
+  "value": 34.669,
+  "ci": [
+   34.156742148048515,
+   35.18236519671467
+  ],
+  "games": 1000
+ },
+ "C01a": {
+  "id": "C01a",
+  "macro": "LLMFreeZero",
+  "run": "asker_free",
+  "system": "LLM asker free (qwen3:8b)",
+  "targets": 633,
+  "rho": 0.0,
+  "kind": "value",
+  "value": 0.065,
+  "ci": [
+   0.04404264968781098,
+   0.08783783783783784
+  ],
+  "games": 1000
+ },
+ "C01b": {
+  "id": "C01b",
+  "macro": "LLMFreePop",
+  "run": "asker_free",
+  "system": "LLM asker free (qwen3:8b)",
+  "targets": 633,
+  "rho": 0.1,
+  "paper": 0.05,
+  "kind": "value",
+  "value": 0.046,
+  "ci": [
+   0.030420542088973473,
+   0.0634441087613293
+  ],
+  "games": 1000
+ },
+ "C01c": {
+  "id": "C01c",
+  "macro": "LLMFreeTwenty",
+  "run": "asker_free",
+  "system": "LLM asker free (qwen3:8b)",
+  "targets": 633,
+  "rho": 0.2,
+  "kind": "value",
+  "value": 0.041,
+  "ci": [
+   0.027135581005804214,
+   0.05643564356435644
+  ],
+  "games": 1000
+ },
+ "C01d": {
+  "id": "C01d",
+  "macro": "LLMBankPop",
+  "run": "asker_bank",
+  "system": "LLM asker bank (qwen3:8b)",
+  "targets": 633,
+  "rho": 0.1,
+  "paper": 0.04,
+  "kind": "value",
+  "value": 0.025,
+  "ci": [
+   0.014300282091704634,
+   0.037075180226570546
+  ],
+  "games": 1000
+ },
+ "C01e": {
+  "id": "C01e",
+  "macro": "LLMFreeUni",
+  "run": "asker_free",
+  "system": "LLM asker free (qwen3:8b)",
+  "targets": 698,
+  "rho": 0.1,
+  "kind": "value",
+  "value": 0.029,
+  "ci": [
+   0.017223475013228653,
+   0.042033455743133157
+  ],
+  "games": 1000
+ },
+ "C02a": {
+  "id": "C02a",
+  "macro": "OursVsLLMZero",
+  "run": "asker_free",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "Full",
+  "targets": 633,
+  "rho": 0.0,
+  "kind": "contrast",
+  "value": 0.736,
+  "ci": [
+   0.6975124378109453,
+   0.7732696395882133
+  ],
+  "ci90": [
+   0.7039674465920651,
+   0.7674877860893187
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.481012526934324e-218,
+  "paired_ratio": 1.302431350902667,
+  "games": 1000
+ },
+ "C02b": {
+  "id": "C02b",
+  "macro": "OursVsLLM",
+  "run": "asker_free",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "Full",
+  "targets": 633,
+  "rho": 0.1,
+  "paper": 0.31,
+  "kind": "contrast",
+  "value": 0.7,
+  "ci": [
+   0.6620129049471305,
+   0.7368421052631579
+  ],
+  "ci90": [
+   0.667964946445959,
+   0.7307710996486506
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.665284875646453e-198,
+  "paired_ratio": 1.2495809188402756,
+  "games": 1000
+ },
+ "C02d": {
+  "id": "C02d",
+  "macro": "OursVsLLMTwenty",
+  "run": "asker_free",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "Full",
+  "targets": 633,
+  "rho": 0.2,
+  "kind": "contrast",
+  "value": 0.616,
+  "ci": [
+   0.5762032176447289,
+   0.6534370597517689
+  ],
+  "ci90": [
+   0.5831702544031311,
+   0.6479445991034327
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 3.971456329148147e-168,
+  "paired_ratio": 1.2110699110918626,
+  "games": 1000
+ },
+ "C02e": {
+  "id": "C02e",
+  "macro": "OursVsLLMBank",
+  "run": "asker_bank",
+  "a": "LLM asker bank (qwen3:8b)",
+  "b": "Full",
+  "targets": 633,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.721,
+  "ci": [
+   0.6843177189409368,
+   0.7563603525696652
+  ],
+  "ci90": [
+   0.6901408450704225,
+   0.7510082685777719
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.8141752820313678e-211,
+  "paired_ratio": 1.2567235336676041,
+  "games": 1000
+ },
+ "C02c": {
+  "id": "C02c",
+  "macro": "LLMFreeBigPop",
+  "run": "asker_free_32b",
+  "system": "LLM asker free (qwen3:32b)",
+  "targets": 446,
+  "rho": 0.1,
+  "optional": true,
+  "kind": "value",
+  "value": 0.215,
+  "ci": [
+   0.1791518790412757,
+   0.2517123287671233
+  ],
+  "games": 600
+ },
+ "Live-Full-0": {
+  "run": "live",
+  "targets": 633,
+  "id": "Live-Full-0",
+  "macro": "LiveFullZero",
+  "rho": 0.0,
+  "cell_of": "Live",
+  "system": "Full (live player)",
+  "kind": "value",
+  "value": 0.632,
+  "ci": [
+   0.590953761984663,
+   0.6726740376740377
+  ],
+  "games": 1000
+ },
+ "Live-Full-0.1": {
+  "run": "live",
+  "targets": 633,
+  "id": "Live-Full-0.1",
+  "macro": "LiveFullTen",
+  "rho": 0.1,
+  "cell_of": "Live",
+  "system": "Full (live player)",
+  "kind": "value",
+  "value": 0.543,
+  "ci": [
+   0.5041318062782709,
+   0.5822404884237298
+  ],
+  "games": 1000
+ },
+ "Live-Full-0.2": {
+  "run": "live",
+  "targets": 633,
+  "id": "Live-Full-0.2",
+  "macro": "LiveFullTwenty",
+  "rho": 0.2,
+  "cell_of": "Live",
+  "system": "Full (live player)",
+  "kind": "value",
+  "value": 0.444,
+  "ci": [
+   0.4089542115006364,
+   0.480244766985217
+  ],
+  "games": 1000
+ },
+ "Live-Qwen-0": {
+  "run": "live",
+  "targets": 633,
+  "id": "Live-Qwen-0",
+  "macro": "LiveQwenZero",
+  "rho": 0.0,
+  "cell_of": "Live",
+  "system": "qwen-only theta (live player)",
+  "kind": "value",
+  "value": 0.576,
+  "ci": [
+   0.5339864379399569,
+   0.6186700189013044
+  ],
+  "games": 1000
+ },
+ "Live-Qwen-0.1": {
+  "run": "live",
+  "targets": 633,
+  "id": "Live-Qwen-0.1",
+  "macro": "LiveQwenTen",
+  "rho": 0.1,
+  "cell_of": "Live",
+  "system": "qwen-only theta (live player)",
+  "kind": "value",
+  "value": 0.484,
+  "ci": [
+   0.4474467297125041,
+   0.5216952573158425
+  ],
+  "games": 1000
+ },
+ "Live-Qwen-0.2": {
+  "run": "live",
+  "targets": 633,
+  "id": "Live-Qwen-0.2",
+  "macro": "LiveQwenTwenty",
+  "rho": 0.2,
+  "cell_of": "Live",
+  "system": "qwen-only theta (live player)",
+  "kind": "value",
+  "value": 0.385,
+  "ci": [
+   0.3493358611454753,
+   0.42040846969418394
+  ],
+  "games": 1000
+ },
+ "OursLiveVsLLM-0": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "Full (live player)",
+  "targets": 633,
+  "id": "OursLiveVsLLM-0",
+  "macro": "OursLiveVsLLMZero",
+  "rho": 0.0,
+  "cell_of": "OursLiveVsLLM",
+  "kind": "contrast",
+  "value": 0.567,
+  "ci": [
+   0.5201653559395537,
+   0.6131314974563149
+  ],
+  "ci90": [
+   0.5281331644445502,
+   0.6057888570684717
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.3439583162281856e-142,
+  "paired_ratio": 1.3846657589234206,
+  "games": 1000
+ },
+ "OursLiveVsLLM-0.1": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "Full (live player)",
+  "targets": 633,
+  "id": "OursLiveVsLLM-0.1",
+  "macro": "OursLiveVsLLMTen",
+  "rho": 0.1,
+  "cell_of": "OursLiveVsLLM",
+  "kind": "contrast",
+  "value": 0.497,
+  "ci": [
+   0.4548084936634151,
+   0.5389164036459102
+  ],
+  "ci90": [
+   0.46137664150673147,
+   0.5326424870466321
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.6789790502405832e-129,
+  "paired_ratio": 1.255548004429555,
+  "games": 1000
+ },
+ "OursLiveVsLLM-0.2": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "Full (live player)",
+  "targets": 633,
+  "id": "OursLiveVsLLM-0.2",
+  "macro": "OursLiveVsLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "OursLiveVsLLM",
+  "kind": "contrast",
+  "value": 0.403,
+  "ci": [
+   0.3659524668294367,
+   0.4418394551919554
+  ],
+  "ci90": [
+   0.3717572031671412,
+   0.43527076779031704
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 3.590391031043429e-100,
+  "paired_ratio": 1.1443512143721168,
+  "games": 1000
+ },
+ "QwenLiveVsLLM-0": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "qwen-only theta (live player)",
+  "targets": 633,
+  "id": "QwenLiveVsLLM-0",
+  "macro": "QwenLiveVsLLMZero",
+  "rho": 0.0,
+  "cell_of": "QwenLiveVsLLM",
+  "kind": "contrast",
+  "value": 0.511,
+  "ci": [
+   0.4631455714069868,
+   0.5598455598455598
+  ],
+  "ci90": [
+   0.4705255560438487,
+   0.5518264091204584
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.161260735065495e-124,
+  "paired_ratio": 1.412508752021068,
+  "games": 1000
+ },
+ "QwenLiveVsLLM-0.1": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "qwen-only theta (live player)",
+  "targets": 633,
+  "id": "QwenLiveVsLLM-0.1",
+  "macro": "QwenLiveVsLLMTen",
+  "rho": 0.1,
+  "cell_of": "QwenLiveVsLLM",
+  "kind": "contrast",
+  "value": 0.438,
+  "ci": [
+   0.39881510453831004,
+   0.47901801310378217
+  ],
+  "ci90": [
+   0.40475946526151446,
+   0.4721669980119284
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.7054160340614297e-108,
+  "paired_ratio": 1.1940027245012022,
+  "games": 1000
+ },
+ "QwenLiveVsLLM-0.2": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:8b)",
+  "b": "qwen-only theta (live player)",
+  "targets": 633,
+  "id": "QwenLiveVsLLM-0.2",
+  "macro": "QwenLiveVsLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "QwenLiveVsLLM",
+  "kind": "contrast",
+  "value": 0.344,
+  "ci": [
+   0.3058581434810694,
+   0.3819655521783181
+  ],
+  "ci90": [
+   0.31224899598393574,
+   0.3757458256473185
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.8871375047363493e-80,
+  "paired_ratio": 1.168456056308788,
+  "games": 1000
+ },
+ "OursLiveVsBigLLM-0": {
+  "run": "asker_free_32b",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:32b)",
+  "b": "Full (live player)",
+  "targets": 446,
+  "optional": true,
+  "inner": true,
+  "id": "OursLiveVsBigLLM-0",
+  "macro": "OursLiveVsBigLLMZero",
+  "rho": 0.0,
+  "cell_of": "OursLiveVsBigLLM",
+  "kind": "contrast",
+  "value": 0.31666666666666665,
+  "ci": [
+   0.2537802583720055,
+   0.3807207059496182
+  ],
+  "ci90": [
+   0.2632450331125828,
+   0.3701188455008489
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.543060320059157e-28,
+  "paired_ratio": 1.1868627851097293,
+  "games": 600
+ },
+ "OursLiveVsBigLLM-0.1": {
+  "run": "asker_free_32b",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:32b)",
+  "b": "Full (live player)",
+  "targets": 446,
+  "optional": true,
+  "inner": true,
+  "id": "OursLiveVsBigLLM-0.1",
+  "macro": "OursLiveVsBigLLMTen",
+  "rho": 0.1,
+  "cell_of": "OursLiveVsBigLLM",
+  "kind": "contrast",
+  "value": 0.31,
+  "ci": [
+   0.2524748417464697,
+   0.368773153223041
+  ],
+  "ci90": [
+   0.2616628035320088,
+   0.35901859390471996
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 6.855571879600444e-28,
+  "paired_ratio": 1.1238204145023996,
+  "games": 600
+ },
+ "OursLiveVsBigLLM-0.2": {
+  "run": "asker_free_32b",
+  "run_b": "live",
+  "a": "LLM asker free (qwen3:32b)",
+  "b": "Full (live player)",
+  "targets": 446,
+  "optional": true,
+  "inner": true,
+  "id": "OursLiveVsBigLLM-0.2",
+  "macro": "OursLiveVsBigLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "OursLiveVsBigLLM",
+  "kind": "contrast",
+  "value": 0.2966666666666667,
+  "ci": [
+   0.24610051993067592,
+   0.34859274695793807
+  ],
+  "ci90": [
+   0.2538580332592097,
+   0.3395936801223961
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.461173284892891e-30,
+  "paired_ratio": 1.0664344716135685,
+  "games": 600
+ },
+ "BenchBig-LLM-0": {
+  "run": "asker_free_32b",
+  "targets": 446,
+  "optional": true,
+  "id": "BenchBig-LLM-0",
+  "macro": "BenchBigLLMZero",
+  "rho": 0.0,
+  "cell_of": "BenchBig",
+  "system": "LLM asker free (qwen3:32b)",
+  "kind": "value",
+  "value": 0.3016666666666667,
+  "ci": [
+   0.257001647446458,
+   0.34724715969568964
+  ],
+  "games": 600
+ },
+ "BenchBig-LLM-0.1": {
+  "run": "asker_free_32b",
+  "targets": 446,
+  "optional": true,
+  "id": "BenchBig-LLM-0.1",
+  "macro": "BenchBigLLMTen",
+  "rho": 0.1,
+  "cell_of": "BenchBig",
+  "system": "LLM asker free (qwen3:32b)",
+  "kind": "value",
+  "value": 0.215,
+  "ci": [
+   0.1791518790412757,
+   0.2517123287671233
+  ],
+  "games": 600
+ },
+ "BenchBig-LLM-0.2": {
+  "run": "asker_free_32b",
+  "targets": 446,
+  "optional": true,
+  "id": "BenchBig-LLM-0.2",
+  "macro": "BenchBigLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchBig",
+  "system": "LLM asker free (qwen3:32b)",
+  "kind": "value",
+  "value": 0.13333333333333333,
+  "ci": [
+   0.10442645786000217,
+   0.16339869281045752
+  ],
+  "games": 600
+ },
+ "BenchBank-LLM-0": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-LLM-0",
+  "macro": "BenchBankLLMZero",
+  "rho": 0.0,
+  "cell_of": "BenchBank",
+  "system": "LLM asker bank (qwen3:8b)",
+  "kind": "value",
+  "value": 0.03,
+  "ci": [
+   0.018255115692645364,
+   0.042914488096976774
+  ],
+  "games": 1000
+ },
+ "BenchBank-LLM-0.1": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-LLM-0.1",
+  "macro": "BenchBankLLMTen",
+  "rho": 0.1,
+  "cell_of": "BenchBank",
+  "system": "LLM asker bank (qwen3:8b)",
+  "kind": "value",
+  "value": 0.025,
+  "ci": [
+   0.014300282091704634,
+   0.037075180226570546
+  ],
+  "games": 1000
+ },
+ "BenchBank-LLM-0.2": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-LLM-0.2",
+  "macro": "BenchBankLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchBank",
+  "system": "LLM asker bank (qwen3:8b)",
+  "kind": "value",
+  "value": 0.017,
+  "ci": [
+   0.009118310301121051,
+   0.025799960051932483
+  ],
+  "games": 1000
+ },
+ "BenchBank-Ours-0": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-Ours-0",
+  "macro": "BenchBankOursZero",
+  "rho": 0.0,
+  "cell_of": "BenchBank",
+  "system": "Full",
+  "kind": "value",
+  "value": 0.801,
+  "ci": [
+   0.7656242140342052,
+   0.8338433368803504
+  ],
+  "games": 1000
+ },
+ "BenchBank-Ours-0.1": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-Ours-0.1",
+  "macro": "BenchBankOursTen",
+  "rho": 0.1,
+  "cell_of": "BenchBank",
+  "system": "Full",
+  "kind": "value",
+  "value": 0.746,
+  "ci": [
+   0.7102311877111614,
+   0.7798994974874371
+  ],
+  "games": 1000
+ },
+ "BenchBank-Ours-0.2": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-Ours-0.2",
+  "macro": "BenchBankOursTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchBank",
+  "system": "Full",
+  "kind": "value",
+  "value": 0.657,
+  "ci": [
+   0.6190476190476191,
+   0.6924623627301476
+  ],
+  "games": 1000
+ },
+ "BenchBank-QwenOnly-0": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-QwenOnly-0",
+  "macro": "BenchBankQwenOnlyZero",
+  "rho": 0.0,
+  "cell_of": "BenchBank",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 0.723,
+  "ci": [
+   0.6825388800616303,
+   0.7609375127161749
+  ],
+  "games": 1000
+ },
+ "BenchBank-QwenOnly-0.1": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-QwenOnly-0.1",
+  "macro": "BenchBankQwenOnlyTen",
+  "rho": 0.1,
+  "cell_of": "BenchBank",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 0.639,
+  "ci": [
+   0.6004014574618951,
+   0.676877823985386
+  ],
+  "games": 1000
+ },
+ "BenchBank-QwenOnly-0.2": {
+  "run": "asker_bank",
+  "targets": 633,
+  "id": "BenchBank-QwenOnly-0.2",
+  "macro": "BenchBankQwenOnlyTwenty",
+  "rho": 0.2,
+  "cell_of": "BenchBank",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 0.571,
+  "ci": [
+   0.5344112174375333,
+   0.6065737051792829
+  ],
+  "games": 1000
+ },
+ "LiveChannel-0": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "Full",
+  "b": "Full (live player)",
+  "targets": 633,
+  "id": "LiveChannel-0",
+  "macro": "LiveChannelZero",
+  "rho": 0.0,
+  "cell_of": "LiveChannel",
+  "kind": "contrast",
+  "value": -0.169,
+  "ci": [
+   -0.21428571428571427,
+   -0.12349397590361445
+  ],
+  "ci90": [
+   -0.20689821114466828,
+   -0.13039300067027546
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.727549178486317e-22,
+  "paired_ratio": 1.1698524263864052,
+  "games": 1000
+ },
+ "LiveChannel-0.1": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "Full",
+  "b": "Full (live player)",
+  "targets": 633,
+  "id": "LiveChannel-0.1",
+  "macro": "LiveChannelTen",
+  "rho": 0.1,
+  "cell_of": "LiveChannel",
+  "kind": "contrast",
+  "value": -0.203,
+  "ci": [
+   -0.24491921348869358,
+   -0.16067722068815737
+  ],
+  "ci90": [
+   -0.2382403888263263,
+   -0.16768884981794605
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.90966022338075e-29,
+  "paired_ratio": 1.027274578662671,
+  "games": 1000
+ },
+ "LiveChannel-0.2": {
+  "run": "asker_free",
+  "run_b": "live",
+  "a": "Full",
+  "b": "Full (live player)",
+  "targets": 633,
+  "id": "LiveChannel-0.2",
+  "macro": "LiveChannelTwenty",
+  "rho": 0.2,
+  "cell_of": "LiveChannel",
+  "kind": "contrast",
+  "value": -0.213,
+  "ci": [
+   -0.2512266928361138,
+   -0.17366368353749348
+  ],
+  "ci90": [
+   -0.2450057069930887,
+   -0.17992047713717693
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.7008744727441034e-31,
+  "paired_ratio": 0.9105392981020262,
+  "games": 1000
+ },
+ "VfourGap-Pop-0": {
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "Full",
+  "id": "VfourGap-Pop-0",
+  "macro": "VfourGapPopZero",
+  "targets": 1086,
+  "rho": 0.0,
+  "cell_of": "VfourGap",
+  "kind": "contrast",
+  "value": 0.0822,
+  "ci": [
+   0.057215775636448564,
+   0.10812971520285018
+  ],
+  "ci90": [
+   0.06113575052575007,
+   0.1035198283115367
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.3283085737318355e-43,
+  "paired_ratio": 1.519229351151019,
+  "games": 5000
+ },
+ "VfourGap-Pop-0.1": {
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "Full",
+  "id": "VfourGap-Pop-0.1",
+  "macro": "VfourGapPopTen",
+  "targets": 1086,
+  "rho": 0.1,
+  "cell_of": "VfourGap",
+  "kind": "contrast",
+  "value": 0.0938,
+  "ci": [
+   0.07274792411655367,
+   0.11506706873101027
+  ],
+  "ci90": [
+   0.07627376216120638,
+   0.11149190467624936
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.1695666907728245e-48,
+  "paired_ratio": 1.174969508909048,
+  "games": 5000
+ },
+ "VfourGap-Pop-0.2": {
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "Full",
+  "id": "VfourGap-Pop-0.2",
+  "macro": "VfourGapPopTwenty",
+  "targets": 1086,
+  "rho": 0.2,
+  "cell_of": "VfourGap",
+  "kind": "contrast",
+  "value": 0.0978,
+  "ci": [
+   0.07885445272655943,
+   0.11698352407471777
+  ],
+  "ci90": [
+   0.08180859296482412,
+   0.11348422697425428
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 6.854451353340765e-49,
+  "paired_ratio": 0.9981003697153288,
+  "games": 5000
+ },
+ "VfourGap-Uni-0": {
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "Full",
+  "id": "VfourGap-Uni-0",
+  "macro": "VfourGapUniZero",
+  "targets": 1109,
+  "rho": 0.0,
+  "cell_of": "VfourGap",
+  "kind": "contrast",
+  "value": 0.08007213706041479,
+  "ci": [
+   0.056807935076645624,
+   0.10333633904418395
+  ],
+  "ci90": [
+   0.060595130748422,
+   0.09972948602344454
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 3.567165514104029e-43,
+  "paired_ratio": 1.4403198278485094,
+  "games": 5545
+ },
+ "VfourGap-Uni-0.1": {
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "Full",
+  "id": "VfourGap-Uni-0.1",
+  "macro": "VfourGapUniTen",
+  "targets": 1109,
+  "rho": 0.1,
+  "cell_of": "VfourGap",
+  "kind": "contrast",
+  "value": 0.09377817853922453,
+  "ci": [
+   0.07520288548241659,
+   0.11235798016230832
+  ],
+  "ci90": [
+   0.07826871055004508,
+   0.10946798917944094
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.4274931506404008e-52,
+  "paired_ratio": 1.0733117694254275,
+  "games": 5545
+ },
+ "VfourGap-Uni-0.2": {
+  "run": "canonical",
+  "a": "v4 bundle",
+  "b": "Full",
+  "id": "VfourGap-Uni-0.2",
+  "macro": "VfourGapUniTwenty",
+  "targets": 1109,
+  "rho": 0.2,
+  "cell_of": "VfourGap",
+  "kind": "contrast",
+  "value": 0.09486023444544635,
+  "ci": [
+   0.07808836789900811,
+   0.11181244364292155
+  ],
+  "ci90": [
+   0.08097385031559964,
+   0.10911632100991872
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 6.402640822866581e-50,
+  "paired_ratio": 0.9251170393727852,
+  "games": 5545
+ },
+ "DSGap-Pop-0": {
+  "run": "canonical",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "id": "DSGap-Pop-0",
+  "macro": "DSGapPopZero",
+  "targets": 1086,
+  "rho": 0.0,
+  "cell_of": "DSGap",
+  "kind": "contrast",
+  "value": 0.0622,
+  "ci": [
+   0.039496782685260017,
+   0.08470874791629995
+  ],
+  "ci90": [
+   0.04330281183778006,
+   0.08079196015388485
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 3.4746513662310077e-31,
+  "paired_ratio": 1.3660127114215088,
+  "games": 5000
+ },
+ "DSGap-Pop-0.1": {
+  "run": "canonical",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "id": "DSGap-Pop-0.1",
+  "macro": "DSGapPopTen",
+  "targets": 1086,
+  "rho": 0.1,
+  "cell_of": "DSGap",
+  "kind": "contrast",
+  "value": 0.0716,
+  "ci": [
+   0.05409197682235145,
+   0.08875462719261007
+  ],
+  "ci90": [
+   0.05680917650631658,
+   0.08624819963520243
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 4.352932133453913e-35,
+  "paired_ratio": 0.9703802426532724,
+  "games": 5000
+ },
+ "DSGap-Pop-0.2": {
+  "run": "canonical",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "id": "DSGap-Pop-0.2",
+  "macro": "DSGapPopTwenty",
+  "targets": 1086,
+  "rho": 0.2,
+  "cell_of": "DSGap",
+  "kind": "contrast",
+  "value": 0.0742,
+  "ci": [
+   0.057575541830017014,
+   0.09087353530446723
+  ],
+  "ci90": [
+   0.05996286030143823,
+   0.08823586834187012
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 6.723316297866076e-33,
+  "paired_ratio": 0.8744148095229379,
+  "games": 5000
+ },
+ "DSGap-Uni-0": {
+  "run": "canonical",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "id": "DSGap-Uni-0",
+  "macro": "DSGapUniZero",
+  "targets": 1109,
+  "rho": 0.0,
+  "cell_of": "DSGap",
+  "kind": "contrast",
+  "value": 0.046348061316501356,
+  "ci": [
+   0.026149684400360685,
+   0.06708746618575293
+  ],
+  "ci90": [
+   0.02939585211902615,
+   0.0636609558160505
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.3144118371502794e-19,
+  "paired_ratio": 1.2932302759976342,
+  "games": 5545
+ },
+ "DSGap-Uni-0.1": {
+  "run": "canonical",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "id": "DSGap-Uni-0.1",
+  "macro": "DSGapUniTen",
+  "targets": 1109,
+  "rho": 0.1,
+  "cell_of": "DSGap",
+  "kind": "contrast",
+  "value": 0.05644724977457169,
+  "ci": [
+   0.04111812443642922,
+   0.07214156898106396
+  ],
+  "ci90": [
+   0.04346257889990983,
+   0.0698016230838592
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.2292118830969955e-24,
+  "paired_ratio": 0.9079801537832225,
+  "games": 5545
+ },
+ "DSGap-Uni-0.2": {
+  "run": "canonical",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "id": "DSGap-Uni-0.2",
+  "macro": "DSGapUniTwenty",
+  "targets": 1109,
+  "rho": 0.2,
+  "cell_of": "DSGap",
+  "kind": "contrast",
+  "value": 0.0636609558160505,
+  "ci": [
+   0.04815148782687106,
+   0.07971145175834085
+  ],
+  "ci90": [
+   0.050676284941388636,
+   0.07700631199278629
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 6.647899218450994e-26,
+  "paired_ratio": 0.8690100375869924,
+  "games": 5545
+ },
+ "HalfGap-Pop-0": {
+  "run": "canonical",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "id": "HalfGap-Pop-0",
+  "macro": "HalfGapPopZero",
+  "targets": 1086,
+  "rho": 0.0,
+  "cell_of": "HalfGap",
+  "kind": "contrast",
+  "value": 0.024,
+  "ci": [
+   0.007379091869275752,
+   0.04029554856784957
+  ],
+  "ci90": [
+   0.010332838496849043,
+   0.037608083959239
+  ],
+  "p": 0.0029997000299970002,
+  "p_mcnemar": 5.989845560995521e-09,
+  "paired_ratio": 1.0227634715977807,
+  "games": 5000
+ },
+ "HalfGap-Pop-0.1": {
+  "run": "canonical",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "id": "HalfGap-Pop-0.1",
+  "macro": "HalfGapPopTen",
+  "targets": 1086,
+  "rho": 0.1,
+  "cell_of": "HalfGap",
+  "kind": "contrast",
+  "value": 0.0398,
+  "ci": [
+   0.028372839497365066,
+   0.0513992028645525
+  ],
+  "ci90": [
+   0.030021633972581657,
+   0.04962836452122429
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.647777249072475e-18,
+  "paired_ratio": 0.653847347747027,
+  "games": 5000
+ },
+ "HalfGap-Pop-0.2": {
+  "run": "canonical",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "id": "HalfGap-Pop-0.2",
+  "macro": "HalfGapPopTwenty",
+  "targets": 1086,
+  "rho": 0.2,
+  "cell_of": "HalfGap",
+  "kind": "contrast",
+  "value": 0.0508,
+  "ci": [
+   0.03844569549393819,
+   0.06306390450226065
+  ],
+  "ci90": [
+   0.04043882424391927,
+   0.0609786541718436
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 5.322268762036229e-22,
+  "paired_ratio": 0.6492983990516641,
+  "games": 5000
+ },
+ "HalfGap-Uni-0": {
+  "run": "canonical",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "id": "HalfGap-Uni-0",
+  "macro": "HalfGapUniZero",
+  "targets": 1109,
+  "rho": 0.0,
+  "cell_of": "HalfGap",
+  "kind": "contrast",
+  "value": 0.02759242560865645,
+  "ci": [
+   0.012804328223624888,
+   0.04238052299368801
+  ],
+  "ci90": [
+   0.0151487826871055,
+   0.04003606853020739
+  ],
+  "p": 0.0004999500049995,
+  "p_mcnemar": 8.51878496066565e-12,
+  "paired_ratio": 0.9465838313461747,
+  "games": 5545
+ },
+ "HalfGap-Uni-0.1": {
+  "run": "canonical",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "id": "HalfGap-Uni-0.1",
+  "macro": "HalfGapUniTen",
+  "targets": 1109,
+  "rho": 0.1,
+  "cell_of": "HalfGap",
+  "kind": "contrast",
+  "value": 0.04310189359783589,
+  "ci": [
+   0.032817853922452664,
+   0.053922452660054104
+  ],
+  "ci90": [
+   0.034265103697024346,
+   0.05229936880072137
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.4181712456951052e-22,
+  "paired_ratio": 0.6211297839102942,
+  "games": 5545
+ },
+ "HalfGap-Uni-0.2": {
+  "run": "canonical",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "id": "HalfGap-Uni-0.2",
+  "macro": "HalfGapUniTwenty",
+  "targets": 1109,
+  "rho": 0.2,
+  "cell_of": "HalfGap",
+  "kind": "contrast",
+  "value": 0.050676284941388636,
+  "ci": [
+   0.038954012623985575,
+   0.06275924256086564
+  ],
+  "ci90": [
+   0.040757439134355276,
+   0.06077547339945897
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 4.371277064071568e-23,
+  "paired_ratio": 0.6569103754033109,
+  "games": 5545
+ },
+ "C29a": {
+  "id": "C29a",
+  "macro": "CatPerson",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 485,
+  "rho": 0.1,
+  "category": "person",
+  "paper": 0.657,
+  "kind": "value",
+  "value": 0.6645161290322581,
+  "ci": [
+   0.6257413380315259,
+   0.7030609122411653
+  ],
+  "games": 2170
+ },
+ "C29b": {
+  "id": "C29b",
+  "macro": "CatPlace",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 347,
+  "rho": 0.1,
+  "category": "place",
+  "paper": 0.816,
+  "kind": "value",
+  "value": 0.8516129032258064,
+  "ci": [
+   0.8190255922080537,
+   0.8815168537830869
+  ],
+  "games": 1860
+ },
+ "C29c": {
+  "id": "C29c",
+  "macro": "CatThing",
+  "run": "canonical",
+  "system": "Full",
+  "targets": 254,
+  "rho": 0.1,
+  "category": "thing",
+  "paper": 0.704,
+  "kind": "value",
+  "value": 0.6876288659793814,
+  "ci": [
+   0.6348195329087049,
+   0.737624526341523
+  ],
+  "games": 970
+ },
+ "C12a": {
+  "id": "C12a",
+  "macro": "TuneGridMin",
+  "run": "tune",
+  "path": "tuning.*.success",
+  "agg": "min",
+  "paper": 0.733,
+  "kind": "json",
+  "value": 0.733
+ },
+ "C12b": {
+  "id": "C12b",
+  "macro": "TuneGridMax",
+  "run": "tune",
+  "path": "tuning.*.success",
+  "agg": "max",
+  "paper": 0.75,
+  "kind": "json",
+  "value": 0.75
+ },
+ "LQa": {
+  "id": "LQa",
+  "macro": "LabelLogloss",
+  "run": "tuneset",
+  "path": "label_quality.truth.Full.logloss",
+  "unit": "d3",
+  "paper": 0.475,
+  "kind": "json",
+  "value": 0.4746254054256431
+ },
+ "LQb": {
+  "id": "LQb",
+  "macro": "LabelAUC",
+  "run": "tuneset",
+  "path": "label_quality.truth.Full.auc",
+  "unit": "d3",
+  "paper": 0.864,
+  "kind": "json",
+  "value": 0.8599926520335832
+ },
+ "LQc": {
+  "id": "LQc",
+  "macro": "LabelBrier",
+  "run": "tuneset",
+  "path": "label_quality.truth.Full.brier",
+  "unit": "d3",
+  "paper": 0.158,
+  "kind": "json",
+  "value": 0.15818341235247846
+ },
+ "LQd": {
+  "id": "LQd",
+  "macro": "LabelPlayerAgree",
+  "run": "tuneset",
+  "path": "label_quality.player.Full.agreement",
+  "paper": 0.919,
+  "kind": "json",
+  "value": 0.9193939698156143
+ },
+ "LQe": {
+  "id": "LQe",
+  "macro": "LabelCells",
+  "run": "tuneset",
+  "path": "label_quality.truth.Full.cells",
+  "unit": "int",
+  "paper": 18338,
+  "kind": "json",
+  "value": 18338.0
+ },
+ "LQf": {
+  "id": "LQf",
+  "macro": "LabelLoglossNoJudge",
+  "run": "tuneset",
+  "path": "label_quality.truth.-judge.logloss",
+  "unit": "d3",
+  "paper": 0.476,
+  "kind": "json",
+  "value": 0.4755244442020078
+ },
+ "LQg": {
+  "id": "LQg",
+  "macro": "LabelAUCNoJudge",
+  "run": "tuneset",
+  "path": "label_quality.truth.-judge.auc",
+  "unit": "d3",
+  "paper": 0.862,
+  "kind": "json",
+  "value": 0.8582310317126742
+ },
+ "LQh": {
+  "id": "LQh",
+  "macro": "CalibLogloss",
+  "run": "tuneset",
+  "path": "label_quality.truth.Calibrated c.logloss",
+  "unit": "d3",
+  "paper": 0.726,
+  "kind": "json",
+  "value": 0.7264956215889575
+ },
+ "LQi": {
+  "id": "LQi",
+  "macro": "CalibBrier",
+  "run": "tuneset",
+  "path": "label_quality.truth.Calibrated c.brier",
+  "unit": "d3",
+  "paper": 0.248,
+  "kind": "json",
+  "value": 0.24841362687047341
+ },
+ "LQj": {
+  "id": "LQj",
+  "macro": "CalibAUC",
+  "run": "tuneset",
+  "path": "label_quality.truth.Calibrated c.auc",
+  "unit": "d3",
+  "paper": 0.854,
+  "kind": "json",
+  "value": 0.8532568338375495
+ },
+ "LQk": {
+  "id": "LQk",
+  "macro": "CalibPlayerAgree",
+  "run": "tuneset",
+  "path": "label_quality.player.Calibrated c.agreement",
+  "paper": 0.903,
+  "kind": "json",
+  "value": 0.9029130274738145
+ },
+ "S1": {
+  "id": "S1",
+  "macro": "TunesetFull",
+  "run": "tuneset",
+  "system": "Full",
+  "targets": 475,
+  "rho": 0.1,
+  "kind": "value",
+  "value": 0.75,
+  "ci": [
+   0.7169528392403646,
+   0.781181192133052
+  ],
+  "games": 5000
+ },
+ "S2": {
+  "id": "S2",
+  "macro": "TunesetVsVfour",
+  "run": "tuneset",
+  "a": "v4 bundle",
+  "b": "Full",
+  "targets": 475,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0918,
+  "ci": [
+   0.06383821789658908,
+   0.11964992056998952
+  ],
+  "ci90": [
+   0.06828754278754945,
+   0.11515519029328125
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.2750235890079418e-46,
+  "paired_ratio": 1.567568654871877,
+  "games": 5000
+ },
+ "S3": {
+  "id": "S3",
+  "macro": "TunesetVsHalf",
+  "run": "tuneset",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "targets": 475,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0446,
+  "ci": [
+   0.029747581527945807,
+   0.05920430487610721
+  ],
+  "ci90": [
+   0.03221258890525116,
+   0.05674518843341979
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.745996459262819e-21,
+  "paired_ratio": 0.8451114958641924,
+  "games": 5000
+ },
+ "S4": {
+  "id": "S4",
+  "macro": "TunesetVsDS",
+  "run": "tuneset",
+  "a": "DS (4 sources)",
+  "b": "Full",
+  "targets": 475,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0756,
+  "ci": [
+   0.05185514821950348,
+   0.09972011398012098
+  ],
+  "ci90": [
+   0.05565533287554539,
+   0.09580195208280859
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.983591730638213e-38,
+  "paired_ratio": 1.3532384521317846,
+  "games": 5000
+ },
+ "S5": {
+  "id": "S5",
+  "macro": "TunesetVsElim",
+  "run": "tuneset",
+  "a": "B3 hard elimination",
+  "b": "Full",
+  "targets": 475,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.214,
+  "ci": [
+   0.18589996247270937,
+   0.24180268200121968
+  ],
+  "ci90": [
+   0.1903328866236238,
+   0.23716830277185166
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 8.809486207538926e-185,
+  "paired_ratio": 1.5268172185411308,
+  "games": 5000
+ },
+ "S6": {
+  "id": "S6",
+  "macro": "TunesetFullUni",
+  "run": "tuneset",
+  "system": "Full",
+  "targets": 476,
+  "rho": 0.1,
+  "kind": "value",
+  "value": 0.7365546218487395,
+  "ci": [
+   0.7054621848739496,
+   0.7684873949579832
+  ],
+  "games": 2380
+ },
+ "R2a": {
+  "id": "R2a",
+  "macro": "TemperHalf",
+  "run": "temper",
+  "a": "Full",
+  "b": "Full, sibling beta 0.5",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": -0.031,
+  "kind": "contrast",
+  "value": -0.0274,
+  "ci": [
+   -0.035853568976304304,
+   -0.01907139928361636
+  ],
+  "ci90": [
+   -0.034428756094247684,
+   -0.020326283618251954
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 6.891828932534181e-14,
+  "paired_ratio": 0.47957018066961615,
+  "games": 5000
+ },
+ "R2b": {
+  "id": "R2b",
+  "macro": "TemperThreeQ",
+  "run": "temper",
+  "a": "Full",
+  "b": "Full, sibling beta 0.75",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": -0.02,
+  "kind": "contrast",
+  "value": -0.006,
+  "ci": [
+   -0.011709144636659372,
+   -0.00037924299051424594
+  ],
+  "ci90": [
+   -0.01090916304485041,
+   -0.0011939231138704586
+  ],
+  "p": 0.04559544045595441,
+  "p_mcnemar": 0.0482212095065314,
+  "paired_ratio": 0.3276940380032194,
+  "games": 5000
+ },
+ "R2c": {
+  "id": "R2c",
+  "macro": "TemperShiftHalf",
+  "run": "temper_shift",
+  "a": "Full",
+  "b": "Full, sibling beta 0.5",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": -0.0266,
+  "ci": [
+   -0.0356724553776718,
+   -0.017849699796260516
+  ],
+  "ci90": [
+   -0.03412582773395657,
+   -0.019300256068397775
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.929553621745375e-13,
+  "paired_ratio": 0.5084919102958558,
+  "games": 5000
+ },
+ "R2d": {
+  "id": "R2d",
+  "macro": "TemperShiftThreeQ",
+  "run": "temper_shift",
+  "a": "Full",
+  "b": "Full, sibling beta 0.75",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": -0.004,
+  "ci": [
+   -0.009320656362281772,
+   0.0013763678122126195
+  ],
+  "ci90": [
+   -0.008395400234283482,
+   0.0004087471898630697
+  ],
+  "p": 0.1588841115888411,
+  "p_mcnemar": 0.18329354783284477,
+  "paired_ratio": 0.3090865010661809,
+  "games": 5000
+ },
+ "W1": {
+  "id": "W1",
+  "macro": "SwapFull",
+  "run": "canonical",
+  "run_b": "leak_ladder",
+  "a": "Full",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.088,
+  "ci": [
+   0.06570652911835731,
+   0.1110890293065181
+  ],
+  "ci90": [
+   0.06914236371956459,
+   0.10727023183396397
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.852438436844999e-43,
+  "paired_ratio": 1.4114248479649036,
+  "games": 5000
+ },
+ "W2": {
+  "id": "W2",
+  "macro": "SwapEnsemble",
+  "run": "canonical",
+  "run_b": "leak_ladder",
+  "a": "Ensemble llm+llm_b",
+  "b": "Ensemble llm+llm_b",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.1128,
+  "ci": [
+   0.0892524785989109,
+   0.1377282312381846
+  ],
+  "ci90": [
+   0.09252789902619188,
+   0.1337165756896877
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.5295723409715525e-60,
+  "paired_ratio": 1.49439077357372,
+  "games": 5000
+ },
+ "W3": {
+  "id": "W3",
+  "macro": "SwapDS",
+  "run": "canonical",
+  "run_b": "leak_ladder",
+  "a": "DS (4 sources)",
+  "b": "DS (4 sources)",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0988,
+  "ci": [
+   0.07124267964472615,
+   0.12644972932886062
+  ],
+  "ci90": [
+   0.07609968053711284,
+   0.12216869611898194
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.4154905860995407e-39,
+  "paired_ratio": 1.5717070385381124,
+  "games": 5000
+ },
+ "W4": {
+  "id": "W4",
+  "macro": "SwapDSQwenJudge",
+  "run": "canonical",
+  "run_b": "leak_ladder",
+  "a": "DS qwen+judge",
+  "b": "DS qwen+judge",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0452,
+  "ci": [
+   0.01932167918542999,
+   0.07101028049752457
+  ],
+  "ci90": [
+   0.023496970750355065,
+   0.06685468644713775
+  ],
+  "p": 0.0010998900109989002,
+  "p_mcnemar": 1.427901411547554e-09,
+  "paired_ratio": 1.3937550145134552,
+  "games": 5000
+ },
+ "W5": {
+  "id": "W5",
+  "macro": "SwapRawQwenJudge",
+  "run": "canonical",
+  "run_b": "leak_ladder",
+  "a": "Raw qwen+judge",
+  "b": "Raw qwen+judge",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0546,
+  "ci": [
+   0.02880341737309534,
+   0.08043928218706003
+  ],
+  "ci90": [
+   0.032795897820652356,
+   0.07671163835099425
+  ],
+  "p": 0.00019998000199980003,
+  "p_mcnemar": 1.1272158437633887e-13,
+  "paired_ratio": 1.4347672751347276,
+  "games": 5000
+ },
+ "W6": {
+  "id": "W6",
+  "macro": "SwapNoLlama",
+  "run": "canonical",
+  "run_b": "leak_ladder",
+  "a": "-llama (qwen+gemma+judge)",
+  "b": "-llama (qwen+gemma+judge)",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.0442,
+  "ci": [
+   0.020157148699990333,
+   0.06815033546228827
+  ],
+  "ci90": [
+   0.02417253647724072,
+   0.06452262349089848
+  ],
+  "p": 0.0006999300069993001,
+  "p_mcnemar": 1.3625076223033434e-10,
+  "paired_ratio": 1.387969424500125,
+  "games": 5000
+ },
+ "C28a": {
+  "id": "C28a",
+  "macro": "CorpusTopTwelveHundred",
+  "run": "corpus",
+  "system": "Full, corpus top 1200",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.693,
+  "kind": "value",
+  "value": 0.6554,
+  "ci": [
+   0.6282351295558861,
+   0.6826623003687843
+  ],
+  "games": 5000
+ },
+ "C28b": {
+  "id": "C28b",
+  "macro": "CorpusTopHundred",
+  "run": "corpus",
+  "system": "Full, corpus top 100",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "value",
+  "value": 0.1026,
+  "ci": [
+   0.07839572193156649,
+   0.12710050765409042
+  ],
+  "games": 5000
+ },
+ "C33a": {
+  "id": "C33a",
+  "macro": "OracleClean",
+  "run": "oracle30",
+  "system": "oracle flip 0",
+  "targets": 1086,
+  "rho": 0.0,
+  "kind": "value",
+  "value": 1.0,
+  "ci": [
+   1.0,
+   1.0
+  ],
+  "games": 5000
+ },
+ "C33b": {
+  "id": "C33b",
+  "macro": "OracleFlipTwo",
+  "run": "oracle30",
+  "a": "oracle flip 0",
+  "b": "oracle flip 0.02",
+  "targets": 1086,
+  "rho": 0.0,
+  "paper": -0.15,
+  "kind": "contrast",
+  "value": -0.1778,
+  "ci": [
+   -0.19902749871444553,
+   -0.15736912465610106
+  ],
+  "ci90": [
+   -0.19558634532806982,
+   -0.16058827791957073
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 4.845781754539109e-268,
+  "paired_ratio": 1.9653804687667016,
+  "games": 5000
+ },
+ "C33c": {
+  "id": "C33c",
+  "macro": "OracleFlipTen",
+  "run": "oracle30",
+  "system": "oracle flip 0.1",
+  "targets": 1086,
+  "rho": 0.0,
+  "paper": 0.439,
+  "kind": "value",
+  "value": 0.2658,
+  "ci": [
+   0.24395584903410444,
+   0.28781264544633206
+  ],
+  "games": 5000
+ },
+ "C35a": {
+  "id": "C35a",
+  "macro": "CapTwentyEIGVsHalf",
+  "run": "cap20",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.084,
+  "kind": "contrast",
+  "value": 0.1292,
+  "ci": [
+   0.11066475164244553,
+   0.14773875482418194
+  ],
+  "ci90": [
+   0.11383914551266947,
+   0.14470547335200415
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 2.3054806636697613e-70,
+  "paired_ratio": 0.9576066655259358,
+  "games": 5000
+ },
+ "C35b": {
+  "id": "C35b",
+  "macro": "CapThirtyEIGVsHalf",
+  "run": "cap30",
+  "a": "B4 half-split question",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "paper": 0.011,
+  "kind": "contrast",
+  "value": 0.0884,
+  "ci": [
+   0.07277356809335897,
+   0.10419171112177851
+  ],
+  "ci90": [
+   0.07535377143370009,
+   0.10166077812843974
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.5779044364926725e-50,
+  "paired_ratio": 0.8598516762940407,
+  "games": 5000
+ },
+ "C36": {
+  "id": "C36",
+  "macro": "CategoryEvidence",
+  "run": "cat09",
+  "a": "Full, p_cat 0.333",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": -0.0014,
+  "ci": [
+   -0.0077718013957791005,
+   0.004872231935493527
+  ],
+  "ci90": [
+   -0.006693779868864036,
+   0.003873154372593657
+  ],
+  "p": 0.7142285771422858,
+  "p_mcnemar": 0.6892488812295217,
+  "paired_ratio": 0.3673577891690245,
+  "games": 5000
+ },
+ "C34a": {
+  "id": "C34a",
+  "macro": "ArticleOnly",
+  "run": "hybrid_noslip",
+  "run_b": "article_noslip",
+  "a": "Full",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.0,
+  "paper": -0.27,
+  "kind": "contrast",
+  "value": -0.2324,
+  "ci": [
+   -0.2618173292992369,
+   -0.2032888063872594
+  ],
+  "ci90": [
+   -0.25665820619990565,
+   -0.20777067400257218
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 4.10504e-319,
+  "paired_ratio": 1.6737531408532074,
+  "games": 5000
+ },
+ "C34b": {
+  "id": "C34b",
+  "macro": "NumericSlip",
+  "run": "hybrid_noslip",
+  "run_b": "hybrid_slip",
+  "a": "Full",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.0,
+  "kind": "contrast",
+  "value": -0.0128,
+  "ci": [
+   -0.017537118658715756,
+   -0.008172781719037934
+  ],
+  "ci90": [
+   -0.016724551886039586,
+   -0.008907339378960832
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 1.638050151166579e-10,
+  "paired_ratio": 0.300695290100278,
+  "games": 5000
+ },
+ "C32": {
+  "id": "C32",
+  "macro": "LeakLlama",
+  "run": "canonical",
+  "run_b": "leak_llama",
+  "a": "Full",
+  "b": "Full",
+  "targets": 1086,
+  "rho": 0.1,
+  "kind": "contrast",
+  "value": 0.088,
+  "ci": [
+   0.06570652911835731,
+   0.1110890293065181
+  ],
+  "ci90": [
+   0.06914236371956459,
+   0.10727023183396397
+  ],
+  "p": 9.999000099990002e-05,
+  "p_mcnemar": 9.852438436844999e-43,
+  "paired_ratio": 1.4114248479649036,
+  "games": 5000
+ },
+ "C42a": {
+  "id": "C42a",
+  "macro": "LiveDenseExact",
+  "run": "agree",
+  "path": "agreement.exact",
+  "kind": "json",
+  "value": 0.78
+ },
+ "C42b": {
+  "id": "C42b",
+  "macro": "LiveDensePolarity",
+  "run": "agree",
+  "path": "agreement.polarity_on_firm",
+  "kind": "json",
+  "value": 0.9109916367980884
+ },
+ "VfourGapMin": {
+  "id": "VfourGapMin",
+  "macro": "VfourGapMin",
+  "of": "VfourGap",
+  "agg": "min",
+  "kind": "agg",
+  "unit": "pts",
+  "value": 0.08007213706041479
+ },
+ "VfourGapMax": {
+  "id": "VfourGapMax",
+  "macro": "VfourGapMax",
+  "of": "VfourGap",
+  "agg": "max",
+  "kind": "agg",
+  "unit": "pts",
+  "value": 0.0978
+ },
+ "DSGapMin": {
+  "id": "DSGapMin",
+  "macro": "DSGapMin",
+  "of": "DSGap",
+  "agg": "min",
+  "kind": "agg",
+  "unit": "pts",
+  "value": 0.046348061316501356
+ },
+ "DSGapMax": {
+  "id": "DSGapMax",
+  "macro": "DSGapMax",
+  "of": "DSGap",
+  "agg": "max",
+  "kind": "agg",
+  "unit": "pts",
+  "value": 0.0742
+ }
+}

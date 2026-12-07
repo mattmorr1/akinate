@@ -93,8 +93,30 @@ player), finish at the pinned v6 prototype, so that every number in the paper co
   - Without llama: 0.044.
 - **Live vs dense granite agreement:** exact 0.780, polarity on firm answers 0.911.
 
-## Result (final)
-Pending: live r2 to r5, then the full reduce.
+## Result (final, 2026-12-07 12:30)
+- **All 110 tasks wrote `metrics.json`** (85 main, 25 option B; `missing.sh` over every task file prints nothing).
+  - Live r2 to r5 ran pinned on job 9140597. Live r4's one log warning was a no-CUDA retry (try 1/5), not a failure.
+- **Reduce:** 175 claims, one pins hash (7ad583ec…), code 778776f, 89a470f, e0ca23d, 1f152c6, 2a1af50, written to
+  `paper/generated/`. P1 to P5 are unchanged from the trial (Holm p 0.0005 each).
+- **Live player, five replicates** (engine replayed on the free games' targets, popularity targets):
+
+| | ρ 0 | ρ 0.1 | ρ 0.2 |
+|---|---|---|---|
+| Full, live player | 63.2 | 54.3 | 44.4 |
+| qwen-only θ, live player | 57.6 | 48.4 | 38.5 |
+| live minus dense answers, Full (points) | −16.9 | −20.3 | −21.3 |
+
+- **Against the same live player, at ρ 0.1:**
+  - Full leads qwen3:8b free by +49.7 points.
+  - qwen-only θ leads qwen3:8b free by +43.8.
+  - Full leads qwen3:32b free by +31.0.
+- **Retention at ρ 0.2:** the engine answered live keeps 70% of its ρ 0 success; qwen3:32b keeps 44%.
+- **Figures** were regenerated from the pooled replicates. Corpus drop per doubling: 2.0 to 7.6 points (it was
+  3.3 to 6.7 before every replicate landed).
 
 ## Decision
-Pending.
+- The paper reports only this reduce. P5 is reported in bank mode, with the move from free mode after the pilot
+  disclosed in the protocol.
+- The live channel's cost (about 20 points) is stated in RQ1 and the limitations. Every asker comparison holds the
+  channel fixed.
+- Open, not run: human players, frontier askers.

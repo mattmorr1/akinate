@@ -37,5 +37,5 @@ Can every result in the paper be read from `paper/generated/macros.tex` (configs
 
 ## Decision
 - No hand-typed result stays without a pinned source named in the text or here.
-- After live r2 to r5 finish: rerun the full reduce and the plots, recheck the live-dependent sentences (retention
-  64% against 44% at r1, LiveChannel −21.5 at r1), then update this entry.
+- Final reduce (E-14) is in. Live sentences rechecked at five replicates: retention 70% against 44%, LiveChannel
+  −20.3 [−24.5, −16.1], Full leads 32b by +31.0. The paper builds to 12 pages with no undefined references.
