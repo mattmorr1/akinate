@@ -66,8 +66,8 @@ scc-stage:  ## 05 E-11 git bundle of TAG, inputs and Ollama blobs -> SCC (needs 
 	SCC_PROJECT=$(SCC_PROJECT) TAG=$(TAG) SCC_DIR=$(SCC_DIR) jobs/scc/stage.sh
 
 SCC_DIR ?= akinate
-scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run; PILOT=1 E-13 pilot; SUPPL=1 SCC_DIR=x AKI_RUN_DATE=d suppl- arms)
-	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM) PILOT=$(PILOT) SUPPL=$(SUPPL) AKI_RUN_DATE=$(AKI_RUN_DATE) \
+scc-submit:  ## the 05 §7.1 DAG on SCC (ARGS=--dry-run; PILOT=1 E-13 pilot; SUPPL=1 suppl- arms; MISSING=1 gaps of AKI_RUN_DATE)
+	ssh bu 'export SCC_PROJECT=$(SCC_PROJECT) GPU_MEM=$(GPU_MEM) PILOT=$(PILOT) SUPPL=$(SUPPL) MISSING=$(MISSING) AKI_RUN_DATE=$(AKI_RUN_DATE) \
 	  REPO=$(SCC_BASE)/$(SCC_DIR); $(SCC_BASE)/$(SCC_DIR)/jobs/scc/submit.sh $(ARGS)'
 
 scc-pull:  ## SCC run dirs -> train/runs/
