@@ -37,11 +37,12 @@ class WikidataConfig:
     max_workers: int = 4
     max_retries: int = 6
     timeout_s: float = 65.0
+    max_wait_s: float = 60.0
     batch_size: int = 200
 
     @classmethod
     def from_dict(cls, d: dict[str, Any], root: Path) -> "WikidataConfig":
-        keys = {"user_agent", "endpoint", "max_workers", "max_retries", "timeout_s", "batch_size"}
+        keys = {"user_agent", "endpoint", "max_workers", "max_retries", "timeout_s", "max_wait_s", "batch_size"}
         return cls(cache_dir=root / d["cache_dir"], **{k: d[k] for k in keys if k in d})
 
 
@@ -64,7 +65,7 @@ class Wikidata:
         return disk_cache(self.cfg.cache_dir, key, fetch)
 
     def _request(self, method: str, url: str, **kw: Any) -> Any:
-        return request_json(self._http, method, url, self.cfg.max_retries, **kw)
+        return request_json(self._http, method, url, self.cfg.max_retries, self.cfg.max_wait_s, **kw)
 
     def sparql(self, query: str) -> list[Row]:
         """Run a SELECT query; returns bindings flattened to {var: lexical value}."""
