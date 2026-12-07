@@ -1,5 +1,5 @@
 # Paper eval E-14: full SCC run and option B arms
-**Date:** 2026-12-06 to 2026-12-07 · **Tickets:** E-12, E-14 (planning/05)
+**Date:** 2026-12-06 to 2026-12-07 · **Tickets:** E-12, E-14 ([planning/05](https://github.com/mattmorr1/akinate/blob/archive/planning/planning/05-eval-plan.md))
 **Runs:** SCC `runs/2026-12-06-*` (one AKI_RUN_DATE for every arm, so the reduce pairs them)
 - First submit: code 778776f, logs `logs/2026-12-06-778776f`, jobs 9121145 (cpu), 9121146 (gpu), 9121147 (gpu2),
   9121148 (reduce).
@@ -8,7 +8,7 @@
   cancelled before any array task started, so no two tasks wrote the same run directory.
 
 ## Question
-Do all of the planning/05 §6 arms, and the §6.2 soundness arms (tuning-set, tempering, simulator ladder, live
+Do all of the [planning/05](https://github.com/mattmorr1/akinate/blob/archive/planning/planning/05-eval-plan.md) §6 arms, and the §6.2 soundness arms (tuning-set, tempering, simulator ladder, live
 player), finish at the pinned v6 prototype, so that every number in the paper comes from one pinned reduce?
 
 ## Setup
