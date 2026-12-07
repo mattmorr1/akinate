@@ -1,4 +1,4 @@
-"""Labeling runner (L-01, planning/02 §1): `python -m aki.labeling.runner <profile>` -> labels_<profile>.parquet.
+"""Labeling runner: `python -m aki.labeling.runner <profile>` -> labels_<profile>.parquet.
 One call per (entity, chunk of <= batch applicable questions); missing answers get one retry with only those keys."""
 
 import sys

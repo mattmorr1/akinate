@@ -1,4 +1,4 @@
-"""Canonical pins (planning/05 E-06): sha256 of every input a paper number depends on, and the Ollama digests behind
+"""Canonical pins: sha256 of every input a paper number depends on, and the Ollama digests behind
 the labels. `freeze` writes configs/canonical.yaml once; `verify` refuses a dirty tree or any drift before a run."""
 
 import hashlib

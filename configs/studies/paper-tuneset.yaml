@@ -1,4 +1,4 @@
-# 05 selection-bias check: paper-canonical's systems on the 476 tuning entities. v6 theta was chosen on test-split
+# selection-bias check: paper-canonical's systems on the 476 tuning entities. v6 theta was chosen on test-split
 # games; these entities only set the (flat) gamma x tau grid. Fitted C and DS fit on tuning cells: read those as in-sample.
 eval:
   pins: configs/canonical.yaml
@@ -9,7 +9,7 @@ eval:
   target_split: tune
   t_max: [20, 25]
   ensemble: [llm, llm_b]
-  theta_variants:              # v4 -> v6 ladder (05 §6.1) and leave-one-family-out; raw map unless reliability: true
+  theta_variants:              # v4 -> v6 ladder and leave-one-family-out; raw map unless reliability: true
     - {name: Calibrated c, map: calibrated, reliability: false}
     - {name: DS (4 sources), reliability: true}
     - {name: DS qwen+judge, drop: [llm_b, llm_c], reliability: true}   # v4-style theta without llama annotators

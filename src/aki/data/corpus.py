@@ -1,4 +1,4 @@
-"""Full corpus build (D-02/D-08, planning/01 §3): `make corpus`. People and places come from ranked QLever scans,
+"""Full corpus build: `make corpus`. People and places come from ranked QLever scans,
 things from searching the concept list; everything downstream is shared with the pilot (pilot.build)."""
 
 from typing import Any
@@ -13,7 +13,7 @@ type Row = dict[str, Any]
 
 
 def people(wd: Wikidata, cfg: Row) -> list[str]:
-    """Top people by sitelinks with each occupation bucket capped at max_bucket_frac (01 §3.1); minors excluded."""
+    """Top people by sitelinks with each occupation bucket capped at max_bucket_frac; minors excluded."""
     roots = {r: b for b, rs in cfg["buckets"].items() for r in rs}
     rows = wd.sparql(f"""SELECT ?item ?s ?root WHERE {{
         ?item wdt:P31 wd:Q5; wikibase:sitelinks ?s. FILTER(?s >= {cfg["min_sitelinks"]})

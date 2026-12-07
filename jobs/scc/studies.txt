@@ -1,4 +1,4 @@
-# study reps (0: one unreplicated run). CPU arms of planning/05 §6; `make paper-eval` and submit.sh expand this.
+# study reps (0: one unreplicated run). CPU arms; `make paper-eval` and submit.sh expand this.
 paper-canonical 5
 paper-tune 0
 paper-cap20 5

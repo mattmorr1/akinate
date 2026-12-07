@@ -1,4 +1,4 @@
-"""Simulated player (E-01, planning/02 §5): answers from Wikidata + LLM-B, never from the model's LLM labels."""
+"""Simulated player: answers from Wikidata + LLM-B, never from the model's LLM labels."""
 
 from typing import Any
 

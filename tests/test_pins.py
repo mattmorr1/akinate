@@ -1,4 +1,4 @@
-"""E-06: pins refuse drift and dirty trees; run dirs follow the batch job's environment."""
+"""Pins: pins refuse drift and dirty trees; run dirs follow the batch job's environment."""
 
 import json
 from pathlib import Path

@@ -1,4 +1,4 @@
-# 05 J5: numeric answers from Wikidata facts (hybrid), numeric slip 0.0. Pair runs with make compare.
+# numeric answers from Wikidata facts (hybrid), numeric slip 0.0. Pair runs with make compare.
 eval:
   pins: configs/canonical.yaml
   full_from: data/bundles/v6   # Full = v6 theta (sha asserted) at its tuned knobs: no retuning, no further test reuse

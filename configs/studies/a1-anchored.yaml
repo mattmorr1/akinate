@@ -1,4 +1,4 @@
-# 03 A1 follow-up: reliability with the latent truth pinned to Wikidata on tuning cells, so llama-family consensus
+# follow-up: reliability with the latent truth pinned to Wikidata on tuning cells, so llama-family consensus
 # cannot define "truth". Compare in games and on the simulator-free Wikidata-truth table.
 eval:
   fixed: {gamma: 0.0, tau_guess: 0.8}

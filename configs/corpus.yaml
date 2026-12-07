@@ -1,11 +1,11 @@
-# Full corpus (planning/01 §3, D-02/D-05/D-08): `make corpus`. Selection scans run on QLever (WDQS times out).
+# Full corpus: `make corpus`. Selection scans run on QLever (WDQS times out).
 seed: 0
 out_dir: data/processed/full
 interim_dir: data/interim/full
 report: reports/data_card.md
 search_candidates: 7
-prior: {gamma: 0.7, epsilon: 0.05}     # planning/02 §3
-closure: {depth: 3, max_frac: 0.4, max_fanout: 20, min_direct: 5}   # 01 §5
+prior: {gamma: 0.7, epsilon: 0.05}
+closure: {depth: 3, max_frac: 0.4, max_fanout: 20, min_direct: 5}
 
 people:
   n: 700

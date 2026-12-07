@@ -1,4 +1,4 @@
-"""LLM asker baselines (E-05, planning/05 J8) against the granite player under play()'s budget. bank: picks unasked bank
+"""LLM asker baselines against the granite player under play()'s budget. bank: picks unasked bank
 questions by id, answered from the same dense player table and keyed noise as the engine, so games pair exactly with
 `make eval`; free: asks anything, answered live. Guesses are matched to corpus labels; an unmatched guess is spent.
 `agree` (J9) measures how often the live one-question player matches its dense 40-question labels; `live` replays the

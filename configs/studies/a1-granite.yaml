@@ -1,4 +1,4 @@
-# 03 A1 arbiter: the same arms against a granite3.3:8b player, a family outside theta's (qwen3, llama, claude). If the
+# arbiter: the same arms against a granite3.3:8b player, a family outside theta's (qwen3, llama, claude). If the
 # llama annotators' gain is leakage, it shrinks here; anchored reliability should hold or improve.
 eval:
   fixed: {gamma: 0.0, tau_guess: 0.8}

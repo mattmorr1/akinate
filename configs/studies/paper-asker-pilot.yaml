@@ -1,4 +1,4 @@
-# 05 E-13 pilot: the paper-asker setup at 20 games per (targets, rho) cell and 200 agreement cells, to measure s/call.
+# pilot: the paper-asker setup at 20 games per (targets, rho) cell and 200 agreement cells, to measure s/call.
 eval:
   pins: configs/canonical.yaml
   full_from: data/bundles/v6

@@ -1,4 +1,4 @@
-"""D-01 acceptance: cached reruns make zero network calls; retry honors Retry-After; failures never cache."""
+"""Wikidata client: cached reruns make zero network calls; retry honors Retry-After; failures never cache."""
 
 from collections.abc import Callable
 from pathlib import Path

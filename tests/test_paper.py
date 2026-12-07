@@ -1,4 +1,4 @@
-"""E-12: the reduce pools replicates, pairs by (replicate, target, attempt), refuses mixed or unpinned runs."""
+"""Paper reduce: the reduce pools replicates, pairs by (replicate, target, attempt), refuses mixed or unpinned runs."""
 
 import json
 from collections.abc import Callable

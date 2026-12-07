@@ -1,4 +1,4 @@
-# Theta table, emission matrix and engine knobs (planning/02 §2-3).
+# Theta table, emission matrix and engine knobs.
 corpus_dir: data/processed/full
 seed: 0
 theta:
@@ -9,7 +9,7 @@ theta:
   holdout_frac: 0.3       # overlap cells held out to score the calibration
   sources: [llm, llm_b, llm_c, claude]  # 3 independent LLM families + Claude judge (all disjoint from granite3.3:8b)
   raw_map: [0.95, 0.75, 0.5, 0.25, 0.05]   # LLM answer -> theta (when reliability is off)
-  reliability:            # two-coin Dawid-Skene per question, fit on the eval's tuning entities (02 §2)
+  reliability:            # two-coin Dawid-Skene per question, fit on the eval's tuning entities
     enabled: false        # raw-map ensemble beats DS by +4.0 to +6.3 pts on independent granite3.3:8b player
     annotators: [llm, llm_b, llm_c, claude]
     iters: 50

@@ -1,4 +1,4 @@
-# Question templates (planning/01 §6.1). Defaults are full-bank scale; pilot.yaml overrides selection knobs.
+# Question templates. Defaults are full-bank scale; pilot.yaml overrides selection knobs.
 # {a} / {the} render the indefinite / definite article for {value_label}.
 - id: occupation_is
   pid: P106
@@ -21,7 +21,7 @@
 - id: on_continent
   pid: P30
   kind: categorical
-  absent_means_no: true   # P30 is effectively single-valued: another continent decides no (02 §2)
+  absent_means_no: true   # P30 is effectively single-valued: another continent decides no
   overlaps: {Q828: [Q49, Q18], Q5401: [Q46, Q48], Q27611: [Q49]}   # Americas, Eurasia, Central America: no "no" from these
   applies_to: [place]
   text: "Is it in {value_label}?"
@@ -40,7 +40,7 @@
   text: "Does it have a population over {threshold_label}?"
   thresholds: {quantiles: 10, transform: log10, round: count}
   yes_if: above
-# Derived booleans (01 §6.3); truth logic lives with the Wikidata labels (planning/02 §2).
+# Derived booleans; truth logic lives with the Wikidata labels.
 - id: alive
   pid: P570
   kind: boolean
@@ -56,7 +56,7 @@
   kind: boolean
   applies_to: [place]
   text: "Is it in the Northern Hemisphere?"
-# Added for the full bank (01 §6.2). Support floors drop thin values automatically.
+# Added for the full bank. Support floors drop thin values automatically.
 - id: plays_sport
   pid: P641
   kind: categorical
