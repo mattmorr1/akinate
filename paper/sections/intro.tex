@@ -19,7 +19,7 @@ We evaluate it against a simulated player on paired games, in which every system
 
 \paragraph{Contributions.}
 \begin{enumerate}
-\item \textbf{Search, not knowledge, limits small LLM askers.} An engine built from qwen3:8b's labels beats qwen3:8b asking from the same bank by 61.8 points, and the full engine retains a larger share of its success under noise than a 4$\times$ larger free-text asker (\autoref{sec:rq1}).
-\item \textbf{A paired ablation that ranks the components.} Soft updating ($+19.8$ points) and the knowledge base ($+7.8$ for three labelers, $+7.2$ for averaging) outweigh the question rule ($+4.0$), and the three fitted components we tried, each fit to a proxy target, lost to unfitted ones at the default noise (\autoref{sec:rq2}, \autoref{sec:rq3}).
-\item \textbf{Confidence, not ranking, is the bottleneck.} By question 20 the median target is the runner-up, yet only 19.1\% of games are won by then; probability mass shared with look-alike entities keeps the engine below its guess threshold (\autoref{sec:rq2}).
+\item \textbf{Search, not knowledge, limits small LLM askers.} An engine built from qwen3:8b's labels beats qwen3:8b asking from the same bank by \absv{\PrimVsLLM} points, and the full engine retains a larger share of its success under noise than a 4$\times$ larger free-text asker (\autoref{sec:rq1}).
+\item \textbf{A paired ablation that ranks the components.} Soft updating (\PrimVsElim{} points) and the knowledge base (+\absv{\QwenOnly} for three labelers, \PrimVsDS{} for averaging) outweigh the question rule (\PrimVsHalfSplit), and the three fitted components we tried, each fit to a proxy target, lost to unfitted ones at the default noise (\autoref{sec:rq2}, \autoref{sec:rq3}).
+\item \textbf{Confidence, not ranking, is the bottleneck.} By question 20 the median target is the runner-up, yet only \FullAtTwenty\% of games are won by then; probability mass shared with look-alike entities keeps the engine below its guess threshold (\autoref{sec:rq2}).
 \end{enumerate}
