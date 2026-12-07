@@ -3,7 +3,7 @@
 \begin{groupplot}[aki, group style={group size=2 by 1, horizontal sep=0.9cm, y descriptions at=edge left}, width=7.4cm, height=5.6cm, xmin=-0.015, xmax=0.215, ymin=0, ymax=0.88, xtick={0,0.1,0.2}, xticklabels={0,0.1,0.2}, xlabel={answer noise $\rho$}]
 \nextgroupplot[title={Popularity-weighted targets}, ylabel={success rate}, legend columns=4, legend to name=heroleg, legend style={/tikz/every even column/.append style={column sep=6pt}}]
 \addplot[fill=c1, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.7717) (0.1,0.7146) (0.2,0.6267) (0.2,0.6728) (0.1,0.7618) (0,0.8222)} -- cycle;
-\addplot[c1,very thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7972) (0.1,0.7386) (0.2,0.6498)}; \addlegendentry{Ours (v6)}
+\addplot[c1,very thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7972) (0.1,0.7386) (0.2,0.6498)}; \addlegendentry{Akinate}
 \addplot[fill=c1, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.7056) (0.1,0.6343) (0.2,0.5381) (0.2,0.5856) (0.1,0.6857) (0,0.7617)} -- cycle;
 \addplot[c1,thick,dashed, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.7342) (0.1,0.6602) (0.2,0.5620)}; \addlegendentry{Ours, qwen3-only $\theta$}
 \addplot[fill=c2, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.7468) (0.1,0.6742) (0.2,0.5760) (0.2,0.6221) (0.1,0.7225) (0,0.7990)} -- cycle;
@@ -14,8 +14,6 @@
 \addplot[black!45,thick,densely dotted, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.1644) (0.1,0.1310) (0.2,0.1028)}; \addlegendentry{B0 random}
 \addplot[fill=c4, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.2425) (0.1,0.1625) (0.2,0.0961) (0.2,0.1650) (0.1,0.2487) (0,0.3441)} -- cycle;
 \addplot[c4,very thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.2925) (0.1,0.2050) (0.2,0.1300)}; \addlegendentry{qwen3:32b asks (free text)}
-\addplot[fill=c5, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.0446) (0.1,0.0287) (0.2,0.0296) (0.2,0.0643) (0.1,0.0651) (0,0.0952)} -- cycle;
-\addplot[c5,thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.0688) (0.1,0.0462) (0.2,0.0462)}; \addlegendentry{qwen3:8b asks (free text)}
 \addplot[fill=c6, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.0130) (0.1,0.0075) (0.2,0.0052) (0.2,0.0318) (0.1,0.0345) (0,0.0495)} -- cycle;
 \addplot[c6,thick,dashed, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.0300) (0.1,0.0200) (0.2,0.0175)}; \addlegendentry{qwen3:8b asks (our bank)}
 \nextgroupplot[title={Uniform targets}]
@@ -31,8 +29,6 @@
 \addplot[black!45,thick,densely dotted, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.1538) (0.1,0.1188) (0.2,0.0904)};
 \addplot[fill=c4, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.2913) (0.1,0.1450) (0.2,0.0835) (0.2,0.1476) (0.1,0.2219) (0,0.3909)} -- cycle;
 \addplot[c4,very thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.3400) (0.1,0.1825) (0.2,0.1150)};
-\addplot[fill=c5, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.0306) (0.1,0.0176) (0.2,0.0201) (0.2,0.0485) (0.1,0.0467) (0,0.0683)} -- cycle;
-\addplot[c5,thick, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.0488) (0.1,0.0312) (0.2,0.0338)};
 \addplot[fill=c6, fill opacity=0.13, draw=none, forget plot] coordinates {(0,0.0127) (0.1,0.0051) (0.2,0.0075) (0.2,0.0352) (0.1,0.0321) (0,0.0500)} -- cycle;
 \addplot[c6,thick,dashed, mark=*, mark size=1.3pt, mark options={solid}] coordinates {(0,0.0300) (0.1,0.0175) (0.2,0.0200)};
 \end{groupplot}

@@ -1,51 +1,27 @@
 \section{Introduction}\label{sec:intro}
 
-In twenty questions, one player thinks of something and the other tries to identify it with yes/no questions.
-The web game Akinator made a computer version famous. It guesses characters from a library built over many years by its own players, and it accepts the hedged answers \emph{probably}, \emph{probably not} and \emph{don't know}.
-Today the obvious way to build such a guesser is to skip the library and ask a large language model to play.
-LLMs know a great deal about famous people, places and things, and they can write sensible questions.
+In twenty questions, one player thinks of an entity and the other identifies it with yes/no questions.
+Akinator made a computer version popular, using a knowledge base collected from its players over many years and accepting the hedged answers \emph{probably}, \emph{probably not} and \emph{don't know}.
+An LLM looks like a natural replacement: it has absorbed facts about most famous entities and writes fluent questions.
+As an asker, however, it fails.
+In our games, qwen3:8b asks one-attribute questions (``Is it a book? A movie?''), then guesses the most famous member of a broad class; for Bill Gates, after ``scientist? yes'', it guessed Einstein, Gauss and Turing.
+\citet{zhang2024twenty} report the same weakness in stronger models.
+The model knows that Bill Gates founded a software company; what it lacks is a way to track 1{,}585 candidates through noisy answers and choose the question that best separates them.
 
-\paragraph{The bar to beat.}
-We tried this first. A local 8B model, qwen3:8b, played the asker against a simulated player, writing its own questions; at 10\% answer noise it identified the target in 4.6\% of games.
-Restricted to our question bank it did no better (2.0\%), and the 4$\times$ larger qwen3:32b reached 20.5\%.
-The transcripts show why: the model asks one-attribute questions (``Is it a book? A movie? A theory?'') instead of splitting the candidates, and then guesses the most famous member of a coarse class. For Bill Gates, after ``scientist? yes'', it guessed Einstein, Gauss and Turing.
-This agrees with \citet{zhang2024twenty}, who find that LLMs plan poorly when they must both ask and deduce.
-The LLM clearly \emph{knows} enough; what it lacks is a way to keep track of 1{,}585 candidates and to choose questions that separate them.
-
-\paragraph{Our approach and thesis.}
-This paper asks whether a \emph{small and transparent} Bayesian guesser that uses LLMs only for what they are good at, answering one factual question about one entity at a time, can clear that bar by a wide margin, and what each part of the work contributes.
-Akinate's knowledge base comes from public data and open-weight LLMs run on one local GPU, and its asker is textbook Bayesian inference whose every decision can be read off a table.
-Our thesis is that such a system plays far better than the LLM asking directly, and that the parts that matter most are \emph{simple} ones: keep beliefs soft, build the knowledge base from several independent cheap labelers, and average their answers instead of modeling them.
-The more sophisticated alternatives we tried mostly did not help.
-Real games are hard for three reasons, and each part of the system addresses one: players answer with noise (soft updating), the asker's knowledge of which entities satisfy which questions is uncertain (the LLM-built table $\theta$), and no realistic question splits the candidates exactly in half (EIG question choice).
-
-\paragraph{The system in one paragraph.}
-The guesser keeps a probability for every candidate entity and updates it with Bayes' rule after each answer, so one wrong answer costs evidence rather than the game.
-It asks the question with the largest expected information gain (EIG), the expected reduction in uncertainty about the target \citep{lindley1956,mackay1992,rainforth2024}.
-Its knowledge is a table $\theta$ whose cell $\theta_{eq}$ is the probability that a typical player would answer \emph{yes} to question $q$ about entity $e$.
-Wikidata \citep{vrandecic2014} fills the cells it can decide. Wikidata is incomplete, so a missing claim means \emph{unknown}, not \emph{false} \citep{galarraga2013}.
-LLMs fill the rest, including questions that people answer easily but Wikidata does not encode (``Is it edible?'', ``Is your person known for comedy?''), following work that uses LLMs as annotators \citep{wang2021,gilardi2023}.
-
-\paragraph{Research questions.}
-Every table and figure in \autoref{sec:results} answers one of four questions.
+We test this diagnosis by \textbf{separating knowledge from search}.
+LLMs answer the task they are good at: one factual question about one named entity, stored as a probability $\theta_{eq}$ in a table.
+A Bayesian engine does the search: it keeps a posterior over entities, updates it after each answer, and asks the question with the largest expected information gain (EIG) \citep{lindley1956,mackay1992}.
+The resulting system, Akinate, covers 1{,}585 popular Wikidata entities and 282 questions, and every decision it makes can be read off the table.
+We evaluate it against a simulated player that reads the target's Wikipedia article, on paired games in which every system hears identical answers, and ask four questions:
 \begin{description}[font=\normalfont\bfseries,style=unboxed,leftmargin=1em]
-\item[RQ1, can it beat a plain LLM?] How does the engine compare with an LLM asking its own questions, and how often does the final system win? (\autoref{fig:hero}, \autoref{fig:frontier})
-\item[RQ2, what does the engine buy?] What do soft updating, EIG question selection, the stop rule and the question budget each contribute? (\autoref{fig:forest}a, \autoref{fig:cum}, \autoref{fig:rank})
-\item[RQ3, what does the knowledge base buy?] How much do more labelers and the way they are combined matter? (\autoref{fig:forest}b, \autoref{fig:waterfall})
-\item[RQ4, where are the limits?] How does accuracy change with corpus size, and which kinds of entities are hard? (\autoref{fig:corpus})
+\item[RQ1 (search vs.\ LLM asker).] Given the same knowledge, how much more often does Bayesian search identify the target than the LLM acting as asker, and how does each degrade as answer noise rises from 0 to 20\%?
+\item[RQ2 (engine).] How many points of success do soft updating, EIG question selection, the question budget, the popularity prior and the answer model each contribute?
+\item[RQ3 (knowledge base).] How does success depend on the number of LLM labelers and on the rule that combines their answers into $\theta$?
+\item[RQ4 (scale).] How does success change as the set of candidate entities grows?
 \end{description}
-
-\paragraph{One evaluation setting.}
-Human games are slow, so we evaluate with a simulated player: an LLM that reads the target's Wikipedia article and answers each question.
-All main results use one setting: the granite3.3:8b player, a model family that labeled none of $\theta$, against our final release (bundle v6).
-Every condition plays five replicates of 1{,}000 games, and every system hears identical answers, so differences of 2--3 points are measurable.
-We used other simulators during development. One of them, llama3.1:8b, is also one of our labelers and inflates the value of its own labels; \autoref{sec:robust} measures that leak, and the appendix holds the earlier runs.
 
 \paragraph{Contributions.}
 \begin{enumerate}
-\item Evidence that a Bayesian engine over an LLM-built table beats the same LLM playing the asker by 62 points on identical games, and that a 4$\times$ larger asker narrows but does not close the gap.
-\item A complete, reproducible system (\autoref{fig:pipeline-model}): a 1{,}585-entity corpus, a 282-question bank, 190{,}440 applicable cells labeled by each of three local LLMs, an EIG engine, and a stateless web game.
-\item A ranked account of what each design choice buys against an independent simulated player, using paired games so that small differences are measurable (\autoref{fig:forest}, \autoref{fig:waterfall}).
-\item Negative results that a builder can reuse: plain averaging beats Dawid--Skene, calibration and supervised stacking for $\theta$; a fitted answer channel and a popularity prior do not help; EIG's advantage over half-splitting is small with a generous budget and triples under a strict one.
+\item \textbf{Search, not knowledge, limits LLM askers.} On identical games, an engine built only from qwen3:8b's labels beats qwen3:8b asking from the same bank by 61.8 points, and beats the 4$\times$ larger qwen3:32b by 42.5 points while degrading half as fast under noise (\autoref{sec:rq1}).
+\item \textbf{A ranked, paired ablation of a complete system.} Soft updating (19.8 points) and the knowledge base (7.8 points for three labelers over one, 7.2 for averaging over Dawid--Skene) matter more than the question-selection rule (4.0 points), and every fitted alternative we tried lost to a simpler unfitted one (\autoref{sec:rq2}, \autoref{sec:rq3}).
 \end{enumerate}
-\autoref{sec:method} describes the system, \autoref{sec:protocol} the evaluation, \autoref{sec:results} the results, and \autoref{sec:discussion}--\ref{sec:conclusion} discuss what they mean, where they stop, and the ethics of a game about real people.

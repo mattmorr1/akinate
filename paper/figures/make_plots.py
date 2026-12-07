@@ -99,10 +99,9 @@ class Axes:
         (OUT / f"{name}.tex").write_text("\\begin{tikzpicture}\n" + "\n".join(self.out) + "\n\\end{tikzpicture}\n")
 
 
-SYS = [("Full", "Ours (v6)", "c1,very thick"), ("B4 half-split question", "B4 half-split", "c2,thick"),
+SYS = [("Full", "Akinate", "c1,very thick"), ("B4 half-split question", "B4 half-split", "c2,thick"),
        ("B3 hard elimination", "B3 elimination", "c3,thick,dashed"), ("B0 random question", "B0 random", "black!45,thick,densely dotted")]
 ASK = [("free-qwen3_32b", "LLM asker free (qwen3:32b)", "qwen3:32b asks (free text)", "c4,very thick"),
-       ("free-qwen3_8b", "LLM asker free (qwen3:8b)", "qwen3:8b asks (free text)", "c5,thick"),
        ("bank-qwen3_8b", "LLM asker bank (qwen3:8b)", "qwen3:8b asks (our bank)", "c6,thick,dashed")]
 RHOS = (0.0, 0.1, 0.2)
 
@@ -151,12 +150,12 @@ def hero_plot():
 
 def frontier_plot():
     can = pooled("paper-canonical", "popularity", 0.1)
-    pts = [("Full", "ours (v6)", "c1", "south east"), ("qwen-only theta", "ours, qwen3-only $\\theta$", "c1", "north west"),
-           ("Full, t_max 20", "ours, 20-question cap", "c1", "east"), ("B4 half-split question", "half-split", "c2", "west"),
+    pts = [("Full", "Akinate", "c1", "south east"), ("qwen-only theta", "Akinate, qwen3-only $\\theta$", "c1", "north west"),
+           ("Full, t_max 20", "Akinate, 20 questions", "c1", "east"), ("B4 half-split question", "half-split", "c2", "west"),
            ("B3 hard elimination", "elimination", "c3", "west"), ("B0 random question", "random questions", "black!60", "north east")]
     rows = [(lab, col, anc, g) for s, lab, col, anc in pts for g in [can.filter(pl.col("system") == s)]]
     rows += [(lab, sty.split(",")[0], anc, pooled(k, "popularity", 0.1, "guesser").filter(pl.col("system") == s))
-             for (k, s, lab, sty), anc in zip(ASK, ("east", "south west", "west"))]
+             for (k, s, lab, sty), anc in zip(ASK, ("east", "west"))]
     out = [r"\begin{axis}[aki, width=8.6cm, height=6.2cm, xmin=8, xmax=42, ymin=0, ymax=0.85,"
            r" xlabel={questions per game (mean, all games)}, ylabel={success rate}, clip=false]"]
     for lab, col, anc, g in rows:
@@ -169,13 +168,10 @@ def frontier_plot():
 
 
 FOREST = [("(a) Engine", [("B3 hard elimination", "soft update vs hard elimination"), ("B4 half-split question", "EIG vs half-split"),
-                          ("Full, t_max 20", "30 vs 20 questions"), ("Full, t_max 25", "30 vs 25 questions"),
-                          ("Full, gamma=0", r"popularity prior vs uniform"), ("Full, fitted C", r"hand-set vs fitted $C$")]),
-          ("(b) Knowledge base", [("v4 bundle", "v6 vs previous release (v4)"), ("DS (4 sources)", "averaging vs Dawid--Skene"),
-                                  ("Calibrated c", "averaging vs calibrated map"), ("-qwen (llama+gemma+judge)", "with vs without qwen3"),
-                                  ("-llama (qwen+gemma+judge)", "with vs without llama3.1"),
-                                  ("-gemma (qwen+llama+judge)", "with vs without gemma2"), ("-judge", "with vs without judge"),
-                                  ("Full, all questions", "282 audited vs all 335 questions")])]
+                          ("Full, t_max 20", "30 vs 20 questions"), ("Full, gamma=0", "popularity prior vs uniform"),
+                          ("Full, fitted C", r"hand-set vs fitted $C$")]),
+          ("(b) Knowledge base", [("DS (4 sources)", "averaging vs Dawid--Skene"), ("Calibrated c", "averaging vs calibrated map"),
+                                  ("qwen-only theta", "three labelers vs qwen3 alone")])]
 
 
 def forest_plot():
@@ -204,55 +200,17 @@ def forest_plot():
     pgf("plot_forest", "\n".join(out) + "\n\\end{axis}")
 
 
-def waterfall_plot():
-    t = pooled("paper-canonical", "popularity", 0.1)
-    s = {k: float(g["ok"].mean()) for (k,), g in t.group_by("system")}
-    def panel(steps: list[tuple[str, str, str | None]], title: str, ylab: bool) -> list[str]:
-        out = [rf"\nextgroupplot[title={{{title}}}, xmin=-0.6, xmax={len(steps) - 0.4}, xtick={{{','.join(map(str, range(len(steps))))}}},"
-               r" xticklabels={" + ",".join(f"{{{lab}}}" for lab, _, _ in steps) + "}, xticklabel style={align=center, text width=1.3cm, font=\\scriptsize}"
-               + (", ylabel={success rate}]" if ylab else "]")]
-        prev = None
-        for x, (_, sysname, base) in enumerate(steps):
-            top = s[sysname]
-            if base is None or x == len(steps) - 1:
-                lo, col, txt = 0.0, "c1!55" if x == len(steps) - 1 else "black!30", f"{top:.3f}"
-            else:
-                d = paired(t, base, sysname)
-                lo, col = s[base], "c3!70" if top >= s[base] else "c4!70"
-                txt = rf"${100 * d['diff']:+.1f}$\\[-1pt]{{\tiny[{100 * d['diff_ci'][0]:.1f}, {100 * d['diff_ci'][1]:.1f}]}}"
-            out.append(rf"\draw[fill={col}, draw=black!50] (axis cs:{x - 0.32},{lo:.4f}) rectangle (axis cs:{x + 0.32},{top:.4f});")
-            out.append(rf"\node[anchor=south, font=\scriptsize, align=center] at (axis cs:{x},{max(top, lo):.4f}) {{{txt}}};")
-            if prev is not None:
-                out.append(rf"\draw[black!40, densely dashed] (axis cs:{x - 1 + 0.32},{prev:.4f}) -- (axis cs:{x - 0.32},{prev:.4f});")
-            prev = top
-        return out
-    a = [("v4 as served", "v4 bundle", None), ("+ v6 prior, questions", "v4 theta @ v6 knobs", "v4 bundle"),
-         ("+ v6 $\\theta$", "Full", "v4 theta @ v6 knobs"), ("v6", "Full", None)]
-    b = [("qwen3 + judge\\\\(DS)", "DS qwen+judge", None), ("averaged", "Raw qwen+judge", "DS qwen+judge"),
-         ("+ gemma2", "-llama (qwen+gemma+judge)", "Raw qwen+judge"), ("+ llama3.1", "Full", "-llama (qwen+gemma+judge)"),
-         ("v6", "Full", None)]
-    out = [r"\begin{groupplot}[aki, group style={group size=2 by 1, horizontal sep=0.5cm, y descriptions at=edge left},"
-           r" height=5.4cm, ymin=0.55, ymax=0.80, ymajorgrids=true, xmajorgrids=false]"]
-    out[0] = out[0].replace("height", "width=7.6cm, height")
-    pgf("plot_waterfall", "\n".join(out + panel(a, "(a) v4 $\\to$ v6", True) + panel(b, "(b) building $\\theta$ at v6 settings", False))
-        + "\n\\end{groupplot}")
-
-
 def traces_plots():
     t = pooled("paper-canonical", "popularity", 0.1)
-    common = r"aki, width=7.4cm, height=5.4cm, legend style={at={(0.03,0.97)}, anchor=north west}"
-    cum = [rf"\begin{{axis}}[{common}, xmin=0, xmax=40, ymin=0, ymax=0.8, xtick={{0,5,...,40}},"
-           r" xlabel={questions asked before the winning guess}, ylabel={cumulative success}]"]
+    common = r"aki, width=7.4cm, height=5.4cm, legend style={at={(0.97,0.97)}, anchor=north east}"
     rk = [rf"\begin{{axis}}[{common}, xmin=0, xmax=30,"
           r" ymode=log, ymin=1, ymax=600, log basis y=10, xlabel={questions answered}, ylabel={median target rank $+1$}]"]
     for s, lab, sty in SYS:
         g = t.filter(pl.col("system") == s)
-        ok, tu, R = g["ok"].to_numpy(), g["turns"].to_numpy(), g["ranks"].to_list()
-        cum.append(rf"\addplot[{sty}, const plot] coordinates {{{coords([(k, float(((tu <= k) & ok).mean())) for k in range(41)])}}};"
-                   rf" \addlegendentry{{{lab}}}")
+        ok, R = g["ok"].to_numpy(), g["ranks"].to_list()
         med = [float(np.median([r[k] if k < len(r) else (0 if o else r[-1]) for r, o in zip(R, ok)])) for k in range(31)]
-        rk.append(rf"\addplot[{sty}] coordinates {{{coords([(k, v + 1) for k, v in enumerate(med)])}}};")
-    pgf("plot_cumulative", "\n".join(cum) + "\n\\end{axis}")
+        rk.append(rf"\addplot[{sty}] coordinates {{{coords([(k, v + 1) for k, v in enumerate(med)])}}};"
+                  rf" \addlegendentry{{{lab}}}")
     pgf("plot_rank", "\n".join(rk) + "\n\\end{axis}")
 
 
@@ -293,71 +251,21 @@ def corpus_plot():
     ax.write("plot_corpus")
 
 
-def flip_plot():
-    # paper-oracle-t20: oracle theta = raw map of granite's answers, a keyed share mirrored (pop, rho 0, 20 questions)
-    t = pooled("paper-oracle-t20", "popularity", 0.0)
-    lv = {s: level(g)[0] for (s,), g in t.group_by("system")}
-    flips = [(100 * p, lv[f"oracle flip {p:g}"]) for p in (0.0, 0.02, 0.05, 0.1, 0.15, 0.2)]
-    dis = 100 * (1 - metrics_of("paper-tuneset")["label_quality"]["player"]["Full"]["agreement"])
-    ax = Axes((-0.5, 21), (0, 1.05))
-    ax.frame([(v, str(v)) for v in (0, 2, 5, 10, 15, 20)], [(v / 10, f"{v / 10:.1f}") for v in range(0, 11, 2)],
-             r"cells flipped in the oracle $\theta$ (\%)", "success")
-    ax.line(flips, "c1,very thick", "mk1")
-    ax.out.append(rf"\node[mk3,minimum size=5pt] at ({ax.X(dis):.3f},{ax.Y(lv['Full']):.3f}) {{}};")
-    ax.out.append(rf"\node[anchor=north east,font=\scriptsize,align=right] at ({ax.X(dis - 0.2):.3f},"
-                  rf"{ax.Y(lv['Full'] - 0.02):.3f}) {{v6 $\theta$: {dis:.1f}\% firm-cell\\disagreement, {lv['Full']:.3f}}};")
-    ax.legend([("oracle $\\theta$ with random flips", "c1,very thick", "mk1")], f"({W - 0.1},{H - 0.1})", "north east")
-    ax.write("plot_flip")
-
-
 def full_table():
     t = pooled("paper-canonical")
-    get = {k: {"success": float(g["ok"].mean()), "questions_all": float(g["turns"].mean())}
-           for k, g in t.group_by("system", "targets", "rho")}
+    get = {k: float(g[c].mean()) for k0, g in t.group_by("system", "targets", "rho") for c, k in (("ok", k0), ("turns", (*k0, "q")))}
     conds = [(t, r) for t in ("popularity", "uniform") for r in (0.0, 0.1, 0.2)]
-    tex = {"Full, gamma=0": r"Full, $\gamma=0$", "Full, t_max 20": r"Full, $t_{\max}=20$",
-           "Full, t_max 25": r"Full, $t_{\max}=25$", "Calibrated c": r"Calibrated $c$", "Full, fitted C": r"Full, fitted $C$",
-           "Ensemble llm+llm_b": r"Ensemble \texttt{llm}+\texttt{llm\_b}", "Full, no claude labels": "Full, no judge labels"}
+    rows = [("Full", r"\textbf{Akinate}"), ("B4 half-split question", "B4 half-split"), ("B3 hard elimination", "B3 elimination"),
+            ("B0 random question", "B0 random questions"), ("Full, t_max 20", "20-question budget"),
+            ("Full, gamma=0", r"uniform prior ($\gamma=0$)"), ("Full, fitted C", r"EM-fitted answer model"),
+            ("DS (4 sources)", "Dawid--Skene combiner"), ("Calibrated c", "calibrated answer map"),
+            ("qwen-only theta", r"qwen3-only $\theta$")]
     (OUT / "tab_full_v6.tex").write_text("".join(
-        " & ".join([tex.get(s, s), *(f"{get[(s, t, r)]['success']:.3f}" for t, r in conds),
-                    f"{get[(s, 'popularity', 0.1)]['questions_all']:.1f}"]) + " \\\\\n"
-        for s in dict.fromkeys(t["system"].to_list())))
-
-
-def simswap_plot():
-    # v6 knobs and keyed games; only the simulated player changes between the two dots (paper-leak-ladder vs canonical)
-    def succ(study: str) -> dict[str, float]:
-        return {s: float(g["ok"].mean()) for (s,), g in pooled(study, "popularity", 0.1).group_by("system")}
-    llama, gran = succ("paper-leak-ladder"), succ("paper-canonical")
-    rows = [("Ensemble llm+llm_b", r"raw average, qwen3 + llama3.1"), ("DS (4 sources)", "DS consensus, 4 sources"),
-            ("Full", r"raw average, 4 sources (v6)"), ("Raw qwen+judge", "raw map, qwen3 + judge"),
-            ("DS qwen+judge", "DS consensus, qwen3 + judge"), ("-llama (qwen+gemma+judge)", "raw average, no llama")]
-    vals = [d[s] for s, _ in rows for d in (llama, gran)]
-    lo, hi = 5 * math.floor(20 * min(vals) - 0.2), 5 * math.ceil(20 * max(vals) + 0.2)  # 5-point ticks around the data
-    ax = Axes((lo / 100, hi / 100), (0, 6.9), w=6.4, h=4.4)
-    ax.frame([(v / 100, f"{v / 100:.2f}") for v in range(lo, hi + 1, 5)], [], "success, popularity targets, $\\rho=0.1$",
-             "")
-    o = ax.out
-    for i, (s, lab) in enumerate(rows):
-        y = ax.Y(6.1 - i - (0.5 if i >= 3 else 0))
-        a, b = llama[s], gran[s]
-        o.append(rf"\node[anchor=east,font=\scriptsize] at (-0.08,{y:.3f}) {{{lab}}};")
-        o.append(rf"\draw[black!45,thick] ({ax.X(b):.3f},{y:.3f}) -- ({ax.X(a):.3f},{y:.3f});")
-        o.append(rf"\node[dot=c4,minimum size=5pt] at ({ax.X(a):.3f},{y:.3f}) {{}};")
-        o.append(rf"\node[dot=c1,minimum size=5pt] at ({ax.X(b):.3f},{y:.3f}) {{}};")
-        o.append(rf"\node[anchor=west,font=\scriptsize] at ({ax.w + 0.08:.3f},{y:.3f}) {{${100 * (b - a):+.1f}$}};")
-    for y0, txt in ((6.6, "uses llama3.1 labels"), (3.1, "no llama3.1 labels")):
-        o.append(rf"\node[anchor=west,font=\scriptsize\itshape,text=black!70] at (0.05,{ax.Y(y0):.3f}) {{{txt}}};")
-    o.append(rf"\draw[black!30,dashed] (0,{ax.Y(3.3):.3f}) -- ({ax.w},{ax.Y(3.3):.3f});")
-    o.append(rf"\node[anchor=south west,font=\scriptsize] at ({ax.w + 0.02:.3f},{ax.Y(6.55):.3f}) {{drop}};")
-    ax.legend([("llama3.1 player (same family as two annotators)", "white", "mk4"),
-               ("granite3.3 player (independent)", "white", "mk1")], f"({ax.w / 2},{ax.h + 0.12})", "south")
-    ax.write("plot_simswap")
-
+        " & ".join([lab, *(f"{get[(s, t, r)]:.3f}" for t, r in conds), f"{get[(s, 'popularity', 0.1, 'q')]:.1f}"]) + " \\\\\n"
+        for s, lab in rows))
 
 if __name__ == "__main__":
     import sys
-    jobs = {f.__name__: f for f in (full_table, hero_plot, frontier_plot, forest_plot, waterfall_plot, traces_plots, corpus_plot, flip_plot,
-                                    simswap_plot)}
+    jobs = {f.__name__: f for f in (full_table, hero_plot, frontier_plot, forest_plot, traces_plots, corpus_plot)}
     for name in sys.argv[1:] or list(jobs):
         jobs[name]()
