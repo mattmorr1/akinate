@@ -8,12 +8,12 @@ export CUDA_DEVICE_ORDER=PCI_BUS_ID OLLAMA_VULKAN=0 GGML_VK_VISIBLE_DEVICES= ROC
 export OLLAMA_LLM_LIBRARY=cuda_v12 OLLAMA_SCHED_SPREAD=0
 echo "$(hostname) CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES" >&2
 nvidia-smi --query-gpu=index,pci.bus_id,name,memory.total --format=csv,noheader -i "$CUDA_VISIBLE_DEVICES" >&2
-nocuda() {  # an exclusive GPU already held by another context: SGE exit 99 requeues (another node), 3 tries then fail
+nocuda() {  # an exclusive GPU already held by another context: SGE exit 99 requeues (another node), 5 tries then fail
   nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv -i "$CUDA_VISIBLE_DEVICES" >&2
   tries=$(( $(cat "$RUN_LOG/retry-$JOB_ID-${SGE_TASK_ID:-0}" 2>/dev/null || echo 0) + 1 ))
   echo "$tries" > "$RUN_LOG/retry-$JOB_ID-${SGE_TASK_ID:-0}"
-  echo "Ollama found no CUDA device on $(hostname) GPU $1 (would run on CPU), try $tries/3" >&2
-  exit $((tries < 3 ? 99 : 6)); }
+  echo "Ollama found no CUDA device on $(hostname) GPU $1 (would run on CPU), try $tries/5" >&2
+  exit $((tries < 5 ? 99 : 6)); }
 IFS=, read -ra GPUS <<< "$CUDA_VISIBLE_DEVICES"
 HOSTS=() OLOGS=() OLLAMA_PIDS=()
 trap 'kill "${OLLAMA_PIDS[@]}" 2>/dev/null' EXIT

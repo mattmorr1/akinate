@@ -1,5 +1,6 @@
 #!/bin/bash -l
 #$ -j y
+#$ -l avx2
 #$ -pe omp 4
 #$ -l gpus=1
 #$ -l gpu_c=8.0
@@ -9,6 +10,7 @@
 # granite or qwen3:32b (q4) per GPU on L40S/A40/A6000/A100/H200; free mode gets 2 (submit.sh); GPU_MEM=80G = A100/H200.
 source "${REPO:?qsub -V exports REPO}/jobs/scc/env.sh"  # spooled copy: no dirname $0
 set -euo pipefail
+cpuok
 read -r mode asker rep < <(sed -n "${SGE_TASK_ID:-1}p" "$1")
 export RUN_LOG=$(dirname "$1")
 source "$REPO/jobs/scc/ollama_up.sh" granite3.3:8b $([ "$asker" = - ] || echo "$asker")
