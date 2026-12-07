@@ -9,3 +9,7 @@ tests
 **/__pycache__
 .vscode
 .claude
+paper
+jobs
+.pytest_cache
+.ruff_cache
