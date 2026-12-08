@@ -15,6 +15,8 @@ train/runs/*/artifacts/
 planning/
 reports/
 
-# local-only: agent instructions and the BU SCC job package (paper-eval-v* tags keep the last tracked copy)
+# local-only: agent instructions and the BU SCC job package, except the study list `make paper-eval` reads (paper-eval-v* tags keep the last tracked copy)
 CLAUDE.md
-jobs/scc/
+jobs/scc/*
+!jobs/scc/studies.txt
+!jobs/scc/expand.sh

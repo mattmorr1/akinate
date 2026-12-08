@@ -1,6 +1,11 @@
 export UV_CACHE_DIR ?= $(TMPDIR)/uv-cache
-.PHONY: pilot corpus label label-b adjudicate theta stack audit articles player mine eval compare guesser infra bundle serve upload \
+.PHONY: data pilot corpus label label-b adjudicate theta stack audit articles player mine eval compare guesser infra bundle serve upload \
 	deploy test lint sast pins paper-eval paper-reduce paper-plots scc-stage scc-submit scc-pull
+
+DATA_URL ?= https://github.com/mattmorr1/akinate/releases/download/data-v1
+data:  ## release inputs (corpus, labels, theta, judge CSV, bundles v4/v6) -> data/, checksum-verified
+	mkdir -p data && cd data && curl -fsSL -O $(DATA_URL)/akinate-data.tar.gz -O $(DATA_URL)/SHA256SUMS && \
+	  shasum -a 256 -c SHA256SUMS && tar -xzf akinate-data.tar.gz -C .. && rm akinate-data.tar.gz SHA256SUMS
 
 pilot:  ## pilot corpus -> data/processed/pilot/, reports/pilot_data_card.md
 	uv run python -m aki.data.pilot

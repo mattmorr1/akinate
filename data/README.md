@@ -1,6 +1,7 @@
 # data/
 
-Everything in here is gitignored except this file. Every artifact can be rebuilt from `configs/` with the `make` targets.
+Everything in here is gitignored except this file. `make data` restores `processed/full/` (without `games/`),
+`interim/{adjudicate,full}/` and `bundles/{v4,v6}/` from the `data-v1` release. The other artifacts are rebuilt with the `make` targets.
 
 | Dir | Contents | Written by | Mutability |
 |---|---|---|---|
