@@ -1,5 +1,0 @@
-# pilot GPU arms (ASKER_STUDY=paper-asker-pilot).
-free qwen3:8b 1
-bank qwen3:8b 1
-free qwen3:32b 1
-agree - 0
