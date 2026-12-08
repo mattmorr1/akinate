@@ -1,5 +1,0 @@
-# Supplementary CPU arms (option B, 2026-12-06): selection-bias check, R2 tempering, leak ladder. SUPPL=1 submit.sh.
-paper-tuneset 5
-paper-temper 5
-paper-temper-shift 5
-paper-leak-ladder 5

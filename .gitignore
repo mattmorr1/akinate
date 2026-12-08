@@ -14,3 +14,7 @@ train/runs/*/artifacts/
 # design docs and generated reports stay local (archive/planning tag has the last tracked copy)
 planning/
 reports/
+
+# local-only: agent instructions and the BU SCC job package (paper-eval-v* tags keep the last tracked copy)
+CLAUDE.md
+jobs/scc/
