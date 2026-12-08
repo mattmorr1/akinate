@@ -125,26 +125,35 @@ def paired(t: pl.DataFrame, alt: str, ours: str = "Full") -> dict:
 
 
 def hero_plot():
-    # engines: paper-canonical (5 x 1,000 games per point); askers: their own runs (n per point in the caption)
-    can = pooled("paper-canonical")
-    series = [(lab, sty, can.filter(pl.col("system") == s)) for s, lab, sty in SYS[:1]]
-    series += [("Akinate, qwen3-only $\\theta$", "c1,thick,dashed", can.filter(pl.col("system") == "qwen-only theta"))]
-    series += [(lab, sty, can.filter(pl.col("system") == s)) for s, lab, sty in SYS[1:]]
-    series += [(lab, sty, pooled(k, kind="guesser").filter(pl.col("system") == s)) for k, s, lab, sty in ASK]
+    # one answer channel per panel, popularity targets: engines read the dense answer table, free askers need the live player
+    can, live, q = pooled("paper-canonical"), pooled("live", kind="guesser"), "Akinate, qwen3-only $\\theta$"
+    ask = {s: (lab, sty, pooled(k, kind="guesser").filter(pl.col("system") == s))
+           for k, s, lab, sty in [*ASK, ("free-qwen3_8b", "LLM asker free (qwen3:8b)", "qwen3:8b asks (free text)", "c6,thick")]}
+    table = [(lab, sty, can.filter(pl.col("system") == s)) for s, lab, sty in SYS[:1]]
+    table += [(q, "c1,thick,dashed", can.filter(pl.col("system") == "qwen-only theta"))]
+    table += [(lab, sty, can.filter(pl.col("system") == s)) for s, lab, sty in SYS[1:]]
+    table += [ask["LLM asker bank (qwen3:8b)"]]
+    lv_sys = [(SYS[0][1], SYS[0][2], live.filter(pl.col("system") == "Full (live player)")),
+              (q, "c1,thick,dashed", live.filter(pl.col("system") == "qwen-only theta (live player)")),
+              ask["LLM asker free (qwen3:8b)"], ask["LLM asker free (qwen3:32b)"]]
     out = [r"\begin{groupplot}[aki, group style={group size=2 by 1, horizontal sep=0.9cm, y descriptions at=edge left},"
            r" width=7.4cm, height=5.6cm, xmin=-0.015, xmax=0.215, ymin=0, ymax=0.88, xtick={0,0.1,0.2},"
            r" xticklabels={0,0.1,0.2}, xlabel={answer noise $\rho$}]"]
-    for i, tg in enumerate(("popularity", "uniform")):
-        out.append(rf"\nextgroupplot[title={{{'Popularity-weighted' if tg == 'popularity' else 'Uniform'} targets}}"
+    only_live = [(lab, sty) for lab, sty, _ in lv_sys if lab not in {t[0] for t in table}]
+    for i, (title, series) in enumerate((("Answer table (bank questions)", table), ("Live player (free-text askers)", lv_sys))):
+        out.append(rf"\nextgroupplot[title={{{title}}}"
                    + (", ylabel={success rate}, legend columns=4, legend to name=heroleg,"
                       r" legend style={/tikz/every even column/.append style={column sep=6pt}}]" if i == 0 else "]"))
         for lab, sty, g in series:
-            lv = [(r, *level(g.filter(pl.col("targets") == tg, pl.col("rho") == r))) for r in RHOS]
+            lv = [(r, *level(g.filter(pl.col("targets") == "popularity", pl.col("rho") == r))) for r in RHOS]
             col = sty.split(",")[0]
             out.append(rf"\addplot[fill={col}, fill opacity=0.13, draw=none, forget plot] coordinates "
                        f"{{{coords([(r, lo) for r, _, lo, _ in lv] + [(r, hi) for r, _, _, hi in lv[::-1]])}}} -- cycle;")
-            out.append(rf"\addplot[{sty}, mark=*, mark size=1.3pt, mark options={{solid}}] coordinates "
+            out.append(rf"\addplot[{sty}, mark=*, mark size=1.3pt, mark options={{solid}}"
+                       + ("" if i == 0 else ", forget plot") + "] coordinates "
                        f"{{{coords([(r, m) for r, m, _, _ in lv])}}};" + (rf" \addlegendentry{{{lab}}}" if i == 0 else ""))
+        out += [rf"\addlegendimage{{{sty}, mark=*, mark size=1.3pt, mark options={{solid}}}} \addlegendentry{{{lab}}}"
+                for lab, sty in only_live] if i == 0 else []
     pgf("plot_hero", "\n".join(out) + "\n\\end{groupplot}")
 
 
