@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Eval runner: tune gamma x tau_guess on the tuning split, then Full, ablations, baselines.
 Arms are paired by common random numbers: answer and category noise are keyed by (response seed, attempt, target)."""
 

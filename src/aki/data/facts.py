@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Fact extraction: full statements (not truthy wdt:) for rank and time precision, then
 the best rank per (entity, pid), preferred else normal, which reproduces truthy semantics with ranks recorded."""
 

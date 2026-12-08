@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Class hierarchy closure: P279 ancestors up to depth 3, pruned of near-universal classes."""
 
 import polars as pl

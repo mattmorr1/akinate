@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Adjudicated labels: a blind judge's CSV (qid, question_key, answer) -> labels_<profile>.parquet, which theta
 reads as one more Dawid-Skene annotator. Keyed by QID so a rebuild cannot reattach a cell to another entity."""
 

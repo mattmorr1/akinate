@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Article-reading LLM player. `make player` answers every applicable cell once into labels_player.parquet so
 evals are pure NumPy; never overridden by Wikidata, since theta's template labels already come from it."""
 

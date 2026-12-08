@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Canonical pins: sha256 of every input a paper number depends on, and the Ollama digests behind
 the labels. `freeze` writes configs/canonical.yaml once; `verify` refuses a dirty tree or any drift before a run."""
 

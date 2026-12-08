@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """LLM asker baselines against the granite player under play()'s budget. bank: picks unasked bank
 questions by id, answered from the same dense player table and keyed noise as the engine, so games pair exactly with
 `make eval`; free: asks anything, answered live. Guesses are matched to corpus labels; an unmatched guess is spent.

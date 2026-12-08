@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Question mining (`make mine`): an LLM proposes questions for look-alike clusters, ranked by in-cluster EIG. Output
 is for human review only; nothing enters the bank until pasted into configs/manual_questions.yaml."""
 

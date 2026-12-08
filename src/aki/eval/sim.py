@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Simulated player: answers from Wikidata + LLM-B, never from the model's LLM labels."""
 
 from typing import Any

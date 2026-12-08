@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Corpus build shared by `make pilot` and `make corpus`: labels -> QIDs -> entities/facts/questions.
 Every label choice is written to <interim_dir>/resolution.csv for review; pin bad picks with {label, qid} in config."""
 

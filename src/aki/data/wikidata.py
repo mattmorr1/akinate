@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Wikidata client: SPARQL and wbsearchentities behind a disk cache whose keys are
 whitespace-normalized and endpoint-free, so reformatting a query or switching to QLever reuses the response."""
 

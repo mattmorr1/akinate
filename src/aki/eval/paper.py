@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Paper reduce: resolve every claim in configs/paper.yaml from pooled replicate runs to exactly one
 value with a target-clustered CI, run the predeclared Holm and TOST families, and write paper/generated/."""
 
@@ -255,4 +256,3 @@ def main(argv: list[str]) -> None:
 
 if __name__ == "__main__":
     main(sys.argv[1:])
-

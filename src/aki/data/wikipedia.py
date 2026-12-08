@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Article text per entity for the player sim: QID -> enwiki title -> plain-text extract.
 Responses cache under the player cache_dir, so player evals rebuild offline; `make articles` warms it."""
 

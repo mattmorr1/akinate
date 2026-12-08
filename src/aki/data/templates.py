@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Template engine: facts + templates.yaml -> question rows. Thresholds are rounded to
 human-friendly values before anything else uses them, so question text and labeling logic agree."""
 

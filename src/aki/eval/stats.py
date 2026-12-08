@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Paired statistics for eval games: target-clustered bootstrap CIs, sign-flip p values, exact
 McNemar, TOST equivalence, Holm. Pooling replicates = concatenating games: a target keeps all its seeds and attempts.
 `python -m aki.eval.stats RUN_A RUN_B` compares two runs game by game from their traces (A2-style sim changes)."""

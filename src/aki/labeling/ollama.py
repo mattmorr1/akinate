@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Ollama chat client: JSON-schema-constrained answers, disk-cached per (model digest, prompt)."""
 
 import json

@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Parquet contracts. Changing one means bumping SCHEMA_VERSION."""
 
 import hashlib

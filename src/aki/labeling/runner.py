@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Labeling runner: `python -m aki.labeling.runner <profile>` -> labels_<profile>.parquet.
 One call per (entity, chunk of <= batch applicable questions); missing answers get one retry with only those keys."""
 

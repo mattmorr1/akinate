@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Offline label audit (`make audit`, no LLM or network): accuracy of each label source against Wikidata and
 well-posedness of each question -> reports/label_audit.md plus a per-question table."""
 

@@ -1,3 +1,4 @@
+# AI was used to assist with code generation in this package.
 """Full corpus build: `make corpus`. People and places come from ranked QLever scans,
 things from searching the concept list; everything downstream is shared with the pilot (pilot.build)."""
 
