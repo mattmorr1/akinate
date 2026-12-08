@@ -1,7 +1,9 @@
 \begin{abstract}
-LLMs know enough about famous entities to play twenty questions, yet they play it poorly.
-We test whether the failure lies in knowledge or in search by separating the two: LLMs only fill a table of \emph{yes}-probabilities for 282 questions about each of 1{,}585 Wikidata entities, and a Bayesian engine tracks a posterior over the entities and asks the question of maximal expected information gain.
-On paired games against a simulated player, the engine built from qwen3:8b's labels wins \BenchBankQwenOnlyTen\% of the games in which qwen3:8b, asking from the same question bank, wins \BenchBankLLMTen\%.
-With three averaged labelers the engine wins \FullPop\% at 10\% answer noise; answered by the same live player as a 4$\times$ larger LLM asker writing its own questions, it keeps \keep{\LiveFullTwenty}{\LiveFullZero}\% of its noise-free success at 20\% noise, against \keep{\BenchBigLLMTwenty}{\BenchBigLLMZero}\% for the asker.
-Paired ablations over five replicates show that soft belief updating (\PrimVsElim{} points over elimination) and the knowledge base (+\absv{\QwenOnly} for three labelers over one, \PrimVsDS{} for averaging over Dawid--Skene) matter more than the question-selection rule under the default budget (\PrimVsHalfSplit{} for EIG over half-splitting, \CapTwentyEIGVsHalf{} under a strict 20-question cap).
+We present Akinate, an engine for twenty-questions-style games that identifies one of 1{,}585 popular people, places and things by separating knowledge from inference.
+Knowledge is a table of \emph{yes} probabilities for 282 questions, built from Wikidata facts and the averaged labels of three small LLMs.
+Inference is a Bayesian engine that updates its belief softly, so a wrong answer never eliminates the target, and asks the most informative question each turn.
+A hedged, noisy answer carries at most 0.51 bits, so identifying one of 1{,}585 equally likely entities for certain takes at least 21 answers, one more than the classic game allows.
+Against a simulated player that reads each target's Wikipedia article, Akinate wins \FullPopZero\% of games with exact answers and \FullPop\% with 10\% noise within 30 to 40 questions, and \dif{\FullPop}{\TmaxThirtyVsTwenty}\% with a base budget of 20.
+On the same games, qwen3:8b asking from the same questions wins \BenchBankLLMTen\%, while an engine built from its labels alone wins \BenchBankQwenOnlyTen\%, and Akinate beats the four-times-larger qwen3:32b writing its own questions by \absv{\OursLiveVsBigLLMTen} points.
+Most of the gain comes from soft updating and from combining several labelers, more than from question choice.
 \end{abstract}

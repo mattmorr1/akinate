@@ -1,26 +1,39 @@
 \section{Evaluation}\label{sec:protocol}
 
 \paragraph{Model roles.}
-Each LLM has one role: three 8--9B open models from different families label $\theta$ (\autoref{sec:theta}); granite3.3:8b, from a fourth family, plays the player, so that the evaluator shares no model with the labels; and qwen3, the family of one labeler, plays the asker, so that the asker and an engine built on its labels share one knowledge source.
+LLMs play many roles in our evaluation process. Firstly, three 8--9B open models from different families label $\theta$ (\autoref{sec:theta}). Secondly, granite3.3:8b, plays the simulated player, so that the evaluator shares no model with the labels. Thirdly, qwen3, plays the asker, so that the asker and an engine built on its labels share one knowledge source.
 
 \paragraph{Simulated player.}
-The player reads the first 8{,}000 characters of the target's English Wikipedia article and answers each question. Numeric threshold questions that Wikidata decides are answered from the Wikidata fact, because an 8B model is unreliable at threshold arithmetic; this is the one source the player shares with $\theta$, and it favors systems that hold Wikidata facts (\autoref{sec:limits} bounds the effect). The player names the correct category with probability 0.9.
+The player reads the first 8{,}000 characters of the target's English Wikipedia article and answers each question. Numeric threshold questions that Wikidata decides are answered from the Wikidata fact, because an 8B model is unreliable at threshold arithmetic, this is the one source the player shares with $\theta$, and it favors systems that hold Wikidata facts (\autoref{sec:limits} bounds the effect).
 
 \paragraph{Games.}
-Entities are split once, stratified by category, into 476 tuning and 1{,}109 test entities.
-Each condition plays five replicates of 1{,}000 test games with their own seeds, pooled to 5{,}000 games.
-Targets are drawn in proportion to popularity (sitelinks$^{0.7}$, the default, since people more often think of famous entities) or uniformly (5{,}545 games, each test entity once per replicate).
-As a stress test for human error, each answer is replaced by a uniformly random option with probability $\rho\in\{0,0.1,0.2\}$, plus 0.1 on numeric questions; $\rho=0.1$ is the default.
-Noise draws are keyed by (game, question), so systems that ask the same question in the same game hear the same answer.
-Only $\gamma\in\{0,0.7\}$ and $\tg\in\{0.8,0.9,0.95\}$ were tuned, on tuning entities; the lowest threshold won, and success varied only from \TuneGridMin\% to \TuneGridMax\% over the grid.
-Every system is evaluated at one pinned prototype, the served bundle: each run checks that its $\theta$, excluded questions, answer model, prior and tuned knobs equal the bundle's, and every reported number is regenerated from those runs by one script.
+Entities are split once into 476 tuning and 1{,}109 test entities.
+Each condition plays five seeded replicates of 1{,}000 test games, pooled to 5{,}000.
+Targets are drawn in proportion to sitelinks$^{0.7}$ (the default, since people more often think of famous entities) or uniformly (5{,}545 games, each test entity once per replicate).
+To simulate human error, each answer is replaced by a uniformly random option with probability $\rho\in\{0,0.1,0.2\}$ (default 0.1), plus 0.1 on numeric questions.
+Noise is keyed by (game, question), so systems that ask the same question in the same game hear the same answer.
+Only $\gamma\in\{0,0.7\}$ and $\tg\in\{0.8,0.9,0.95\}$ were tuned, on tuning entities. The lowest threshold won the tie at $\gamma=0.7$, and success varied only from \TuneGridMin\% to \TuneGridMax\% across the grid (\autoref{tab:tune}).
+\begin{table}[t]
+\centering\footnotesize
+\caption{Tuning grid: success (\%) on the 476 tuning entities, popularity targets, $\rho=0.1$, 1{,}000 games per cell.}
+\label{tab:tune}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& $\tg=0.8$ & 0.9 & 0.95\\
+\midrule
+$\gamma=0$ (uniform prior) & \TuneUniEight & \TuneUniNine & \TuneUniNinetyFive\\
+$\gamma=0.7$ & \textbf{\TunePopEight} & \TunePopNine & \TunePopNinetyFive\\
+\bottomrule
+\end{tabular}
+\end{table}
+Every system runs against one pinned bundle, the served prototype. Each run verifies that its $\theta$, excluded questions, answer model, prior and tuned knobs match the bundle, and one script regenerates every reported number from those runs.
 
 \paragraph{LLM askers.}
-qwen3 plays the asker at temperature 0 against the same player, targets and noise, in two modes: \emph{bank}, choosing each question from our 282, and \emph{free}, writing its own. The asker sees the full transcript, may guess at any turn, and plays under the engine's budget (30 questions, +5 per rejected guess, 3 guesses). We run qwen3:8b in bank mode, matched to an engine whose $\theta$ uses only qwen3:8b's labels (and Wikidata facts), and the 4$\times$ larger qwen3:32b in free mode; each point pools five replicates of 200 games (qwen3:32b: three). The bank asker and the engines read the player's precomputed answers to the bank; the free-text asker hears the live player, whose answers agree exactly with the precomputed ones on \LiveDenseExact\% of cells. For a like-for-like free-mode comparison we also replay the engines on the free games' targets with the live player and the same keyed slips.
+qwen3 plays the asker at temperature 0, with thinking mode off and at most 512 output tokens per move, against the same player, targets and noise, in two modes. In \emph{bank} mode it picks each question from our 282, and in \emph{free} mode it writes its own. It sees the full transcript, may guess on any turn, and has the engine's budget of 30 questions, 5 more per rejected guess and 3 guesses. qwen3:8b plays in bank mode against an engine whose $\theta$ uses only qwen3:8b's labels and Wikidata facts, and the 4$\times$ larger qwen3:32b plays in free mode. Each point pools five replicates of 200 games (three for qwen3:32b). The engines and the bank asker read the player's precomputed answers to the bank. The free asker queries the live player, which matches the precomputed answers on \LiveDenseExact\% of cells. For a like-for-like free-mode comparison we also replay the engines on the free games' targets with the live player and the same keyed noise.
 
 \paragraph{Statistics.}
 Success is the fraction of games won within three guesses.
-Intervals are 95\% bootstraps that resample target entities with all their games (10{,}000 draws) \citep{efron1979}, since games on a popular target recur; for the full system at $\rho=0.1$ this gives \ci{\FullPopLo}{\FullPopHi}.
-A difference between two systems is computed game by game on identical targets and answers, with $p$ values from flipping the sign of each target's summed difference; pairing makes these intervals far narrower than an unpaired comparison.
-Five contrasts were declared primary and are Holm-corrected \citep{holm1979}: the full system against the previously served table (qwen3 labels combined by Dawid--Skene, 43 questions pruned), Elimination, Half-split and Dawid--Skene, and the qwen3-only engine against qwen3:8b in bank mode. The last was first registered in free mode and moved to bank mode, where asker and engine share the question bank, after a 20-game pilot and before any full asker run.
+Intervals are 95\% bootstraps over target entities, each resampled with all its games (10{,}000 draws) \citep{efron1979}, since popular targets recur. For the full system at $\rho=0.1$ the interval is \ci{\FullPopLo}{\FullPopHi}.
+Differences between systems are paired game by game on identical targets and answers, with $p$ values from flipping the sign of each target's summed difference. Pairing makes these intervals far narrower than unpaired ones.
+Five primary contrasts are Holm-corrected \citep{holm1979}. Four compare the full system against (i) the previously served table (qwen3 labels combined by Dawid--Skene, 43 questions pruned), (ii) Elimination, (iii) Half-split and (iv) Dawid--Skene. The fifth, (v), compares the qwen3-only engine against qwen3:8b in bank mode. It was registered in free mode and moved to bank mode, where asker and engine share the question bank, after a 20-game pilot and before any full asker run.
 Choices expected to be neutral are tested for equivalence within $\pm2$ points (TOST on the 90\% interval).

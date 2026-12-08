@@ -87,6 +87,12 @@ claims:
               Prior: B2 prior only, Elim: B3 hard elimination, Half: B4 half-split question}
   - {grid: BenchTurns, run: asker_free, targets: popularity, rhos: [0.0, 0.1, 0.2], metric: questions_all, unit: num,
      systems: {LLM: LLM asker free (qwen3:8b), Ours: Full, Random: B0 random question, Half: B4 half-split question}}
+  - {grid: BankTurns, run: asker_bank, targets: popularity, rhos: [0.0, 0.1, 0.2], metric: questions_all, unit: num,
+     systems: {LLM: LLM asker bank (qwen3:8b), QwenOnly: qwen-only theta}}
+  - {grid: BigTurns, run: asker_free_32b, targets: popularity, rhos: [0.0, 0.1, 0.2], metric: questions_all, unit: num,
+     optional: true, systems: {LLM: LLM asker free (qwen3:32b)}}
+  - {grid: LiveTurns, run: live, targets: popularity, rhos: [0.0, 0.1, 0.2], metric: questions_all, unit: num,
+     systems: {Full: Full (live player), Qwen: qwen-only theta (live player)}}
   # Benchmark grid (free mode, popularity targets): LLM vs LLM player, and ours vs the same player, at rho 0 / .1 / .2
   - {id: C01a, macro: LLMFreeZero, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.0}
   - {id: C01b, macro: LLMFreePop, run: asker_free, system: LLM asker free (qwen3:8b), targets: popularity, rho: 0.1, paper: 0.05}
@@ -127,6 +133,13 @@ claims:
   - {id: C29c, macro: CatThing, run: canonical, system: Full, targets: popularity, rho: 0.1, category: thing, paper: 0.704}
   - {id: C12a, macro: TuneGridMin, run: tune, path: "tuning.*.success", agg: min, paper: 0.733}
   - {id: C12b, macro: TuneGridMax, run: tune, path: "tuning.*.success", agg: max, paper: 0.750}
+  # tab:tune cells, in the order the tune run writes them: gamma 0 then 0.7, tau 0.8 / 0.9 / 0.95
+  - {id: C12c, macro: TuneUniEight, run: tune, path: "tuning.0.success", paper: 0.737}
+  - {id: C12d, macro: TuneUniNine, run: tune, path: "tuning.1.success", paper: 0.733}
+  - {id: C12e, macro: TuneUniNinetyFive, run: tune, path: "tuning.2.success", paper: 0.736}
+  - {id: C12f, macro: TunePopEight, run: tune, path: "tuning.3.success", paper: 0.75}
+  - {id: C12g, macro: TunePopNine, run: tune, path: "tuning.4.success", paper: 0.75}
+  - {id: C12h, macro: TunePopNinetyFive, run: tune, path: "tuning.5.success", paper: 0.749}
   # Label quality (tab:labelq): deterministic in pinned theta and labels; written by the supplementary runs' code
   - {id: LQa, macro: LabelLogloss, run: tuneset, path: label_quality.truth.Full.logloss, unit: d3, paper: 0.475}
   - {id: LQb, macro: LabelAUC, run: tuneset, path: label_quality.truth.Full.auc, unit: d3, paper: 0.864}

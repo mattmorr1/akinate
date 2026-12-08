@@ -1,25 +1,36 @@
 \section{Introduction}\label{sec:intro}
+Twenty questions is a game in which one player thinks of an entity and answers yes/no questions about it, while the other player asks those questions to identify it. In our version, we add the ability to hedge with \textsc{probably}, \textsc{unknown} or \textsc{probably not}.
+Hedged answers and player mistakes also change the arithmetic of the game. Under our answer model no question yields more than 0.51 bits, so a uniformly drawn target needs at least 21 answers to identify for certain (\autoref{sec:engine}), one more than the classic game allows.
+A good asker needs two things. The first is \emph{knowledge} of how each candidate would answer each question. The second is \emph{inference}, which tracks how well every candidate explains the answers so far, despite a player's mistakes, and uses that belief to choose the next question and to decide when the evidence suffices to guess.
+Having been trained on large text corpora, LLMs have much of the knowledge, but prompted as askers they combine answers poorly.
+Against our simulated player, qwen3:8b writing its own questions learned that the target was a historical figure, not a scientist, and ``a key figure in a major technological advancement''. It then guessed Alan Turing, Grace Hopper and Tim Berners-Lee, all three scientists, and lost. The target was Bill Gates.
+Across 1{,}000 such games with 10\% noise it wins \LLMFreePop\%, and \BenchBankLLMTen\% when it chooses from our 282 questions, while the same questions asked at random, with answers combined by Bayes' rule, win \RandomPop\%. \citet{zhang2024twenty} and \citet{bertolazzi2023} likewise find that LLMs plan poorly when they must both ask and deduce.
 
-In twenty questions, one player thinks of an entity and the other identifies it with yes/no questions.
-An LLM looks like a natural asker: it has absorbed facts about most famous entities and writes fluent questions.
-In our games it fails. qwen3:8b asks one-attribute questions (``Is the person a scientist? An actor? A musician?'') and then guesses the most famous member of a broad class; for Bill Gates, after ``a key figure in a major technological advancement? yes'', it guessed Alan Turing, Grace Hopper and Tim Berners-Lee, and lost.
-\citet{zhang2024twenty} and \citet{bertolazzi2023} report similar weaknesses in larger models.
-The model knows that Bill Gates founded a software company; what it lacks is \emph{search}: tracking how well each of 1{,}585 candidates explains a noisy answer history, choosing the question that best separates them, and deciding when the evidence suffices to guess.
+We present \textbf{Akinate}, an engine for twenty-questions-style games that separates the \emph{knowledge} component from \emph{inference}. \emph{Knowledge} is a matrix of \emph{yes} probabilities for each (entity, question) pair, built from Wikidata facts and LLM labels.  
+\emph{Inference} is the Bayesian component. It maintains a posterior over all entities, updates it after each answer, and asks the question with the greatest expected information gain (EIG). The engine is robust to noise and can recover from incorrect answers without eliminating the target entity. 
+We evaluate Akinate on paired games, between an LLM asker and the engine, against a simulated player built on granite3.3:8b, a model independent of the LLMs used to label our knowledge base. 
+\\
 
-We test this diagnosis by \textbf{separating knowledge from search}.
-LLMs answer only what they are good at, one factual question about one named entity, and the answers are compiled once into a table $\theta$ of \emph{yes}-probabilities.
-A Bayesian engine does the search: it updates a posterior over entities after each answer and asks the question with the largest expected information gain (EIG) \citep{lindley1956,mackay1992}.
-The resulting system, Akinate, covers 1{,}585 popular Wikidata entities and 282 questions.
-We evaluate it against a simulated player on paired games, in which every system hears identical answers, and ask three questions:
+In our project, we seek to answer three questions:
 \begin{description}[font=\normalfont\bfseries,style=unboxed,leftmargin=1em]
-\item[RQ1 (search vs.\ LLM asker).] Does Bayesian search over an LLM's labels identify the target more often than the same LLM acting as asker, and how does each degrade as answer noise rises from 0 to 20\%?
-\item[RQ2 (engine).] How many points of success do soft updating, EIG question selection, the prior and the question budget each contribute, and when the engine fails, is the target ranked low, or ranked high but below the guess threshold?
-\item[RQ3 (knowledge base).] How does success depend on the number of LLM labelers and on the rule that combines their answers into $\theta$?
+\item[1. Research Question 1: Inference vs.\ LLM asker.] Does Bayesian inference over an LLM's labels beat the same LLM as asker, and how does each degrade as noise rises from 0 to 20\%?
+\item[2. Research Question 2: Engine.] How much do soft updating, EIG, the prior and the budget each contribute, and why does the engine fail when it does?
+\item[3. Research Question 3: Knowledge base.] How do the number of labelers and the rule that combines them affect success?
 \end{description}
 
 \paragraph{Contributions.}
 \begin{enumerate}
-\item \textbf{Search, not knowledge, limits small LLM askers.} An engine built from qwen3:8b's labels beats qwen3:8b asking from the same bank by \absv{\PrimVsLLM} points, and the full engine retains a larger share of its success under noise than a 4$\times$ larger free-text asker (\autoref{sec:rq1}).
-\item \textbf{A paired ablation that ranks the components.} Soft updating (\PrimVsElim{} points) and the knowledge base (+\absv{\QwenOnly} for three labelers, \PrimVsDS{} for averaging) outweigh the question rule (\PrimVsHalfSplit), and the three fitted components we tried, each fit to a proxy target, lost to unfitted ones at the default noise (\autoref{sec:rq2}, \autoref{sec:rq3}).
-\item \textbf{Confidence, not ranking, is the bottleneck.} By question 20 the median target is the runner-up, yet only \FullAtTwenty\% of games are won by then; probability mass shared with look-alike entities keeps the engine below its guess threshold (\autoref{sec:rq2}).
+\item \textbf{A noise-robust engine.} Akinate wins \FullPopZero\% of games with exact answers, \FullPop\% at 10\% noise and \FullPopTwenty\% at 20\%, and \FullUni\% at 10\% when every entity is equally likely (\autoref{sec:method}, \autoref{sec:results}).
+\item \textbf{Evidence that prompted LLMs combine answers poorly.} On the same games at 10\% noise, qwen3:8b asking from our 282 questions wins \BenchBankLLMTen\%, while an engine built from its labels alone wins \BenchBankQwenOnlyTen\%. Answered live by the same player, Akinate beats the 4$\times$ larger qwen3:32b writing free-text questions by \absv{\OursLiveVsBigLLMTen} points (\autoref{sec:rq1}).
+\item \textbf{A paired ablation.} At the default budget, soft updating (\absv{\PrimVsElim} points), three labelers over one (\absv{\QwenOnly}) and averaging over Dawid--Skene (\absv{\PrimVsDS}) matter more than EIG (\absv{\PrimVsHalfSplit}), whose lead grows to \absv{\CapTwentyEIGVsHalf} under a strict 20-question cap. Every fitted component we tried, each fit to a proxy for the player, lost to its unfitted counterpart at 10\% noise (\autoref{sec:rq2}, \autoref{sec:rq3}).
 \end{enumerate}
+
+\paragraph{Scope relative to our proposal.}
+Our proposal also planned Thompson-sampled question choice, a sentence-embedding model for unlabeled cells, on-demand question synthesis with numeric thresholds at the posterior median, human labels from AllenAI Twenty Questions and the McRae feature norms, LLM labels calibrated against human answers, and success within 20 questions as the headline metric.
+After a 100-entity pilot we cut these, and kept each on a list with a condition for adding it back. None of the conditions were met.
+The embedding model was to fill cells no source labeled, but the three LLMs labeled every applicable cell.
+Thompson sampling pays off only when $\theta$ is learned from played games, and collecting enough human games was infeasible in our timeline, so we evaluated with simulated players. 
+The pilot showed that things have almost no Wikidata facts, so LLM labels carry them either way, and we calibrated against Wikidata instead of human norms. All three fitted components we did build, Dawid--Skene, the calibrated map and an EM-fitted answer model, lost to unfitted ones at realistic noise (\autoref{sec:rq3}), which argues against fitting more components to proxies.
+For synthesis we built an LLM miner that proposes questions for clusters of look-alike entities. It produced 227 candidates, which we did not review in time to evaluate, so the bank stays fixed at 282 questions with thresholds at corpus quantiles.
+The budget grew from 20 to 30 questions because a uniformly drawn target needs about 21 answers at 0.51 bits each (\autoref{sec:engine}). We still report the 20-question budget, where Akinate wins \dif{\FullPop}{\TmaxThirtyVsTwenty}\% (\autoref{tab:full}).
+The planned Streamlit demo was built and then transitioned to a web app that serves the same pinned bundle we evaluate, available at \url{https://akinate.mattmorr.com}. The effort saved went into the LLM-asker comparison, the study of how to combine labelers, paired statistics and the simulator-overlap analysis.

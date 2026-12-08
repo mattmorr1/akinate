@@ -1,24 +1,34 @@
 \section{Discussion}\label{sec:discussion}
 
-\paragraph{Ask LLMs for knowledge; leave search to probability.}
-As a labeler, qwen3:8b answers one narrow question about one named entity, and its labels alone support an engine that wins \BenchBankQwenOnlyTen\% of the games in which it wins \BenchBankLLMTen\% as the asker.
-As an asker, it must also hold a belief over 1{,}585 candidates, revise it after noisy answers and decide when to guess; it does none of these reliably, and a 4$\times$ larger model writing its own questions narrows the gap without closing it.
-For identification over a closed candidate set, our results favor compiling per-item LLM answers into an explicit model and searching it exactly over letting the LLM search.
+\paragraph{Ask LLMs for knowledge, leave inference to probability.}
+As a labeler, qwen3:8b answers one question about one named entity at a time. An engine built from its labels alone wins \BenchBankQwenOnlyTen\% of games, against \BenchBankLLMTen\% for qwen3:8b as the asker on the same games.
+As an asker it must also hold a belief over 1{,}585 candidates, revise it after noisy answers and decide when to guess, and at temperature 0 it does none of these reliably. Writing its own questions, qwen3:32b narrows the gap but does not close it.
+For identification over a closed candidate set, our results favor compiling per-entity LLM answers into an explicit model with exact inference over prompting an LLM to track the answers. Askers with explicit search \citep{hu2024uot} remain untested.
 
 \paragraph{Get the update and the labels right first.}
-Soft updating and the knowledge base account for most of the performance; EIG over a one-line half-split rule adds \absv{\PrimVsHalfSplit} points, and matters most when the question budget is strict.
-At the default noise, the three fitted alternatives (Dawid--Skene, the calibrated map and the EM-fitted answer model) all lost to unfitted counterparts; each was fit to a proxy, binary truth, closed-world facts or one simulator's answer style, rather than to a player's graded belief.
-With only proxies to fit, simple unfitted components were the safer default.
+Soft updating and the knowledge base account for most of the performance. EIG adds only \absv{\PrimVsHalfSplit} points over a one-line half-split rule, mostly under a strict question budget.
+At $\rho=0.1$ all three fitted components lost to their unfitted counterparts. Each was fit to a stand-in for a player's graded belief. Dawid--Skene was fit to binary truth, the calibrated map to closed-world Wikidata facts and the EM-fitted answer model to one simulator's answer style.
+Two of these losses come with caveats. The calibrated map assumes the closed-world reading of Wikidata that $\theta$ rejects, so it loses partly by construction. The EM-fitted answer model wins when answers are exact.
+Given only these proxies, unfitted components are the safer default at realistic noise, though a component fit to human answers could still beat them.
 
 \section{Limitations}\label{sec:limits}
-\begin{itemize}
-\item \textbf{Simulated players only.} The player is an LLM reading Wikipedia, with uniform noise as a stand-in for human error and numeric questions answered from Wikidata; a player that also answers numeric questions from the article, without Wikidata, lowers success by \absv{\ArticleOnly} points \ci{\absv{\ArticleOnlyHi}}{\absv{\ArticleOnlyLo}} at $\rho=0$, larger than any ablation, and part of this is the shared-source advantage noted in \autoref{sec:protocol}. Absolute success rates describe this simulator and even how it is queried: the same player answering one question at a time costs the engine \absv{\LiveChannelTen} points against its dense answer table (\autoref{sec:rq1}). The ranking of components, measured with the channel held fixed, is the more transferable result.
-\item \textbf{Limited askers.} The askers are one family at 8B and 32B, at temperature 0 with one prompt, and the two differ in mode as well as size; the comparison does not bound frontier models or LLM askers with explicit search \citep{hu2024uot}.
-\item \textbf{Modeling shortcuts.} The corpus holds 1{,}585 popular entities, and \autoref{eq:update} treats answers as independent given the entity, although sibling threshold questions (born before 1900, 1920, \dots) depend on one fact.
-\end{itemize}
+
+\paragraph{Simulated players only.} The player is an LLM reading Wikipedia, human error is modeled as uniform noise, and numeric questions are answered from Wikidata. Answering numeric questions from the article instead lowers success by \absv{\ArticleOnly} points \ci{\absv{\ArticleOnlyHi}}{\absv{\ArticleOnlyLo}} at $\rho=0$, more than any ablation, and part of this is the shared-source advantage (\autoref{sec:protocol}). Absolute success rates are specific to this simulator and even to how it is queried. Querying the same player one question at a time, instead of reading its dense answer table, costs the engine \absv{\LiveChannelTen} points (\autoref{sec:rq1}). The component ranking, measured with the channel fixed, is the more transferable result.
+
+\paragraph{Limited askers.} Both askers are qwen3 (8B and 32B) at temperature 0 with one prompt, and they differ in mode as well as size. The comparison says nothing about frontier models, askers given the candidate list or a scratchpad, or LLM askers with explicit search \citep{hu2024uot}. The primary asker contrast moved from free to bank mode after a pilot, before any full asker run (\autoref{sec:protocol}).
+
+\paragraph{Why twenty-one, not twenty.} The default budget is 30 questions plus 5 per rejected guess, at most 40. The hand-set answer model caps each answer at 0.51 bits, so a uniformly drawn target needs at least about 21 answers (\autoref{sec:engine}). With a base budget of 20 the engine still wins \dif{\FullPop}{\TmaxThirtyVsTwenty}\% (\autoref{tab:full}). Under a strict cap of 20 with no extension, EIG beats half-splitting by \absv{\CapTwentyEIGVsHalf} points.
+
+\paragraph{Modeling shortcuts.} The corpus holds only 1{,}585 popular entities, and \autoref{eq:update} treats answers as independent given the entity, although sibling threshold questions (born before 1900, 1920, \dots) depend on one fact.
 
 \section{Conclusion}\label{sec:conclusion}
-The 8B and 32B LLMs we tested fail at twenty questions mainly because of how they search, not what they know.
-Built only from qwen3:8b's labels, a greedy Bayesian engine wins \BenchBankQwenOnlyTen\% of the games in which qwen3:8b as the asker wins \BenchBankLLMTen\%; with three averaged labelers it wins \FullPop\% at 10\% answer noise and retains a larger share of its success under noise than a 4$\times$ larger LLM asker.
-Most of that performance comes from two simple choices, updating beliefs softly and averaging several cheap labelers, rather than from the question-selection rule or any fitted component.
-Because the engine ranks the target near the top long before it is confident, the next gains lie in questions that separate look-alike entities, and the next test is human players on the same paired protocol.
+A small LLM knows enough to play twenty questions well but cannot use that knowledge as an asker.
+Asking from our 282 questions, qwen3:8b wins \BenchBankLLMTen\% of games. A greedy Bayesian engine built from its labels and Wikidata facts wins \BenchBankQwenOnlyTen\% of the same games.
+Averaging three such labelers raises success to \FullPop\% at 10\% answer noise, and against the same live player the engine beats the 4$\times$ larger qwen3:32b by \absv{\OursLiveVsBigLLMTen} points.
+The lesson for builders is to use the LLM where it is reliable, as a source of per-item answers, and to keep belief tracking in an explicit probabilistic model.
+Inside that model, simple choices win. Soft updating and plain label averaging carry most of the performance, expected information gain adds \absv{\PrimVsHalfSplit} points over half-splitting, and every fitted alternative we tried did worse at realistic noise.
+The engine's remaining weakness is late commitment. After 20 answers the median target ranks second, yet only \FullAtTwenty\% of games are won by then.
+Two lessons carry beyond this system. Piloting on 100 entities before building the full design showed which planned components our data could support, so we cut the rest early. Where we did fit components to stand-in data, the simple unfitted versions won, so a fitted component should wait for data from the people it is meant to model.
+Questions written to separate look-alike entities should close that gap, and games with human players on the same paired protocol will show how far these simulated results carry over.
+
+\paragraph{A note on AI usage} We used Claude throughout the project to label the most contested cells, aggregate data and edit the paper, orchestrate evaluation protocol and create the LLM harness. All of the design componentry was designed and implemented by the authors, and all of the writing was done by the authors.

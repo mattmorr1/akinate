@@ -1308,6 +1308,279 @@
   ],
   "games": 1000
  },
+ "BankTurns-LLM-0": {
+  "run": "asker_bank",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BankTurns-LLM-0",
+  "macro": "BankTurnsLLMZero",
+  "rho": 0.0,
+  "cell_of": "BankTurns",
+  "system": "LLM asker bank (qwen3:8b)",
+  "kind": "value",
+  "value": 21.827,
+  "ci": [
+   21.22366325410658,
+   22.47801263576428
+  ],
+  "games": 1000
+ },
+ "BankTurns-LLM-0.1": {
+  "run": "asker_bank",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BankTurns-LLM-0.1",
+  "macro": "BankTurnsLLMTen",
+  "rho": 0.1,
+  "cell_of": "BankTurns",
+  "system": "LLM asker bank (qwen3:8b)",
+  "kind": "value",
+  "value": 21.69,
+  "ci": [
+   21.143252669625323,
+   22.258435700359506
+  ],
+  "games": 1000
+ },
+ "BankTurns-LLM-0.2": {
+  "run": "asker_bank",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BankTurns-LLM-0.2",
+  "macro": "BankTurnsLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "BankTurns",
+  "system": "LLM asker bank (qwen3:8b)",
+  "kind": "value",
+  "value": 21.116,
+  "ci": [
+   20.594374629666206,
+   21.64896946030971
+  ],
+  "games": 1000
+ },
+ "BankTurns-QwenOnly-0": {
+  "run": "asker_bank",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BankTurns-QwenOnly-0",
+  "macro": "BankTurnsQwenOnlyZero",
+  "rho": 0.0,
+  "cell_of": "BankTurns",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 27.793,
+  "ci": [
+   26.814787581699346,
+   28.77926552684033
+  ],
+  "games": 1000
+ },
+ "BankTurns-QwenOnly-0.1": {
+  "run": "asker_bank",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BankTurns-QwenOnly-0.1",
+  "macro": "BankTurnsQwenOnlyTen",
+  "rho": 0.1,
+  "cell_of": "BankTurns",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 30.354,
+  "ci": [
+   29.482445574386805,
+   31.214243950547708
+  ],
+  "games": 1000
+ },
+ "BankTurns-QwenOnly-0.2": {
+  "run": "asker_bank",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "BankTurns-QwenOnly-0.2",
+  "macro": "BankTurnsQwenOnlyTwenty",
+  "rho": 0.2,
+  "cell_of": "BankTurns",
+  "system": "qwen-only theta",
+  "kind": "value",
+  "value": 32.368,
+  "ci": [
+   31.61553406603768,
+   33.114229292238086
+  ],
+  "games": 1000
+ },
+ "BigTurns-LLM-0": {
+  "run": "asker_free_32b",
+  "targets": 446,
+  "metric": "questions_all",
+  "unit": "num",
+  "optional": true,
+  "id": "BigTurns-LLM-0",
+  "macro": "BigTurnsLLMZero",
+  "rho": 0.0,
+  "cell_of": "BigTurns",
+  "system": "LLM asker free (qwen3:32b)",
+  "kind": "value",
+  "value": 31.871666666666666,
+  "ci": [
+   30.826297705310534,
+   32.904386746410374
+  ],
+  "games": 600
+ },
+ "BigTurns-LLM-0.1": {
+  "run": "asker_free_32b",
+  "targets": 446,
+  "metric": "questions_all",
+  "unit": "num",
+  "optional": true,
+  "id": "BigTurns-LLM-0.1",
+  "macro": "BigTurnsLLMTen",
+  "rho": 0.1,
+  "cell_of": "BigTurns",
+  "system": "LLM asker free (qwen3:32b)",
+  "kind": "value",
+  "value": 34.04666666666667,
+  "ci": [
+   33.19346189274411,
+   34.88358467170524
+  ],
+  "games": 600
+ },
+ "BigTurns-LLM-0.2": {
+  "run": "asker_free_32b",
+  "targets": 446,
+  "metric": "questions_all",
+  "unit": "num",
+  "optional": true,
+  "id": "BigTurns-LLM-0.2",
+  "macro": "BigTurnsLLMTwenty",
+  "rho": 0.2,
+  "cell_of": "BigTurns",
+  "system": "LLM asker free (qwen3:32b)",
+  "kind": "value",
+  "value": 35.235,
+  "ci": [
+   34.51774640610777,
+   35.93476556333211
+  ],
+  "games": 600
+ },
+ "LiveTurns-Full-0": {
+  "run": "live",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "LiveTurns-Full-0",
+  "macro": "LiveTurnsFullZero",
+  "rho": 0.0,
+  "cell_of": "LiveTurns",
+  "system": "Full (live player)",
+  "kind": "value",
+  "value": 32.566,
+  "ci": [
+   31.777757976917854,
+   33.33138951835271
+  ],
+  "games": 1000
+ },
+ "LiveTurns-Full-0.1": {
+  "run": "live",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "LiveTurns-Full-0.1",
+  "macro": "LiveTurnsFullTen",
+  "rho": 0.1,
+  "cell_of": "LiveTurns",
+  "system": "Full (live player)",
+  "kind": "value",
+  "value": 34.198,
+  "ci": [
+   33.536979384695655,
+   34.84670402678965
+  ],
+  "games": 1000
+ },
+ "LiveTurns-Full-0.2": {
+  "run": "live",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "LiveTurns-Full-0.2",
+  "macro": "LiveTurnsFullTwenty",
+  "rho": 0.2,
+  "cell_of": "LiveTurns",
+  "system": "Full (live player)",
+  "kind": "value",
+  "value": 35.615,
+  "ci": [
+   35.10086310077159,
+   36.11237811910254
+  ],
+  "games": 1000
+ },
+ "LiveTurns-Qwen-0": {
+  "run": "live",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "LiveTurns-Qwen-0",
+  "macro": "LiveTurnsQwenZero",
+  "rho": 0.0,
+  "cell_of": "LiveTurns",
+  "system": "qwen-only theta (live player)",
+  "kind": "value",
+  "value": 32.378,
+  "ci": [
+   31.54626401252885,
+   33.18860885585564
+  ],
+  "games": 1000
+ },
+ "LiveTurns-Qwen-0.1": {
+  "run": "live",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "LiveTurns-Qwen-0.1",
+  "macro": "LiveTurnsQwenTen",
+  "rho": 0.1,
+  "cell_of": "LiveTurns",
+  "system": "qwen-only theta (live player)",
+  "kind": "value",
+  "value": 34.022,
+  "ci": [
+   33.327423261189885,
+   34.69408795334896
+  ],
+  "games": 1000
+ },
+ "LiveTurns-Qwen-0.2": {
+  "run": "live",
+  "targets": 633,
+  "metric": "questions_all",
+  "unit": "num",
+  "id": "LiveTurns-Qwen-0.2",
+  "macro": "LiveTurnsQwenTwenty",
+  "rho": 0.2,
+  "cell_of": "LiveTurns",
+  "system": "qwen-only theta (live player)",
+  "kind": "value",
+  "value": 35.488,
+  "ci": [
+   34.932517120327255,
+   36.03459186967545
+  ],
+  "games": 1000
+ },
  "C01a": {
   "id": "C01a",
   "macro": "LLMFreeZero",
@@ -2593,6 +2866,60 @@
   "paper": 0.75,
   "kind": "json",
   "value": 0.75
+ },
+ "C12c": {
+  "id": "C12c",
+  "macro": "TuneUniEight",
+  "run": "tune",
+  "path": "tuning.0.success",
+  "paper": 0.737,
+  "kind": "json",
+  "value": 0.737
+ },
+ "C12d": {
+  "id": "C12d",
+  "macro": "TuneUniNine",
+  "run": "tune",
+  "path": "tuning.1.success",
+  "paper": 0.733,
+  "kind": "json",
+  "value": 0.733
+ },
+ "C12e": {
+  "id": "C12e",
+  "macro": "TuneUniNinetyFive",
+  "run": "tune",
+  "path": "tuning.2.success",
+  "paper": 0.736,
+  "kind": "json",
+  "value": 0.736
+ },
+ "C12f": {
+  "id": "C12f",
+  "macro": "TunePopEight",
+  "run": "tune",
+  "path": "tuning.3.success",
+  "paper": 0.75,
+  "kind": "json",
+  "value": 0.75
+ },
+ "C12g": {
+  "id": "C12g",
+  "macro": "TunePopNine",
+  "run": "tune",
+  "path": "tuning.4.success",
+  "paper": 0.75,
+  "kind": "json",
+  "value": 0.75
+ },
+ "C12h": {
+  "id": "C12h",
+  "macro": "TunePopNinetyFive",
+  "run": "tune",
+  "path": "tuning.5.success",
+  "paper": 0.749,
+  "kind": "json",
+  "value": 0.749
  },
  "LQa": {
   "id": "LQa",

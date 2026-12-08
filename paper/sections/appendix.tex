@@ -18,20 +18,20 @@ System & 0 & 0.1 & 0.2 & 0 & 0.1 & 0.2 & $\bar q$\\
 
 \begin{table}[H]
 \centering\footnotesize
-\caption{LLM askers (qwen3) against the same player, targets and noise: success (\%), five replicates of 200 games per cell (qwen3:32b: three). The engine rows read the same targets; the live rows are answered by the live player, like the free-text askers.}
+\caption{LLM askers (qwen3) against the same player, targets and noise: success (\%), five replicates of 200 games per cell (qwen3:32b: three). The engine rows read the same targets, and the live rows are answered by the live player, like the free-text askers. $\bar q$ is mean questions per game at $\rho=0.1$. Paired differences against qwen3:32b in the text use only its three replicates, so they differ from subtracting rows here.}
 \label{tab:askers}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 Asker & $\rho=0$ & 0.1 & 0.2 & $\bar q$\\
 \midrule
-qwen3:8b, our bank & \BenchBankLLMZero & \BenchBankLLMTen & \BenchBankLLMTwenty & \\
+qwen3:8b, our bank & \BenchBankLLMZero & \BenchBankLLMTen & \BenchBankLLMTwenty & \BankTurnsLLMTen\\
 qwen3:8b, free text & \BenchLLMZero & \BenchLLMTen & \BenchLLMTwenty & \BenchTurnsLLMTen\\
-qwen3:32b, free text & \BenchBigLLMZero & \BenchBigLLMTen & \BenchBigLLMTwenty & \\
+qwen3:32b, free text & \BenchBigLLMZero & \BenchBigLLMTen & \BenchBigLLMTwenty & \BigTurnsLLMTen\\
 \midrule
-engine, qwen3-only $\theta$, answer table & \BenchBankQwenOnlyZero & \BenchBankQwenOnlyTen & \BenchBankQwenOnlyTwenty & \\
+engine, qwen3-only $\theta$, answer table & \BenchBankQwenOnlyZero & \BenchBankQwenOnlyTen & \BenchBankQwenOnlyTwenty & \BankTurnsQwenOnlyTen\\
 engine, full $\theta$, answer table & \BenchBankOursZero & \BenchBankOursTen & \BenchBankOursTwenty & \BenchTurnsOursTen\\
-engine, qwen3-only $\theta$, live player & \LiveQwenZero & \LiveQwenTen & \LiveQwenTwenty & \\
-engine, full $\theta$, live player & \LiveFullZero & \LiveFullTen & \LiveFullTwenty & \\
+engine, qwen3-only $\theta$, live player & \LiveQwenZero & \LiveQwenTen & \LiveQwenTwenty & \LiveTurnsQwenTen\\
+engine, full $\theta$, live player & \LiveFullZero & \LiveFullTen & \LiveFullTwenty & \LiveTurnsFullTen\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -70,7 +70,7 @@ player & granite3.3:8b & all & .181 & .007 & .116 & .009 & .688\\
 
 \begin{figure}[H]
 \centering\resizebox{0.6\linewidth}{!}{\input{figures/plot_corpus}}
-\caption{Corpus size. The prior is restricted to the $n$ most popular entities ($\theta$ unchanged; five replicates of 1{,}000 games, popularity targets, $\rho=0.1$). Covered success counts only games whose target is among the $n$; the dashed line is the full 1{,}585-entity engine on the same covered games. Bars are the paired 95\% interval of the difference from the full engine, centred on each point.}
+\caption{Corpus size. The prior is restricted to the $n$ most popular entities ($\theta$ unchanged, five replicates of 1{,}000 games, popularity targets, $\rho=0.1$). Covered success counts only games whose target is among the $n$. The dashed line is the full 1{,}585-entity engine on the same covered games. Bars are the paired 95\% interval of the difference from the full engine, centred on each point.}
 \label{fig:corpus}
 \end{figure}
 
