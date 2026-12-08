@@ -3,6 +3,8 @@
 \paragraph{Question selection by information gain.}
 Choosing queries by expected information gain goes back to \citet{lindley1956}. For twenty questions with symmetric answer noise, the greedy entropy-reducing policy is Bayes-optimal \citep{jedynak2012}.
 Our engine is this textbook greedy policy. We measure what it and each other component are worth in a realistic game.
+A decision tree built offline, as in ID3 \citep{quinlan1986}, is the noiseless special case: with exact answers and a fixed prior, greedy EIG traces one root-to-leaf path of the greedy tree. Finding an optimal tree is NP-complete \citep{hyafil1976}, and greedy splitting comes within a logarithmic factor of optimal \citep{dasgupta2005,golovin2011}.
+With noisy, graded answers the state is a posterior rather than a node, so we compute the policy online. Our Elimination baseline (\autoref{sec:engine}), which branches hard like a tree, loses \pts{PrimVsElim} points.
 
 \paragraph{Combining noisy annotators.}
 \citet{dawid1979} estimate a confusion matrix per annotator with EM, and the two-coin variant reduces each annotator to a sensitivity and specificity \citep{raykar2010}.

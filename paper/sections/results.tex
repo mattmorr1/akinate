@@ -40,7 +40,7 @@ At $\rho=0.2$ it keeps \keep{\BenchBigLLMTwenty}{\BenchBigLLMZero}\% of its nois
 
 \paragraph{The importance of soft updates.}
 Soft updating beats Elimination by \pts{PrimVsElim} points (\autoref{fig:forest}a), growing from \dif{\FullPopZero}{\ElimPopZero} at $\rho=0$ to \dif{\FullPopTwenty}{\ElimPopTwenty} at $\rho=0.2$.
-Elimination ends games sooner (\autoref{fig:frontier}) because one wrong answer deletes the target for good. In the game of \appendixautorefname~\ref{app:game}, a wrong ``not alive'' drops Bill Gates from 13th to 194th, yet he leads 14 answers later.
+Elimination ends games sooner (\autoref{fig:frontier}) because, as in a decision tree, one wrong answer deletes the target for good. In the game of \appendixautorefname~\ref{app:game}, a wrong ``not alive'' drops Bill Gates from 13th to 194th, yet he leads 14 answers later.
 
 \paragraph{EIG beats half-splitting only when questions are noisy or scarce.}
 EIG beats random questions by \pts{EIGVsRandom} points but Half-split by only \pts{PrimVsHalfSplit}, since the question nearest a 50\% \emph{yes} rate usually ranks high in EIG too.
